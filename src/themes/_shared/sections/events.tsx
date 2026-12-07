@@ -1,0 +1,187 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import type { SectionProps } from '@/themes/_core/contract';
+import { countdownParts, eventStartDate, formatEventDate, formatEventTime } from '@/lib/date';
+import { buildGoogleCalendarUrl, buildIcs, icsFileName } from '@/lib/ics/build';
+import { OrnamentDivider, Reveal, Section, SectionTitle } from '@/themes/_shared/ui';
+
+function CountdownBox({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex min-w-14 flex-col items-center gap-1">
+      <span className="font-display text-2xl tabular-nums sm:text-3xl">
+        {String(value).padStart(2, '0')}
+      </span>
+      <span className="text-[0.6rem] tracking-[0.2em] uppercase opacity-65">{label}</span>
+    </div>
+  );
+}
+
+export function Countdown({ data, invitation }: SectionProps<'countdown'>) {
+  const events = invitation?.content.events ?? [];
+  const targetEvent = events.find((event) => event.key === data.eventKey) ?? events[0];
+  const target = useMemo(() => (targetEvent ? eventStartDate(targetEvent) : null), [targetEvent]);
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (!targetEvent) return null;
+  const parts = countdownParts(target, now ?? target ?? new Date());
+
+  return (
+    <Section id="countdown" className="text-center">
+      <Reveal>
+        <p className="text-[0.65rem] tracking-[0.3em] uppercase opacity-70">
+          {data.label || 'Menuju hari bahagia'}
+        </p>
+        <p className="mt-1 text-sm font-medium">{formatEventDate(targetEvent)}</p>
+
+        {now && parts.finished ? (
+          <p className="font-display mt-5 text-lg">
+            {data.expiredText || 'Acara telah berlangsung'}
+          </p>
+        ) : (
+          <div
+            className="mt-5 flex items-start justify-center gap-2 sm:gap-4"
+            data-testid="countdown"
+            role="timer"
+            aria-live="off"
+          >
+            <CountdownBox label="Hari" value={parts.days} />
+            <span className="opacity-30">·</span>
+            <CountdownBox label="Jam" value={parts.hours} />
+            <span className="opacity-30">·</span>
+            <CountdownBox label="Menit" value={parts.minutes} />
+            <span className="opacity-30">·</span>
+            <CountdownBox label="Detik" value={parts.seconds} />
+          </div>
+        )}
+      </Reveal>
+    </Section>
+  );
+}
+
+function downloadIcs(title: string, ics: string) {
+  if (!ics) return;
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = icsFileName(title);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export function Events({ data }: SectionProps<'events'>) {
+  if (data.length === 0) return null;
+
+  return (
+    <Section id="events">
+      <SectionTitle eyebrow="Rangkaian Acara" title="Waktu & tempat" />
+      <ul className="space-y-4">
+        {data.map((event, index) => {
+          const calendarInput = {
+            uid: `${event.key}-${event.date}`,
+            title: event.title || 'Acara Pernikahan',
+            timing: { date: event.date, start: event.start, end: event.end, tz: event.tz },
+            venue: event.venue,
+            address: event.address,
+          };
+          const ics = buildIcs(calendarInput);
+          const googleUrl = buildGoogleCalendarUrl(calendarInput);
+
+          return (
+            <li key={`${event.key}-${index}`}>
+              <Reveal delay={index * 0.06} y={18}>
+                <article className="rounded-[var(--radius)] border border-current/10 bg-[color-mix(in_oklab,var(--c-surface)_92%,transparent)] p-5">
+                  <h3 className="font-display text-lg">{event.title}</h3>
+                  <p className="mt-1 text-sm font-medium">{formatEventDate(event)}</p>
+                  <p className="text-xs opacity-75">{formatEventTime(event)}</p>
+                  <p className="mt-3 text-sm">{event.venue}</p>
+                  <p className="text-xs leading-relaxed opacity-70">{event.address}</p>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => downloadIcs(event.title, ics)}
+                      className="min-h-9 rounded-full border border-current/25 px-3 text-xs font-medium"
+                    >
+                      Simpan ke Kalender (.ics)
+                    </button>
+                    {googleUrl ? (
+                      <a
+                        href={googleUrl}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="inline-flex min-h-9 items-center rounded-full border border-current/25 px-3 text-xs font-medium"
+                      >
+                        Google Calendar
+                      </a>
+                    ) : null}
+                    {event.mapUrl ? (
+                      <a
+                        href={event.mapUrl}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold"
+                        style={{ backgroundColor: 'var(--c-primary)', color: 'var(--c-surface)' }}
+                      >
+                        Petunjuk Arah
+                      </a>
+                    ) : null}
+                  </div>
+                </article>
+              </Reveal>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+export function Location({ data }: SectionProps<'location'>) {
+  if (!data.venue && !data.address) return null;
+  const directions =
+    data.lat !== null && data.lng !== null
+      ? `https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lng}`
+      : data.address
+        ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(data.address)}`
+        : '';
+
+  return (
+    <Section id="location">
+      <SectionTitle eyebrow="Lokasi" title={data.venue || 'Peta Acara'} />
+      <Reveal>
+        <div className="overflow-hidden rounded-[var(--radius)] border border-current/10 bg-[color-mix(in_oklab,var(--c-surface)_94%,transparent)]">
+          <div className="grid h-40 place-items-center bg-[linear-gradient(135deg,color-mix(in_oklab,var(--c-accent)_18%,var(--c-bg)),color-mix(in_oklab,var(--c-primary)_14%,var(--c-bg)))]">
+            <span className="text-xs tracking-[0.2em] uppercase opacity-70">Peta lokasi</span>
+          </div>
+          <div className="space-y-2 p-5">
+            <p className="text-sm">{data.address}</p>
+            {data.note ? <p className="text-xs opacity-75">{data.note}</p> : null}
+            {data.parkingNote ? <p className="text-xs opacity-75">{data.parkingNote}</p> : null}
+            {directions ? (
+              <a
+                href={directions}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="mt-1 inline-flex min-h-9 items-center rounded-full px-4 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--c-primary)', color: 'var(--c-surface)' }}
+              >
+                Petunjuk Arah
+              </a>
+            ) : null}
+          </div>
+        </div>
+        <OrnamentDivider className="mt-6 opacity-40" />
+      </Reveal>
+    </Section>
+  );
+}

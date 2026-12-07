@@ -4,6 +4,20 @@ import type { SectionDataMap, SectionKey } from '@/types/section-data';
 
 export type { SectionKey };
 
+/** Bagian undangan yang dibutuhkan section (dipenuhi InvitationDTO & PublicInvitationDTO). */
+export type InvitationView = Pick<
+  InvitationDTO,
+  | 'id'
+  | 'slug'
+  | 'themeSlug'
+  | 'lang'
+  | 'content'
+  | 'design'
+  | 'sectionOrder'
+  | 'sectionVisible'
+  | 'music'
+>;
+
 export type ThemeCategory =
   | 'adat'
   | 'islami'
@@ -19,11 +33,13 @@ export type ThemeCategory =
 export type ThemeOpening =
   'door' | 'envelope' | 'curtain' | 'book' | 'gate' | 'scroll' | 'character-select' | 'fade';
 
+export type MotionIntensity = 'low' | 'medium' | 'high';
+
 export interface ThemeTokens {
   colors: Record<'bg' | 'surface' | 'primary' | 'accent' | 'text' | 'muted', string>;
   fonts: { display: string; body: string; script?: string };
   radius: string;
-  motion: { intensity: 'low' | 'medium' | 'high'; ease: string };
+  motion: { intensity: MotionIntensity; ease: string };
 }
 
 export interface ThemeManifest {
@@ -41,22 +57,47 @@ export interface ThemeManifest {
   opening: ThemeOpening;
 }
 
-/** K = key section; `data` bertipe tepat sesuai K. Tidak ada `any`, tanpa pengecualian. */
+/**
+ * Aksi cover yang disediakan ThemeRenderer (buka undangan, status animasi,
+ * nama tamu untuk sapaan). Opsional; hanya cover yang memakainya.
+ */
+export interface CoverActions {
+  onOpen: () => void;
+  isOpening: boolean;
+  isOpened: boolean;
+  guestName: string;
+  guestSalutation: string;
+}
+
+/** K = key section; `data` bertipe tepat sesuai K. Tidak ada `any`. */
 export interface SectionProps<K extends SectionKey = SectionKey> {
   section: K;
   data: SectionDataMap[K];
-  invitation: InvitationDTO | null;
+  invitation: InvitationView | null;
   guest?: GuestDTO;
   tokens: ThemeTokens;
   isPreview: boolean;
   lang: Lang;
+  coverActions?: CoverActions;
 }
 
 export type SectionComponent<K extends SectionKey> = ComponentType<SectionProps<K>>;
 
 export type ThemeSections = Partial<{ [K in SectionKey]: SectionComponent<K> }>;
 
+export interface OpeningProps {
+  /** Sedang berjalan? Di-set true oleh cover saat tombol ditekan. */
+  isPlaying: boolean;
+  /** Durasi total animasi (ms) — dipakai renderer untuk mengganti layer. */
+  durationMs: number;
+}
+
 export interface ThemeModule {
   manifest: ThemeManifest;
+  tokens: ThemeTokens;
   sections: ThemeSections;
+  /** Layer animasi pembuka khas tema (dipakai cover tema tersebut). */
+  Opening?: ComponentType<OpeningProps>;
+  /** Ornamen latar statis/bergerak (opsional, di-lazy bersama tema). */
+  Decor?: ComponentType<{ tokens: ThemeTokens }>;
 }

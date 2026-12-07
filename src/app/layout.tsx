@@ -1,25 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { Great_Vibes, Inter, Playfair_Display } from 'next/font/google';
+import { FONT_CLASS_NAMES } from '@/themes/_core/fonts';
 import './globals.css';
-
-const body = Inter({
-  subsets: ['latin'],
-  variable: '--font-body',
-  display: 'swap',
-});
-
-const display = Playfair_Display({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const script = Great_Vibes({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-script',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: {
@@ -41,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${body.variable} ${display.variable} ${script.variable}`}>
+    <html lang="id" className={FONT_CLASS_NAMES}>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

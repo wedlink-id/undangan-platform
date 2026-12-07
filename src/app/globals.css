@@ -69,3 +69,99 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* --- Keyframes ornamen & opening (docs/06 §2-3) --------------------------- */
+@keyframes ornament-sway {
+  from {
+    transform: rotate(-2deg) translateY(-2px);
+  }
+  to {
+    transform: rotate(2deg) translateY(2px);
+  }
+}
+
+@keyframes float-slow {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes seal-break {
+  0% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  55% {
+    transform: scale(1.12) rotate(-5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.55) rotate(-22deg) translateY(26px);
+    opacity: 0;
+  }
+}
+
+@keyframes letter-rise {
+  from {
+    transform: translateY(22%) scale(0.97);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(-6%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes flap-open {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(-172deg);
+  }
+}
+
+@keyframes fade-up-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.04);
+  }
+}
+
+@keyframes curtain-left {
+  to {
+    transform: translateX(-102%) rotateY(18deg);
+  }
+}
+
+@keyframes curtain-right {
+  to {
+    transform: translateX(102%) rotateY(-18deg);
+  }
+}
+
+@keyframes text-mask-up {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,212 @@
+'use client';
+
+import { m } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+import type { GuestDTO, InvitationDTO, PublicInvitationDTO } from '@/types/dto';
+import type { SectionDataMap, SectionKey } from '@/types/section-data';
+import type { CoverActions, ThemeModule } from '@/themes/_core/contract';
+import {
+  getThemeManifest,
+  loadTheme,
+  normalizeThemeSlug,
+  peekTheme,
+} from '@/themes/_core/registry';
+import { resolveSections, bodySections, coverSection } from '@/themes/_core/sections';
+import { resolveThemeTokens, themeTokensToCssVars } from '@/themes/_core/tokens';
+import { OPENING_DURATIONS } from '@/themes/_core/openings/OpeningGate';
+import { usePrefersReducedMotion } from '@/themes/_core/motion/useReducedMotion';
+import { useScrollLock } from '@/themes/_core/motion/useScrollLock';
+import { useMusic } from '@/themes/_core/music/useMusic';
+import { MusicFab } from '@/themes/_core/music/MusicFab';
+import { sharedSections } from '@/themes/_shared';
+
+export interface ThemeRendererProps {
+  invitation: InvitationDTO | PublicInvitationDTO;
+  guest?: GuestDTO;
+  /** Override tema (dipakai halaman preview/katalog). Default: invitation.themeSlug. */
+  themeSlug?: string;
+  isPreview?: boolean;
+  className?: string;
+}
+
+/**
+ * Renderer undangan.
+ * Alur: muat tema (lazy) → inject token sebagai CSS variables → tampilkan cover
+ * (scroll terkunci) → klik "Buka Undangan" → animasi opening + musik → section
+ * dirender sesuai section_order/visible, fallback ke `_shared`.
+ */
+export function ThemeRenderer({
+  invitation,
+  guest,
+  themeSlug,
+  isPreview = false,
+  className,
+}: ThemeRendererProps) {
+  const slug = normalizeThemeSlug(themeSlug ?? invitation.themeSlug);
+  const [theme, setTheme] = useState<ThemeModule | null>(() => peekTheme(slug));
+  const [loadError, setLoadError] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const openTimer = useRef<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+
+  const music = useMusic(invitation.music?.url);
+  useScrollLock(!opened);
+
+  useEffect(() => {
+    let active = true;
+    setLoadError(false);
+    loadTheme(slug)
+      .then((module) => {
+        if (active) setTheme(module);
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  useEffect(
+    () => () => {
+      if (openTimer.current) window.clearTimeout(openTimer.current);
+    },
+    [],
+  );
+
+  const tokens = useMemo(
+    () =>
+      resolveThemeTokens(theme?.tokens ?? getThemeManifest(slug).defaultTokens, invitation.design),
+    [theme, slug, invitation.design],
+  );
+
+  const sections = useMemo(() => {
+    if (!theme) return [];
+    return resolveSections({
+      order: invitation.sectionOrder,
+      visible: invitation.sectionVisible,
+      themeSections: theme.sections,
+      sharedSections,
+    });
+  }, [theme, invitation.sectionOrder, invitation.sectionVisible]);
+
+  const coverFromOrder = coverSection(sections);
+  const cover = coverFromOrder ?? {
+    key: 'cover' as SectionKey,
+    source: 'shared' as const,
+    Component: sharedSections.cover as NonNullable<typeof sharedSections.cover>,
+  };
+  const body = bodySections(sections);
+  const openingDuration = reducedMotion
+    ? 320
+    : Math.round((OPENING_DURATIONS[theme?.manifest.opening ?? 'fade'] ?? 1200) * 1.05);
+
+  const handleOpen = () => {
+    if (opening || opened) return;
+    music.start();
+    setOpening(true);
+    openTimer.current = window.setTimeout(() => {
+      setOpened(true);
+      setOpening(false);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, openingDuration);
+  };
+
+  if (loadError) {
+    return (
+      <div className="grid min-h-dvh place-items-center p-6 text-center text-sm">
+        Tema gagal dimuat. Muat ulang halaman untuk mencoba lagi.
+      </div>
+    );
+  }
+
+  if (!theme) {
+    return (
+      <div
+        data-testid="theme-loading"
+        className="grid min-h-dvh place-items-center bg-[#faf7f4] text-xs tracking-[0.3em] uppercase opacity-60"
+      >
+        Memuat undangan…
+      </div>
+    );
+  }
+
+  const cssVars = themeTokensToCssVars(tokens);
+  const coverActions: CoverActions = {
+    onOpen: handleOpen,
+    isOpening: opening,
+    isOpened: opened,
+    guestName: guest?.name ?? 'Tamu Undangan',
+    guestSalutation: guest?.salutation ?? 'Bapak/Ibu/Saudara/i',
+  };
+
+  return (
+    <div
+      data-testid="theme-root"
+      data-theme={theme.manifest.slug}
+      style={cssVars}
+      className={cn(
+        'relative mx-auto w-full max-w-[480px] overflow-x-hidden bg-[var(--c-bg)] font-[family-name:var(--f-body)] text-[var(--c-text)] antialiased',
+        className,
+      )}
+    >
+      {isPreview ? (
+        <div className="sticky top-0 z-30 bg-amber-100/95 px-4 py-1.5 text-center text-[0.65rem] font-semibold tracking-[0.2em] text-amber-900 uppercase">
+          Mode pratinjau — data tidak tersimpan
+        </div>
+      ) : null}
+
+      {theme.Decor ? (
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+          <theme.Decor tokens={tokens} />
+        </div>
+      ) : null}
+
+      <main id="invitation-main" aria-hidden={!opened} className="relative z-10">
+        {body.map(({ key, Component }) => {
+          const data = invitation.content[key] as SectionDataMap[SectionKey];
+          return (
+            <m.div key={key}>
+              <Component
+                section={key}
+                data={data}
+                invitation={invitation}
+                guest={guest}
+                tokens={tokens}
+                isPreview={isPreview}
+                lang={invitation.lang}
+                coverActions={coverActions}
+              />
+            </m.div>
+          );
+        })}
+        <footer className="px-6 pb-10 text-center text-[0.6rem] tracking-[0.2em] uppercase opacity-45">
+          Dibuat dengan Undangan Digital
+        </footer>
+      </main>
+
+      {!opened && cover ? (
+        <div
+          id="cover-layer"
+          data-testid="cover-layer"
+          className="fixed inset-0 z-50 overflow-y-auto"
+        >
+          <cover.Component
+            section="cover"
+            data={invitation.content.cover}
+            invitation={invitation}
+            guest={guest}
+            tokens={tokens}
+            isPreview={isPreview}
+            lang={invitation.lang}
+            coverActions={coverActions}
+          />
+        </div>
+      ) : null}
+
+      {opened ? <MusicFab music={music} /> : null}
+    </div>
+  );
+}

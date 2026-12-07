@@ -1,0 +1,59 @@
+import type { ThemeManifest, ThemeModule } from '@/themes/_core/contract';
+import { manifest as minimalMonoManifest } from '@/themes/minimal-mono/manifest';
+import { manifest as roseGardenManifest } from '@/themes/rose-garden/manifest';
+import { manifest as burgundyVintageManifest } from '@/themes/burgundy-vintage/manifest';
+
+/**
+ * Registry tema.
+ * - Manifest diimpor statis (metadata ringan untuk katalog/filter).
+ * - Komponen section di-lazy import lewat `loadTheme` supaya chunk tema tidak
+ *   masuk bundle awal halaman undangan (docs/06 §5).
+ */
+
+export const THEME_MANIFESTS: Record<string, ThemeManifest> = {
+  [minimalMonoManifest.slug]: minimalMonoManifest,
+  [roseGardenManifest.slug]: roseGardenManifest,
+  [burgundyVintageManifest.slug]: burgundyVintageManifest,
+};
+
+export const THEME_SLUGS: string[] = Object.keys(THEME_MANIFESTS);
+
+export const DEFAULT_THEME_SLUG = 'minimal-mono';
+
+const LOADERS: Record<string, () => Promise<ThemeModule>> = {
+  'minimal-mono': () => import('@/themes/minimal-mono').then((loaded) => loaded.default),
+  'rose-garden': () => import('@/themes/rose-garden').then((loaded) => loaded.default),
+  'burgundy-vintage': () => import('@/themes/burgundy-vintage').then((loaded) => loaded.default),
+};
+
+const cache = new Map<string, ThemeModule>();
+
+export function normalizeThemeSlug(slug: string | null | undefined): string {
+  return slug && slug in LOADERS ? slug : DEFAULT_THEME_SLUG;
+}
+
+export function getThemeManifest(slug: string): ThemeManifest {
+  return THEME_MANIFESTS[normalizeThemeSlug(slug)] ?? minimalMonoManifest;
+}
+
+export function hasTheme(slug: string): boolean {
+  return slug in LOADERS;
+}
+
+/** Tema yang sudah dimuat sebelumnya (mencegah kedip saat remount/StrictMode). */
+export function peekTheme(slug: string): ThemeModule | null {
+  return cache.get(normalizeThemeSlug(slug)) ?? null;
+}
+
+/** Muat tema (lazy). Hasil di-cache per slug untuk navigasi berikutnya. */
+export async function loadTheme(slug: string): Promise<ThemeModule> {
+  const key = normalizeThemeSlug(slug);
+  const cached = cache.get(key);
+  if (cached) return cached;
+
+  const loader = LOADERS[key] ?? LOADERS[DEFAULT_THEME_SLUG];
+  if (!loader) throw new Error(`Tema "${slug}" tidak tersedia.`);
+  const loaded = await loader();
+  cache.set(key, loaded);
+  return loaded;
+}

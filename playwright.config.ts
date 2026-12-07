@@ -16,7 +16,16 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'mobile-390', use: { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } } },
+    {
+      name: 'mobile-390',
+      use: {
+        ...devices['iPhone 13'],
+        // WebKit (default device iPhone) tidak stabil di Windows/CI runner ini;
+        // ukuran viewport + UA iOS tetap dipakai, mesinnya Chromium.
+        browserName: 'chromium',
+        viewport: { width: 390, height: 844 },
+      },
+    },
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: process.env.E2E_BASE_URL

@@ -46,7 +46,7 @@ Butuh Node 20+ dan pnpm 9+ (`corepack enable pnpm`, atau `npm i -g pnpm`).
 
 - [x] **Fase 0 — Setup** (struktur, tooling, lint/typecheck/test hijau)
 - [x] **Fase 1 — Database & Auth** (migrasi + RLS + RPC + seed, Zod 16 section, repository mock + Supabase, auth mock, proteksi route)
-- [ ] Fase 2 — Inti tema (`_core`, 3 tema)
+- [x] Fase 2 — Inti tema (`_core`, registry lazy, ThemeRenderer, hook motion, 3 tema)
 - [ ] Fase 3 — Section `_shared`
 - [ ] Fase 4 — Halaman publik & link personal
 - [ ] Fase 5 — Dashboard
@@ -82,10 +82,17 @@ Uji RLS (`supabase/tests/rls.test.sql`) memeriksa: client A tidak bisa baca/ubah
 
 > Catatan lingkungan: `supabase start` gagal di mesin ini karena containerd store Docker Desktop bersifat read-only. Perbaiki dengan reset Docker Desktop (Settings → Troubleshoot → Clean/Purge data atau reset virtual disk), lalu jalankan `pnpm db:reset`.
 
+## Preview tema (dev)
+
+`/dev/theme-preview?theme=<slug>&to=Nama+Tamu` menampilkan undangan data contoh (Laras & Bima) dengan tema pilihan, tanpa menyimpan apa pun (noindex). Tema tersedia: `minimal-mono` (fade), `rose-garden` (door), `burgundy-vintage` (envelope).
+
+Screenshot 390px per tema: `docs/screenshots/fase2-<slug>-cover.png` dan `-hero.png`. Daftar aset asli yang dibutuhkan: `docs/ASET-TEMA.md`.
+
 ## Catatan arsitektur
 
 1. **Schema-first**: sampai kunci Supabase tersedia, UI berjalan di atas lapisan repository (interface + implementasi mock). Implementasi Supabase menggantikan mock tanpa mengubah UI.
 2. **Tema = data + komponen**: konten undangan adalah JSON di database (`content`), tema hanya "kulit" yang membaca data itu lewat kontrak strict (`SectionDataMap` / `SectionProps<K>`). Ganti tema tidak pernah merusak konten.
 3. **Mobile-first** 360–430px, animasi 60fps, `prefers-reduced-motion` dihormati.
 4. **Keamanan**: RLS aktif di semua tabel, semua input divalidasi Zod di server, rahasia hanya di `.env`.
-5. **Batas tenant dua lapis**: RLS di database + `RepoActor` di repository mock (mode tanpa Supabase tetap tidak bisa membaca data tenant lain).
+5. **Tema = manifest + token + section**: manifest & token statis, komponen section di-lazy import (chunk tema terpisah). Section yang tidak diimplementasikan tema otomatis memakai `_shared`.
+6. **Batas tenant dua lapis**: RLS di database + `RepoActor` di repository mock (mode tanpa Supabase tetap tidak bisa membaca data tenant lain).

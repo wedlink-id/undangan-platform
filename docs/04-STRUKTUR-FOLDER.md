@@ -66,10 +66,23 @@ export interface ThemeManifest {
   previewImage: string; demoVideo?: string;
   opening: 'door'|'envelope'|'curtain'|'book'|'gate'|'scroll'|'character-select'|'fade';
 }
+export type MotionIntensity = 'low'|'medium'|'high';
 export interface ThemeTokens {
   colors: Record<'bg'|'surface'|'primary'|'accent'|'text'|'muted', string>;
   fonts: { display: string; body: string; script?: string };
-  radius: string; motion: { intensity: 'low'|'medium'|'high'; ease: string };
+  radius: string; motion: { intensity: MotionIntensity; ease: string };
+}
+
+/** Bagian undangan yang dibutuhkan section (dipenuhi InvitationDTO & PublicInvitationDTO). */
+export type InvitationView = Pick<
+  InvitationDTO,
+  'id'|'slug'|'themeSlug'|'lang'|'content'|'design'|'sectionOrder'|'sectionVisible'|'music'
+>;
+
+/** Aksi cover dari ThemeRenderer (buka undangan, status animasi, nama tamu). */
+export interface CoverActions {
+  onOpen: () => void; isOpening: boolean; isOpened: boolean;
+  guestName: string; guestSalutation: string;
 }
 
 /** Peta data per section — SATU sumber tipe, diturunkan dari Zod schema di src/types/section-data.ts */
@@ -85,14 +98,23 @@ export interface SectionDataMap {
 export interface SectionProps<K extends SectionKey = SectionKey> {
   section: K;
   data: SectionDataMap[K];
-  invitation: InvitationDTO;
+  invitation: InvitationView | null;
   guest?: GuestDTO;
   tokens: ThemeTokens;
   isPreview: boolean;
   lang: 'id' | 'en';
+  coverActions?: CoverActions;
 }
 export type SectionComponent<K extends SectionKey> = ComponentType<SectionProps<K>>;
 export type ThemeSections = Partial<{ [K in SectionKey]: SectionComponent<K> }>;
+
+export interface ThemeModule {
+  manifest: ThemeManifest;
+  tokens: ThemeTokens;
+  sections: ThemeSections;
+  Opening?: ComponentType<{ isPlaying: boolean; durationMs: number }>;
+  Decor?: ComponentType<{ tokens: ThemeTokens }>;
+}
 ```
 Aturan: bila tema tidak punya komponen untuk section tertentu, `ThemeRenderer` memakai versi generik dari `_shared` yang dibungkus token tema → **ganti tema tidak pernah merusak**. Section `_shared` ditulis terhadap `SectionDataMap[K]`, jadi tipe tetap aman saat dirender generik.
 
