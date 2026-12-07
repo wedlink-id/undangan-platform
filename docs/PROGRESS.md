@@ -25,7 +25,7 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Uji: 211 unit; e2e `tests/e2e/guests.spec.ts` 7 lulus (desktop) & 6 lulus + 1 skip (mobile), termasuk impor 1000 tamu dan penolakan kuota Basic (50).
 - Belum: QR check-in/scan (Fase 11), export PDF, pengiriman WhatsApp otomatis (tetap buka wa.me), deduplikasi berdasarkan nomor telepon (saat ini nama).
 
-## Fase 7 — Katalog, demo tema, pricelist (commit menyusul)
+## Fase 7 — Katalog, demo tema, pricelist (commit 0c8651d)
 - Jadi:
   - Beranda marketing baru: hero, 3 tema pilihan, fitur, CTA desain custom (WA), tautan katalog & harga.
   - `/design`: hero tema unggulan, grid kartu (sampul gradien dari palet, badge, judul, deskripsi), filter kategori/paket/warna, tombol **Coba langsung** & **Info desain** (detail pembuka, jumlah section, palet), bagian **desain custom** dengan tombol WhatsApp.
