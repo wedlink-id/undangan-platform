@@ -234,6 +234,57 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return (data ?? []).length > 0;
       },
+      async updateSettings(_actor, id, patch) {
+        const update: Record<string, unknown> = {};
+        if (patch.slug !== undefined) update.slug = patch.slug;
+        if (patch.lang !== undefined) update.lang = patch.lang;
+        if (patch.isIndexable !== undefined) update.is_indexable = patch.isIndexable;
+        if (patch.music !== undefined) update.music = patch.music;
+
+        const { data, error } = await client
+          .from('invitations')
+          .update(update)
+          .eq('id', id)
+          .select('*');
+        if (error) {
+          if (error.code === '23505') return { ok: false, code: 'duplicate_slug' };
+          throw toRepositoryError(error);
+        }
+        const row = firstOrNull(invitationRowSchema.array().parse(data ?? []));
+        if (!row) return { ok: false, code: 'not_found' };
+        return { ok: true, updatedAt: row.updated_at };
+      },
+      async duplicate(_actor, id, slug) {
+        const { data: source, error: readError } = await client
+          .from('invitations')
+          .select('*')
+          .eq('id', id)
+          .maybeSingle();
+        if (readError) throw toRepositoryError(readError);
+        if (!source) throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+        const original = toInvitationDTO(invitationRowSchema.parse(source));
+
+        const { data, error } = await client
+          .from('invitations')
+          .insert({
+            owner_id: original.ownerId,
+            slug,
+            theme_slug: original.themeSlug,
+            plan: original.plan,
+            lang: original.lang,
+            content: original.content,
+            design: original.design,
+            section_order: original.sectionOrder,
+            section_visible: original.sectionVisible,
+            music: original.music,
+            status: 'draft',
+          })
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) throw new RepositoryError('Gagal menduplikat undangan.', 'unknown');
+        return toInvitationDTO(invitationRowSchema.parse(data));
+      },
       async updateSections(_actor, id, sections) {
         const { data, error } = await client
           .from('invitations')

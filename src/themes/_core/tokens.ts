@@ -28,7 +28,9 @@ export function resolveThemeTokens(
     }
   }
 
-  return { ...base, colors, fonts };
+  const motion = design.motion ? { ...base.motion, intensity: design.motion } : base.motion;
+
+  return { ...base, colors, fonts, motion };
 }
 
 export type ThemeCssVars = CSSProperties & Record<`--${string}`, string>;

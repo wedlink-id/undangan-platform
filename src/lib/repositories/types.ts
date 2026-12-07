@@ -14,6 +14,7 @@ import type {
 } from '@/types/dto';
 import type { InvitationContent } from '@/types/section-data';
 import type { InvitationDesign } from '@/types/dto';
+import type { MusicConfig } from '@/types/dto';
 
 /**
  * Lapisan repository — satu-satunya pintu data untuk UI.
@@ -72,12 +73,32 @@ export type DesignSaveResult =
   | { ok: false; code: 'conflict'; current: InvitationDTO }
   | { ok: false; code: 'forbidden' | 'not_found' };
 
+/** Patch pengaturan undangan (dipakai halaman Pengaturan). */
+export interface InvitationSettingsPatch {
+  slug?: string;
+  lang?: Lang;
+  isIndexable?: boolean;
+  music?: MusicConfig;
+}
+
+export type SettingsSaveResult =
+  | { ok: true; updatedAt: string }
+  | { ok: false; code: 'duplicate_slug' | 'forbidden' | 'not_found' };
+
 export interface InvitationRepository {
   list(actor: RepoActor): Promise<InvitationDTO[]>;
   get(actor: RepoActor, id: string): Promise<InvitationDTO | null>;
   getBySlug(actor: RepoActor, slug: string): Promise<InvitationDTO | null>;
   create(actor: RepoActor, input: NewInvitationInput): Promise<InvitationDTO>;
   updateTheme(actor: RepoActor, id: string, themeSlug: string): Promise<boolean>;
+  /** Simpan slug/bahasa/privasi/musik (validasi unik slug di lapisan ini). */
+  updateSettings(
+    actor: RepoActor,
+    id: string,
+    patch: InvitationSettingsPatch,
+  ): Promise<SettingsSaveResult>;
+  /** Duplikat undangan (konten, desain, urutan) dengan slug baru. */
+  duplicate(actor: RepoActor, id: string, slug: string): Promise<InvitationDTO>;
   updateContent(actor: RepoActor, id: string, content: InvitationContent): Promise<boolean>;
   /** Simpan konten dengan penanganan konflik berbasis `updatedAt` (autosave). */
   saveContent(

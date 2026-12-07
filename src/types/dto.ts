@@ -7,10 +7,14 @@ export type UserRole = 'super_admin' | 'reseller' | 'client';
 export type Lang = 'id' | 'en';
 export type RsvpStatus = 'pending' | 'hadir' | 'tidak' | 'ragu';
 
+export type MotionIntensity = 'low' | 'medium' | 'high';
+
 export interface InvitationDesign {
   colors?: Partial<Record<'primary' | 'accent' | 'bg' | 'surface' | 'text' | 'muted', string>>;
   fonts?: Partial<Record<'display' | 'body' | 'script', string>>;
   background?: string;
+  /** Intensitas animasi yang dipilih pemilik (menimpa manifest tema). */
+  motion?: MotionIntensity;
 }
 
 export interface MusicConfig {

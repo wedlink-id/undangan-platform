@@ -90,7 +90,8 @@ export const eventSchema = z.object({
   visibleForGroups: z.array(z.string().max(60)).max(20).default([]),
 });
 
-export const eventListSchema = z.array(eventSchema).max(12);
+/** Batas aman (bukan batas produk): list acara praktis tak terbatas. */
+export const eventListSchema = z.array(eventSchema).max(30);
 
 // --- 7. Location -----------------------------------------------------------
 export const locationSchema = z.object({

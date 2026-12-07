@@ -10,7 +10,16 @@ import { RepositoryError } from '@/lib/repositories/types';
 import { validateSlug } from '@/lib/slug/blocklist';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { designSchema } from '@/lib/zod-schemas/design';
-import { THEME_SLUGS } from '@/themes/_core/registry';
+import { THEME_SLUGS, getThemeManifest, hasTheme } from '@/themes/_core/registry';
+import {
+  sanitizeContentForPlan,
+  sanitizeSectionVisibility,
+  themeAllowedForPlan,
+} from '@/lib/plans/gating';
+import { isAllowedFontStack } from '@/lib/theme-options';
+import { completeSectionOrder } from '@/lib/sections/editor';
+import { SECTION_KEYS } from '@/types/section-data';
+import type { SectionKey } from '@/types/section-data';
 import type { InvitationDTO, Lang, PlanTier } from '@/types/dto';
 
 /* -------------------------------------------------------------------------- */
@@ -48,11 +57,39 @@ export async function saveDraftAction(input: {
 
   const repositories = getRepositories();
   try {
+    const current = await repositories.invitations.get(actor, parsed.data.invitationId);
+    if (!current) {
+      return { status: 'error', message: 'Undangan tidak ditemukan atau bukan milik Anda.' };
+    }
+    const plan = await repositories.plans.get(current.plan);
+    if (!plan) return { status: 'error', message: 'Paket undangan tidak dikenali.' };
+
+    // Gating di server: data fitur yang tidak ada di paket dibuang, bukan hanya
+    // disembunyikan di UI.
+    const gated = sanitizeContentForPlan(parsed.data.content, plan.features);
+    if (gated.stripped.length > 0) {
+      return {
+        status: 'error',
+        message: 'Fitur terkunci pada paket ini tidak bisa disimpan.',
+      };
+    }
+    if (gated.content.gallery.length > plan.galleryLimit) {
+      return {
+        status: 'error',
+        message: `Galeri paket ${plan.name} maksimal ${plan.galleryLimit} foto.`,
+      };
+    }
+    for (const stack of Object.values(parsed.data.design?.fonts ?? {})) {
+      if (stack && !isAllowedFontStack(stack)) {
+        return { status: 'error', message: 'Font yang dipilih tidak tersedia.' };
+      }
+    }
+
     // Konten SELALU disimpan; desain hanya bila payload menyertakannya.
     const saved = await repositories.invitations.saveContent(
       actor,
       parsed.data.invitationId,
-      parsed.data.content,
+      gated.content,
       parsed.data.expectedUpdatedAt ?? null,
     );
     if (!saved.ok && saved.code === 'conflict') {
@@ -234,3 +271,269 @@ export async function activationInfoAction(invitationId: string): Promise<{ mess
 }
 
 export type { InvitationDTO };
+
+/* -------------------------------------------------------------------------- */
+/* Urutan & visibilitas section                                               */
+/* -------------------------------------------------------------------------- */
+
+export type SectionsSaveResult =
+  | { status: 'saved'; sectionOrder: SectionKey[]; sectionVisible: Record<string, boolean> }
+  | { status: 'error'; message: string };
+
+const sectionsSchema = z.object({
+  invitationId: z.string().uuid('Undangan tidak valid.'),
+  sectionOrder: z.array(z.string().trim().max(40)).max(40),
+  sectionVisible: z.record(z.string().trim().max(40), z.boolean()),
+});
+
+export async function saveSectionsAction(input: unknown): Promise<SectionsSaveResult> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+  const parsed = sectionsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: 'error', message: 'Data urutan section tidak valid.' };
+  }
+
+  const repositories = getRepositories();
+  const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
+  if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+  const plan = await repositories.plans.get(invitation.plan);
+  if (!plan) return { status: 'error', message: 'Paket undangan tidak dikenali.' };
+
+  const sectionOrder = completeSectionOrder(parsed.data.sectionOrder);
+  const gated = sanitizeSectionVisibility(parsed.data.sectionVisible, plan.features);
+  const sectionVisible: Record<string, boolean> = {};
+  for (const key of SECTION_KEYS) sectionVisible[key] = gated[key] === true;
+
+  try {
+    await repositories.invitations.updateSections(actor, invitation.id, {
+      sectionOrder,
+      sectionVisible,
+    });
+    revalidateTag('public-invitation');
+    return { status: 'saved', sectionOrder, sectionVisible };
+  } catch {
+    return { status: 'error', message: 'Gagal menyimpan urutan section.' };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ganti tema                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export type ThemeApplyResult =
+  | { status: 'saved'; themeSlug: string }
+  | { status: 'locked'; message: string }
+  | { status: 'error'; message: string };
+
+export async function applyThemeAction(input: {
+  invitationId: string;
+  themeSlug: string;
+}): Promise<ThemeApplyResult> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+
+  const parsed = z
+    .object({ invitationId: z.string().uuid(), themeSlug: z.string().trim().max(60) })
+    .safeParse(input);
+  if (!parsed.success) return { status: 'error', message: 'Data tema tidak valid.' };
+  if (!hasTheme(parsed.data.themeSlug)) return { status: 'error', message: 'Tema tidak dikenal.' };
+
+  const repositories = getRepositories();
+  const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
+  if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+
+  const manifest = getThemeManifest(parsed.data.themeSlug);
+  if (!themeAllowedForPlan(manifest.tier, invitation.plan)) {
+    return {
+      status: 'locked',
+      message: `Tema ${manifest.name} tersedia mulai paket ${manifest.tier}. Upgrade paket untuk memakainya.`,
+    };
+  }
+
+  try {
+    await repositories.invitations.updateTheme(actor, invitation.id, manifest.slug);
+    revalidateTag('public-invitation');
+    return { status: 'saved', themeSlug: manifest.slug };
+  } catch {
+    return { status: 'error', message: 'Gagal mengganti tema.' };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Pengaturan undangan (slug, bahasa, privasi, zona waktu)                    */
+/* -------------------------------------------------------------------------- */
+
+export type SettingsActionResult =
+  | { status: 'saved'; slug?: string; message?: string }
+  | { status: 'error'; message: string; field?: string };
+
+const timezoneSchema = z.enum(['WIB', 'WITA', 'WIT']);
+
+const musicSchema = z.object({
+  url: z.string().trim().max(500).optional(),
+  title: z.string().trim().max(120).optional(),
+  muted: z.boolean().optional(),
+});
+
+const settingsSchema = z.object({
+  invitationId: z.string().uuid('Undangan tidak valid.'),
+  slug: z.string().trim().max(60).optional(),
+  lang: z.enum(['id', 'en']).optional(),
+  isIndexable: z.boolean().optional(),
+  timezone: timezoneSchema.optional(),
+  music: musicSchema.optional(),
+});
+
+export async function updateSettingsAction(input: unknown): Promise<SettingsActionResult> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+  const parsed = settingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
+  }
+
+  const repositories = getRepositories();
+  const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
+  if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+  const plan = await repositories.plans.get(invitation.plan);
+
+  const patch: {
+    slug?: string;
+    lang?: 'id' | 'en';
+    isIndexable?: boolean;
+    music?: { url?: string; title?: string; muted?: boolean };
+  } = {};
+  if (parsed.data.music) patch.music = parsed.data.music;
+
+  if (parsed.data.slug !== undefined) {
+    const slug = parsed.data.slug.trim().toLowerCase();
+    if (slug !== invitation.slug) {
+      const invalid = validateSlug(slug);
+      if (invalid) return { status: 'error', message: invalid, field: 'slug' };
+      if (!(await repositories.invitations.isSlugAvailable(slug))) {
+        return { status: 'error', message: 'Slug sudah dipakai undangan lain.', field: 'slug' };
+      }
+      patch.slug = slug;
+    }
+  }
+
+  if (parsed.data.lang !== undefined && parsed.data.lang !== invitation.lang) {
+    if (parsed.data.lang === 'en' && plan?.features.bilingual !== true) {
+      return {
+        status: 'error',
+        message: 'Bahasa Inggris tersedia mulai paket Eksklusif.',
+        field: 'lang',
+      };
+    }
+    patch.lang = parsed.data.lang;
+  }
+
+  if (parsed.data.isIndexable !== undefined) patch.isIndexable = parsed.data.isIndexable;
+
+  try {
+    if (Object.keys(patch).length > 0) {
+      const result = await repositories.invitations.updateSettings(actor, invitation.id, patch);
+      if (!result.ok) {
+        if (result.code === 'duplicate_slug') {
+          return { status: 'error', message: 'Slug sudah dipakai undangan lain.', field: 'slug' };
+        }
+        return { status: 'error', message: 'Gagal menyimpan pengaturan.' };
+      }
+    }
+
+    if (parsed.data.timezone) {
+      const content = structuredClone(invitation.content);
+      content.countdown.timezone = parsed.data.timezone;
+      content.events = content.events.map((event) => ({
+        ...event,
+        tz: parsed.data.timezone ?? event.tz,
+      }));
+      await repositories.invitations.saveContent(actor, invitation.id, content);
+    }
+
+    revalidateTag('public-invitation');
+    return {
+      status: 'saved',
+      slug: patch.slug,
+      message: patch.slug
+        ? 'Slug diperbarui. Link lama tidak berlaku lagi.'
+        : 'Pengaturan disimpan.',
+    };
+  } catch (error) {
+    return {
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Gagal menyimpan pengaturan.',
+    };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Duplikat & hapus undangan                                                  */
+/* -------------------------------------------------------------------------- */
+
+async function uniqueSlug(base: string): Promise<string> {
+  const repositories = getRepositories();
+  const trimmed = base.slice(0, 50);
+  let candidate = `${trimmed}-copy`;
+  let index = 2;
+  while (!(await repositories.invitations.isSlugAvailable(candidate))) {
+    candidate = `${trimmed}-copy-${index}`;
+    index += 1;
+    if (index > 40) break;
+  }
+  return candidate;
+}
+
+export async function duplicateInvitationAction(
+  invitationId: string,
+): Promise<{ status: 'error'; message: string }> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+  const repositories = getRepositories();
+  const invitation = await repositories.invitations.get(actor, invitationId);
+  if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+
+  const slug = await uniqueSlug(invitation.slug);
+  const copy = await repositories.invitations.duplicate(actor, invitation.id, slug);
+  revalidateTag('public-invitation');
+  redirect(`/configuration/${copy.id}`);
+}
+
+const deleteSchema = z.object({
+  invitationId: z.string().uuid('Undangan tidak valid.'),
+  confirm: z.string().trim().min(1, 'Ketik nama undangan untuk konfirmasi.'),
+});
+
+export type DeleteInvitationState = { status: 'error'; message: string } | { status: 'idle' };
+
+export async function deleteInvitationAction(
+  _prevState: DeleteInvitationState,
+  formData: FormData,
+): Promise<DeleteInvitationState> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+  const parsed = deleteSchema.safeParse({
+    invitationId: formData.get('invitationId'),
+    confirm: formData.get('confirm'),
+  });
+  if (!parsed.success) {
+    return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
+  }
+
+  const repositories = getRepositories();
+  const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
+  if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+
+  const expected = invitation.slug;
+  if (parsed.data.confirm.toLowerCase() !== expected.toLowerCase()) {
+    return {
+      status: 'error',
+      message: `Konfirmasi tidak cocok. Ketik "${expected}" untuk menghapus.`,
+    };
+  }
+
+  await repositories.invitations.remove(actor, invitation.id);
+  revalidateTag('public-invitation');
+  redirect('/configuration');
+}

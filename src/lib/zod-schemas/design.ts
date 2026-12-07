@@ -41,6 +41,7 @@ export const designSchema = z
       .partial()
       .optional(),
     background: z.string().trim().max(500).optional(),
+    motion: z.enum(['low', 'medium', 'high']).optional(),
   })
   .strict()
   .default({});

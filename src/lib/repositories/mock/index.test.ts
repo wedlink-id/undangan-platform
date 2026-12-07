@@ -353,3 +353,70 @@ describe('repository mock — autosave & slug', () => {
     expect(await repo.invitations.isSlugAvailable('slug-baru-2027')).toBe(true);
   });
 });
+
+describe('repository mock — tampilan & pengaturan', () => {
+  it('ganti tema tidak menyentuh konten', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+    const before = await repo.invitations.get(client, INVITATION_ID);
+    if (!before) throw new Error('seed hilang');
+
+    await repo.invitations.updateTheme(client, INVITATION_ID, 'burgundy-vintage');
+    const after = await repo.invitations.get(client, INVITATION_ID);
+    expect(after?.themeSlug).toBe('burgundy-vintage');
+    expect(after?.content).toEqual(before.content);
+  });
+
+  it('updateSettings mengganti slug & menolak slug terpakai', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+
+    const ok = await repo.invitations.updateSettings(client, INVITATION_ID, { slug: 'slug-baru' });
+    expect(ok.ok).toBe(true);
+    expect(await repo.invitations.getBySlug(client, 'slug-baru')).not.toBeNull();
+
+    const duplicate = await repo.invitations.updateSettings(client, INVITATION_ID, {
+      slug: 'rina-dito',
+    });
+    expect(duplicate).toMatchObject({ ok: false, code: 'duplicate_slug' });
+  });
+
+  it('updateSettings menyimpan bahasa, privasi, dan musik', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+    const result = await repo.invitations.updateSettings(client, INVITATION_ID, {
+      lang: 'en',
+      isIndexable: true,
+      music: { url: '/audio/library/gentle-piano.mp3', title: 'Gentle Piano' },
+    });
+    expect(result.ok).toBe(true);
+    const updated = await repo.invitations.get(client, INVITATION_ID);
+    expect(updated?.lang).toBe('en');
+    expect(updated?.isIndexable).toBe(true);
+    expect(updated?.music.title).toBe('Gentle Piano');
+  });
+
+  it('duplikat menyalin konten dengan slug baru & status draf', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+    const source = await repo.invitations.get(client, INVITATION_ID);
+    if (!source) throw new Error('seed hilang');
+
+    const copy = await repo.invitations.duplicate(client, INVITATION_ID, 'laras-bima-copy');
+    expect(copy.id).not.toBe(INVITATION_ID);
+    expect(copy.slug).toBe('laras-bima-copy');
+    expect(copy.status).toBe('draft');
+    expect(copy.content).toEqual(source.content);
+    expect(copy.ownerId).toBe(source.ownerId);
+  });
+
+  it('klien lain tidak bisa mengubah pengaturan atau menduplikat', async () => {
+    const repo = createMockRepositories();
+    const other = actor(CLIENT_B_ID, 'client');
+    const settings = await repo.invitations.updateSettings(other, INVITATION_ID, {
+      slug: 'curian',
+    });
+    expect(settings.ok).toBe(false);
+    await expect(repo.invitations.duplicate(other, INVITATION_ID, 'curian-copy')).rejects.toThrow();
+  });
+});

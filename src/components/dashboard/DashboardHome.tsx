@@ -142,6 +142,13 @@ export function DashboardHome({
             >
               Ganti desain
             </Link>
+            <Link
+              href={`/configuration/${invitation.id}/content`}
+              data-testid="edit-content"
+              className="rounded-2xl bg-white/15 px-3 py-2 text-xs font-semibold"
+            >
+              Edit konten
+            </Link>
           </div>
         </section>
 
@@ -168,6 +175,29 @@ export function DashboardHome({
             </Button>
           ) : null}
         </Card>
+
+        {progress.done < progress.total ? (
+          <Card
+            data-testid="wizard-cta"
+            className="flex flex-wrap items-center justify-between gap-3 border-[#e11d48]/20 bg-[#e11d48]/5"
+          >
+            <div>
+              <p className="text-sm font-semibold">
+                Lanjutkan persiapan ({progress.done}/{progress.total})
+              </p>
+              <p className="text-muted text-xs">
+                Lengkapi mempelai, acara, dan foto lewat wizard 3 langkah.
+              </p>
+            </div>
+            <Link
+              href={`/configuration/${invitation.id}/wizard`}
+              data-testid="open-wizard"
+              className="rounded-2xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 py-2 text-xs font-semibold text-white"
+            >
+              Mulai wizard
+            </Link>
+          </Card>
+        ) : null}
 
         {notice ? (
           <p

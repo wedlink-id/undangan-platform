@@ -251,6 +251,44 @@ export function createMockRepositories(): Repositories {
       async isSlugAvailable(slug) {
         return !invitations.some((i) => i.slug === slug.toLowerCase());
       },
+      async updateSettings(actor, id, patch) {
+        assertActor(actor);
+        const invitation = invitations.find((i) => i.id === id);
+        if (!invitation || !canAccessOwner(actor, invitation.ownerId)) {
+          return { ok: false, code: 'not_found' };
+        }
+        if (patch.slug && patch.slug !== invitation.slug) {
+          if (invitations.some((i) => i.slug === patch.slug && i.id !== id)) {
+            return { ok: false, code: 'duplicate_slug' };
+          }
+          invitation.slug = patch.slug;
+        }
+        if (patch.lang) invitation.lang = patch.lang;
+        if (typeof patch.isIndexable === 'boolean') invitation.isIndexable = patch.isIndexable;
+        if (patch.music) invitation.music = patch.music;
+        invitation.updatedAt = new Date().toISOString();
+        return { ok: true, updatedAt: invitation.updatedAt };
+      },
+      async duplicate(actor, id, slug) {
+        const invitation = assertInvitationAccess(actor, id);
+        if (invitations.some((i) => i.slug === slug)) {
+          throw new RepositoryError('Slug sudah dipakai undangan lain.', 'duplicate');
+        }
+        const now = new Date().toISOString();
+        const copy: InvitationDTO = {
+          ...clone(invitation),
+          id: crypto.randomUUID(),
+          slug,
+          status: 'draft',
+          isIndexable: false,
+          trialEndsAt: null,
+          activatedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        invitations.push(copy);
+        return clone(copy);
+      },
       async updateSections(actor, id, sections) {
         const invitation = assertInvitationAccess(actor, id);
         invitation.sectionOrder = sections.sectionOrder;

@@ -32,3 +32,6 @@ Thumbs.db
 
 # logs
 *.log
+
+# Unggahan lokal (mock storage)
+/public/uploads/

@@ -142,3 +142,21 @@ Membuka dari HP di WiFi yang sama: jalankan `pnpm dev --hostname 0.0.0.0`, cari 
 - Repository bertambah `saveContent`, `updateDesign`, `isSlugAvailable` (mock + Supabase) dan `ContentSaveResult` untuk deteksi konflik.
 
 Uji: `tests/e2e/dashboard.spec.ts` (akses antar tenant 404, preview hanya pemilik, origin salah diabaikan, autosave tanpa reload, slug terlarang ditolak) + unit `src/lib/preview/message.test.ts`, `src/lib/invitations/draft.test.ts`.
+
+## Editor konten & Tampilan (Fase 5B)
+
+| URL | Isi |
+|---|---|
+| `/configuration/{id}/content` | Form per section (mempelai, acara, kutipan, love story, galeri, video, livestream, amplop, dresscode, penutup, cover) + preview langsung |
+| `/configuration/{id}/appearance` | Katalog tema + filter, warna/font/motion + cek kontras WCAG, urutan & visibilitas section (dnd-kit), musik |
+| `/configuration/{id}/settings` | Slug (cek ketersediaan), bahasa ID/EN, privasi noindex, zona waktu, duplikat, hapus dengan konfirmasi |
+| `/configuration/{id}/wizard` | Wizard persiapan 3 langkah (mempelai → acara → foto) |
+
+- **Satu pipeline**: semua form menulis ke Zustand draft → autosave (debounce 1,2 dtk) → server action → iframe `/preview/{id}` via `postMessage` (debounce 150 ms). Tidak ada reload preview.
+- **Validasi server, bukan hanya form**: `saveDraftAction` memvalidasi Zod 16 section, gating fitur paket (`sanitizeContentForPlan`), kuota galeri, dan whitelist font. `saveSectionsAction` memaksa section terkunci tetap tersembunyi.
+- **Upload**: `POST /api/upload` (wajib pemilik + rate limit) → whitelist JPG/PNG/WebP atau MP3 → `sharp` rotate (EXIF) + crop (foto mempelai 900×1200, cover 1080×1920, QRIS 720) + WebP (metadata dibuang) → storage adapter (`src/lib/storage`). Adapter lokal menulis ke `public/uploads/` (gitignored); Supabase Storage menyusul tanpa mengubah pemanggil. Musik sendiri: Premium+, MP3 ≤ 3 MB.
+- **Tema**: ganti tema hanya mengubah `theme_slug` (konten utuh), tema di atas tier paket menampilkan 🔒. Warna memakai color picker + peringatan kontras AA; font dibatasi katalog `FONT_OPTIONS`; intensitas animasi low/medium/high disimpan di `design.motion`.
+- **Section**: drag & drop dnd-kit (handle keyboard: Tab → Space → panah → Space), toggle tampil/sembunyi, auto-save 600 ms.
+- **Pengaturan**: slug unik dengan peringatan link lama mati, bahasa EN hanya Eksklusif+, noindex default, zona waktu WIB/WITA/WIT (menulis ke semua acara), duplikat undangan, hapus wajib mengetik slug.
+
+Dokumentasi aset: `docs/ASET-MUSIK.md` (MP3 pustaka) dan `docs/ASET-TEMA.md`.
