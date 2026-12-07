@@ -33,6 +33,8 @@ export interface InvitationDTO {
   sectionOrder: string[];
   sectionVisible: Record<string, boolean>;
   music: MusicConfig;
+  /** Bila true, halaman undangan boleh diindeks mesin pencari (default false). */
+  isIndexable: boolean;
   trialEndsAt: string | null;
   activatedAt: string | null;
   createdAt: string;
@@ -52,6 +54,7 @@ export interface PublicInvitationDTO {
   sectionOrder: string[];
   sectionVisible: Record<string, boolean>;
   music: MusicConfig;
+  isIndexable: boolean;
 }
 
 export interface GuestDTO {

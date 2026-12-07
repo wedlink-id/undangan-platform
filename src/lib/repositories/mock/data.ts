@@ -7,6 +7,7 @@ import type {
   WishDTO,
 } from '@/types/dto';
 import type { ContentOverride } from '@/types/section-data';
+import { contentSchema } from '@/lib/zod-schemas/content';
 
 /**
  * Data mock — CERMIN dari supabase/seed.sql (id, slug, nama, kode tamu sama).
@@ -573,11 +574,73 @@ export const MOCK_WISHES: ReadonlyArray<WishDTO> = [
   },
 ];
 
+/** Undangan uji: theme_slug tidak ada di registry → fallback ke minimal-mono. */
+export const MOCK_RAW_CONTENT_UNKNOWN_THEME = {
+  couple: {
+    groom: {
+      name: 'Bima',
+      full: 'Bima Aditya Pratama',
+      father: 'Bapak H. Sutrisno',
+      mother: 'Ibu Hj. Endang',
+      birthOrder: 'Putra kedua',
+      photo: '',
+      instagram: '',
+    },
+    bride: {
+      name: 'Laras',
+      full: 'Laras Ayu Kinanti',
+      father: 'Bapak Ir. Haryanto',
+      mother: 'Ibu Sri Rahayu',
+      birthOrder: 'Putri pertama',
+      photo: '',
+      instagram: '',
+    },
+  },
+  events: [
+    {
+      key: 'akad',
+      title: 'Akad Nikah',
+      date: '2027-06-12',
+      start: '08:00',
+      end: '10:00',
+      tz: 'WIB',
+      venue: 'Masjid Al-Ikhlas',
+      address: 'Jl. Melati No. 12, Bandung',
+      mapUrl: '',
+      lat: null,
+      lng: null,
+      visibleForGroups: [],
+    },
+  ],
+} as const;
+
 export function buildInvitationDTOs(
   contentA: InvitationDTO['content'],
   contentB: InvitationDTO['content'],
+  contentUnknownTheme?: InvitationDTO['content'],
 ): InvitationDTO[] {
+  const unknownTheme: InvitationDTO = {
+    id: '77777777-7777-4777-8777-777777777777',
+    ownerId: CLIENT_ID,
+    slug: 'tema-uji',
+    themeSlug: 'royal-gold',
+    plan: 'basic',
+    status: 'active',
+    lang: 'id',
+    content: contentUnknownTheme ?? contentSchema.parse(MOCK_RAW_CONTENT_UNKNOWN_THEME),
+    design: {},
+    sectionOrder: ['cover', 'hero', 'couple', 'events', 'closing'],
+    sectionVisible: {},
+    music: {},
+    isIndexable: false,
+    trialEndsAt: null,
+    activatedAt: '2026-01-01T00:00:00.000Z',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+
   return [
+    unknownTheme,
     {
       id: INVITATION_ID,
       ownerId: CLIENT_ID,
@@ -606,6 +669,7 @@ export function buildInvitationDTOs(
       ],
       sectionVisible: { video: false, livestream: false },
       music: { url: '/music/placeholder.mp3', title: 'Akad', muted: false },
+      isIndexable: false,
       trialEndsAt: null,
       activatedAt: '2026-01-01T00:00:00.000Z',
       createdAt: '2026-01-01T00:00:00.000Z',
@@ -642,6 +706,7 @@ export function buildInvitationDTOs(
         livestream: false,
       },
       music: {},
+      isIndexable: false,
       trialEndsAt: null,
       activatedAt: '2026-01-01T00:00:00.000Z',
       createdAt: '2026-01-01T00:00:00.000Z',

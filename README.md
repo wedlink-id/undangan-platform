@@ -104,3 +104,22 @@ Screenshot 390px per tema: `docs/screenshots/fase2-<slug>-cover.png` dan `-hero.
 4. **Keamanan**: RLS aktif di semua tabel, semua input divalidasi Zod di server, rahasia hanya di `.env`.
 5. **Tema = manifest + token + section**: manifest & token statis, komponen section di-lazy import (chunk tema terpisah). Section yang tidak diimplementasikan tema otomatis memakai `_shared`.
 6. **Batas tenant dua lapis**: RLS di database + `RepoActor` di repository mock (mode tanpa Supabase tetap tidak bisa membaca data tenant lain).
+
+## Halaman undangan publik (Fase 4)
+
+| URL | Isi |
+|---|---|
+| `/{slug}` | Undangan umum (tanpa nama tamu) |
+| `/{slug}?to=Nama+Tamu` | Sapaan nama tanpa data tamu |
+| `/{slug}/{kode-tamu}` | Link personal: nama tamu + `content_override` grupnya |
+| `/api/og?slug={slug}` | OG image dinamis 1200×630 untuk preview WhatsApp |
+
+- Slug / kode tamu tidak dikenal: kode tamu salah **tetap** menampilkan undangan umum tanpa nama; slug tidak ada atau undangan belum aktif menampilkan 404 elegan.
+- Metadata: judul `The Wedding of {A} & {B}`, deskripsi (tanggal · venue · alamat), canonical, `robots: noindex` kecuali `is_indexable = true`.
+- Data undangan di-cache 60 detik (`unstable_cache`); ucapan/RSVP tetap dibaca lewat server action sehingga selalu segar. Data tamu tidak pernah masuk cache.
+- Kunjungan dicatat non-blocking ke `opened_at`/`open_count` (sekali per sesi browser, rate-limited), dan **tidak** dicatat saat pratinjau atau saat pemilik membuka undangannya.
+- Desktop: undangan tampil di frame HP 430px dengan latar blur foto cover; mobile full-screen (safe-area iOS dihormati).
+
+Contoh data seed: `/laras-bima`, `/laras-bima/budi-x5` (tamu), `/laras-bima/hendra-x8` (grup VIP → acara berbeda), `/tema-uji` (tema tidak dikenal → fallback `minimal-mono`), `/rina-dito`.
+
+Membuka dari HP di WiFi yang sama: jalankan `pnpm dev --hostname 0.0.0.0`, cari IP lokal (`ipconfig` → IPv4 Address, mis. `192.168.1.10`), lalu buka `http://192.168.1.10:3000/laras-bima` di HP. Set `NEXT_PUBLIC_APP_URL` ke URL tersebut agar canonical/OG benar.

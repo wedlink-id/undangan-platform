@@ -19,7 +19,7 @@ describe('repository mock — isolasi tenant', () => {
     const clientA = await repo.invitations.list(actor(CLIENT_ID, 'client'));
     const clientB = await repo.invitations.list(actor(CLIENT_B_ID, 'client'));
 
-    expect(clientA.map((i) => i.slug)).toEqual(['laras-bima']);
+    expect(clientA.map((i) => i.slug).sort()).toEqual(['laras-bima', 'tema-uji']);
     expect(clientB.map((i) => i.slug)).toEqual(['rina-dito']);
   });
 
@@ -34,8 +34,8 @@ describe('repository mock — isolasi tenant', () => {
     const repo = createMockRepositories();
     const reseller = await repo.invitations.list(actor(RESELLER_ID, 'reseller'));
     const admin = await repo.invitations.list(actor(SUPER_ADMIN_ID, 'super_admin'));
-    expect(reseller).toHaveLength(2);
-    expect(admin).toHaveLength(2);
+    expect(reseller).toHaveLength(3);
+    expect(admin).toHaveLength(3);
   });
 
   it('client tidak bisa membaca/menghapus tamu tenant lain', async () => {

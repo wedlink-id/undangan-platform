@@ -48,6 +48,7 @@ function toPublic(invitation: InvitationDTO): PublicInvitationDTO {
     sectionOrder: invitation.sectionOrder,
     sectionVisible: invitation.sectionVisible,
     music: invitation.music,
+    isIndexable: invitation.isIndexable,
   };
 }
 
@@ -198,6 +199,7 @@ export function createMockRepositories(): Repositories {
           ],
           sectionVisible: {},
           music: {},
+          isIndexable: false,
           trialEndsAt: null,
           activatedAt: null,
           createdAt: now,

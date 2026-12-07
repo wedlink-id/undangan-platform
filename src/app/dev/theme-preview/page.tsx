@@ -42,6 +42,7 @@ function demoInvitation(themeSlug: string): PublicInvitationDTO {
     ],
     sectionVisible: { video: false, livestream: false },
     music: {},
+    isIndexable: false,
   };
 }
 

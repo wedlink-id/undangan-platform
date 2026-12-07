@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { m } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
@@ -117,14 +118,13 @@ export function Photo({
           <span className="absolute inset-3 rounded-[calc(var(--radius)-6px)] border border-white/40" />
         </div>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- ukuran gambar undangan tidak diketahui di build; lazy + decoding async
-        <img
+        <Image
           src={src}
           alt={alt}
-          loading="lazy"
-          decoding="async"
+          fill
+          sizes="(max-width: 480px) 100vw, 380px"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
+          className="object-cover"
         />
       )}
     </div>

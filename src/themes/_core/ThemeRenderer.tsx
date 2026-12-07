@@ -30,6 +30,8 @@ export interface ThemeRendererProps {
   guest?: GuestDTO;
   /** Override tema (dipakai halaman preview/katalog). Default: invitation.themeSlug. */
   themeSlug?: string;
+  /** Sapaan nama tamu untuk ?to=Nama (tanpa data tamu/RSVP personal). */
+  guestName?: string;
   isPreview?: boolean;
   className?: string;
 }
@@ -55,6 +57,7 @@ export function ThemeRenderer({
   invitation,
   guest,
   themeSlug,
+  guestName,
   isPreview = false,
   className,
 }: ThemeRendererProps) {
@@ -156,7 +159,7 @@ export function ThemeRenderer({
     onOpen: handleOpen,
     isOpening: opening,
     isOpened: opened,
-    guestName: guest?.name ?? 'Tamu Undangan',
+    guestName: guestName ?? guest?.name ?? 'Tamu Undangan',
     guestSalutation: guest?.salutation ?? 'Bapak/Ibu/Saudara/i',
   };
 
