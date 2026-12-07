@@ -1,0 +1,158 @@
+{
+  "common": {
+    "share": "Bagikan",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "close": "Tutup",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "download": "Unduh",
+    "loadMore": "Muat lebih banyak",
+    "loading": "Memuat…",
+    "retry": "Coba lagi",
+    "optional": "opsional",
+    "previewBanner": "Mode pratinjau — data tidak tersimpan",
+    "previewNoteRsvp": "Mode pratinjau: konfirmasi tidak dikirim.",
+    "previewNoteWish": "Mode pratinjau: ucapan tidak dikirim.",
+    "footer": "Dibuat dengan Undangan Digital"
+  },
+  "nav": {
+    "home": "Awal",
+    "couple": "Mempelai",
+    "events": "Acara",
+    "gallery": "Galeri",
+    "wishes": "Ucapan",
+    "gift": "Hadiah",
+    "menu": "Navigasi undangan"
+  },
+  "cover": {
+    "dear": "Kepada Yth.",
+    "atPlace": "di tempat",
+    "open": "Buka Undangan",
+    "hint": "Ketuk untuk membuka undangan",
+    "invitationOf": "Undangan Pernikahan",
+    "confirmHint": "Mohon konfirmasi kehadiran Anda"
+  },
+  "hero": {
+    "taglineFallback": "Kami akan menikah",
+    "photoAlt": "Foto pasangan"
+  },
+  "quote": {
+    "eyebrow": "Kutipan"
+  },
+  "couple": {
+    "eyebrow": "Mempelai",
+    "title": "Kami yang berbahagia",
+    "brideLabel": "Mempelai Wanita",
+    "groomLabel": "Mempelai Pria",
+    "of": "dari"
+  },
+  "countdown": {
+    "label": "Menuju hari bahagia",
+    "days": "Hari",
+    "hours": "Jam",
+    "minutes": "Menit",
+    "seconds": "Detik",
+    "finished": "Acara telah berlangsung"
+  },
+  "events": {
+    "eyebrow": "Rangkaian Acara",
+    "title": "Waktu & tempat",
+    "saveIcs": "Simpan ke Kalender (.ics)",
+    "googleCalendar": "Google Calendar",
+    "directions": "Petunjuk Arah",
+    "untilFinished": "selesai"
+  },
+  "location": {
+    "eyebrow": "Lokasi",
+    "mapPlaceholder": "Peta lokasi",
+    "directions": "Petunjuk Arah"
+  },
+  "story": {
+    "eyebrow": "Cerita Kami",
+    "title": "Perjalanan menuju hari ini",
+    "photoAlt": "Foto kenangan"
+  },
+  "gallery": {
+    "eyebrow": "Galeri",
+    "title": "Momen yang kami simpan",
+    "zoom": "Perbesar foto {n}",
+    "quotaHint": "{count} dari {limit} foto (kuota paket)"
+  },
+  "video": {
+    "eyebrow": "Video",
+    "titleFallback": "Kisah kami dalam gambar",
+    "play": "Putar video"
+  },
+  "livestream": {
+    "eyebrow": "Live Streaming",
+    "titleFallback": "Saksikan secara langsung",
+    "watch": "Tonton Siaran"
+  },
+  "rsvp": {
+    "eyebrow": "Konfirmasi Kehadiran",
+    "title": "Apakah Anda dapat hadir?",
+    "attendance": "Kehadiran",
+    "present": "Hadir",
+    "absent": "Tidak Hadir",
+    "unsure": "Masih Ragu",
+    "paxLabel": "Jumlah Tamu (maks {max})",
+    "paxHint": "Termasuk Anda sendiri.",
+    "mealLabel": "Pilihan Menu",
+    "noteLabel": "Catatan",
+    "submit": "Kirim Konfirmasi",
+    "sending": "Mengirim…",
+    "closed": "Konfirmasi kehadiran telah ditutup.",
+    "personalOnly": "Konfirmasi kehadiran tersedia melalui link personal yang kami kirimkan ke Anda.",
+    "success": "Terima kasih, konfirmasi Anda sudah kami terima.",
+    "qrTitle": "Tiket Undangan Anda",
+    "qrHint": "Tunjukkan QR ini di meja penerima tamu.",
+    "qrDownload": "Unduh Tiket QR",
+    "paxExceeded": "Jumlah tamu melebihi batas yang kami sediakan.",
+    "guestNotFound": "Kode tamu tidak dikenali pada undangan ini.",
+    "rateLimited": "Terlalu banyak percobaan. Silakan coba lagi beberapa menit kemudian.",
+    "invalid": "Periksa kembali isian konfirmasi Anda.",
+    "genericError": "Konfirmasi gagal dikirim. Coba lagi."
+  },
+  "wishes": {
+    "eyebrow": "Doa & Ucapan",
+    "titleFallback": "Sampaikan doa terbaik Anda",
+    "nameLabel": "Nama Anda",
+    "messageLabel": "Ucapan dan doa",
+    "messagePlaceholder": "Tulis ucapan dan doa…",
+    "submit": "Kirim Ucapan & Doa",
+    "sending": "Mengirim…",
+    "success": "Terima kasih atas doa dan ucapannya.",
+    "empty": "Belum ada ucapan. Jadilah yang pertama memberi doa.",
+    "loadMore": "Muat ucapan lainnya",
+    "rateLimited": "Terlalu banyak ucapan terkirim. Coba lagi nanti.",
+    "blockedWord": "Ucapan mengandung kata yang tidak diperbolehkan.",
+    "invalid": "Nama dan ucapan wajib diisi (maks 500 karakter).",
+    "genericError": "Ucapan gagal dikirim. Coba lagi.",
+    "maxHint": "Maksimal {max} karakter."
+  },
+  "gift": {
+    "eyebrow": "Amplop Digital",
+    "title": "Tanda kasih",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "sendTo": "Kirim hadiah ke",
+    "qris": "QRIS",
+    "empty": "Informasi hadiah belum tersedia."
+  },
+  "dresscode": {
+    "eyebrow": "Dress Code",
+    "title": "Nuansa warna"
+  },
+  "closing": {
+    "thanks": "Terima kasih",
+    "share": "Bagikan Undangan",
+    "shareCopied": "Tautan undangan tersalin.",
+    "family": "Keluarga"
+  },
+  "lang": {
+    "label": "Bahasa",
+    "id": "Indonesia",
+    "en": "English"
+  }
+}

@@ -215,3 +215,11 @@ values
    'bbbbbbbb-0000-4000-8000-000000000101', 'Bapak Agus Setiawan',
    'Selamat menempuh hidup baru, bahagia selalu.', true)
 on conflict (id) do nothing;
+
+-- --- Kata terlarang bawaan (bisa diubah admin) ----------------------------
+insert into public.blocked_words (word)
+values
+  ('anjing'), ('bangsat'), ('bajingan'), ('bego'), ('goblok'), ('idiot'),
+  ('jancok'), ('kampret'), ('kimak'), ('kontol'), ('memek'), ('ngentot'),
+  ('pepek'), ('sialan'), ('tai'), ('tolol')
+on conflict (word) do nothing;

@@ -31,9 +31,19 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: 'pnpm dev',
+        // Build produksi agar tidak ada kompilasi on-demand yang membuat test flaky.
+        command: 'pnpm build && pnpm start --port 3000',
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
+        env: {
+          // Batas longgar per-IP (banyak test paralel) tapi ketat per-kode tamu
+          // supaya uji spam RSVP deterministik.
+          RATE_LIMIT_RSVP: '60',
+          RATE_LIMIT_RSVP_CODE: '2',
+          RATE_LIMIT_WISH: '60',
+          RATE_LIMIT_WISH_CODE: '40',
+          RATE_LIMIT_WINDOW: '600',
+        },
       },
 });

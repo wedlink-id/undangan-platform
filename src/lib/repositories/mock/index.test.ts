@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMockRepositories } from '@/lib/repositories/mock';
 import { RepositoryError } from '@/lib/repositories/types';
 import {
@@ -164,7 +164,7 @@ describe('repository mock — ucapan', () => {
     expect(list).toHaveLength(1);
 
     await repo.wishes.moderate(clientA, list[0]!.id, false);
-    expect(await repo.wishes.listApproved(INVITATION_ID)).toHaveLength(0);
+    expect((await repo.wishes.listApprovedPage(INVITATION_ID)).items).toHaveLength(0);
   });
 
   it('client tidak bisa memoderasi ucapan tenant lain', async () => {
@@ -200,5 +200,70 @@ describe('repository mock — paket & tema', () => {
     const repo = createMockRepositories();
     const themes = await repo.themes.listPublished();
     expect(themes.map((t) => t.slug)).toEqual(['minimal-mono', 'rose-garden', 'burgundy-vintage']);
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('repository mock — ucapan: pagination, filter kata, moderasi', () => {
+  it('menyajikan ucapan terbaru dulu dengan cursor pagination', async () => {
+    const repo = createMockRepositories();
+    vi.useFakeTimers();
+    try {
+      for (let index = 0; index < 3; index += 1) {
+        vi.setSystemTime(new Date(Date.UTC(2026, 4, 1, 0, 0, index)));
+        await repo.wishes.create({
+          invitationId: INVITATION_ID,
+          name: `Tamu ${index}`,
+          message: `Ucapan nomor ${index}`,
+        });
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const page1 = await repo.wishes.listApprovedPage(INVITATION_ID, { limit: 2 });
+    expect(page1.items).toHaveLength(2);
+    expect(page1.nextCursor).not.toBeNull();
+    expect(page1.items[0]?.message).toBe('Ucapan nomor 2');
+
+    const page2 = await repo.wishes.listApprovedPage(INVITATION_ID, {
+      limit: 2,
+      cursor: page1.nextCursor,
+    });
+    expect(page2.items).toHaveLength(2);
+    const ids = new Set([...page1.items, ...page2.items].map((wish) => wish.id));
+    expect(ids.size).toBe(4);
+  });
+
+  it('menolak ucapan yang berisi kata terlarang', async () => {
+    const repo = createMockRepositories();
+    await expect(
+      repo.wishes.create({
+        invitationId: INVITATION_ID,
+        name: 'Tamu Nakal',
+        message: 'Dasar goblok panitianya',
+      }),
+    ).rejects.toMatchObject({ code: 'blocked_word' });
+  });
+
+  it('hanya super admin yang bisa mengubah daftar kata, dan filter langsung berlaku', async () => {
+    const repo = createMockRepositories();
+    await expect(
+      repo.moderation.addWord({ id: CLIENT_ID, role: 'client' }, 'judi'),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+
+    await repo.moderation.addWord({ id: SUPER_ADMIN_ID, role: 'super_admin' }, 'judi');
+    expect(await repo.moderation.listWords()).toContain('judi');
+
+    await expect(
+      repo.wishes.create({
+        invitationId: INVITATION_ID,
+        name: 'Promo',
+        message: 'Ikuti judi online kami',
+      }),
+    ).rejects.toMatchObject({ code: 'blocked_word' });
   });
 });

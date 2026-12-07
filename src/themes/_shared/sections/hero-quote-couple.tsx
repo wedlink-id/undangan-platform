@@ -5,10 +5,12 @@ import type { SectionProps } from '@/themes/_core/contract';
 import type { PersonData } from '@/lib/zod-schemas/content';
 import { useParallax } from '@/themes/_core/motion/useParallax';
 import { Ornament } from '@/themes/_core/motion/Ornament';
+import { useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 import { formatEventDate } from '@/lib/date';
 import { OrnamentDivider, Photo, Reveal, Section, SectionTitle } from '@/themes/_shared/ui';
 
 export function Hero({ data, invitation }: SectionProps<'hero'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
   const { ref, y } = useParallax(0.1);
@@ -19,7 +21,7 @@ export function Hero({ data, invitation }: SectionProps<'hero'>) {
         <m.div style={{ y }} className="absolute inset-[-10%]">
           <Photo
             src={data.photo}
-            alt="Foto pasangan"
+            alt={t('hero.photoAlt')}
             aspect="h-full"
             rounded="rounded-none"
             monogram={(couple?.bride.name || 'L').slice(0, 1)}
@@ -32,10 +34,13 @@ export function Hero({ data, invitation }: SectionProps<'hero'>) {
       <div className="-mt-14 px-6 pb-4 text-center">
         <Reveal>
           <p className="font-script text-4xl leading-none" style={{ color: 'var(--c-primary)' }}>
-            {couple?.bride.name || 'Mempelai'} &amp; {couple?.groom.name || 'Mempelai'}
+            {couple?.bride.name || t('couple.brideLabel')} &amp;{' '}
+            {couple?.groom.name || t('couple.groomLabel')}
           </p>
           {data.tagline ? (
-            <p className="mt-3 text-xs tracking-[0.28em] uppercase opacity-70">{data.tagline}</p>
+            <p className="mt-3 text-xs tracking-[0.28em] uppercase opacity-70">
+              {data.tagline || t('hero.taglineFallback')}
+            </p>
           ) : null}
           {mainEvent ? (
             <p className="mt-2 text-sm opacity-80">
@@ -80,13 +85,10 @@ function PersonCard({
   role: string;
   align: 'left' | 'right';
 }) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-3">
-      <Photo
-        src={person.photo}
-        alt={`Foto ${person.name || role}`}
-        monogram={person.name.slice(0, 1)}
-      />
+      <Photo src={person.photo} alt={`${role} ${person.name}`} monogram={person.name.slice(0, 1)} />
       <div className={align === 'right' ? 'text-right' : 'text-left'}>
         <p className="font-script text-3xl leading-none" style={{ color: 'var(--c-primary)' }}>
           {person.name}
@@ -94,7 +96,9 @@ function PersonCard({
         <p className="mt-1 text-sm font-semibold">{person.full}</p>
         {person.birthOrder || person.father || person.mother ? (
           <p className="mt-1 text-xs leading-relaxed opacity-75">
-            {[person.birthOrder, person.father, person.mother].filter(Boolean).join(' dari ')}
+            {[person.birthOrder, person.father, person.mother]
+              .filter(Boolean)
+              .join(` ${t('couple.of')} `)}
           </p>
         ) : null}
         {person.instagram ? (
@@ -113,19 +117,20 @@ function PersonCard({
 }
 
 export function Couple({ data, invitation }: SectionProps<'couple'>) {
+  const { t } = useLanguage();
   const invitationCouple = invitation?.content.couple;
   const groom = invitationCouple?.groom ?? data.groom;
   const bride = invitationCouple?.bride ?? data.bride;
 
   return (
     <Section id="couple">
-      <SectionTitle eyebrow="Mempelai" title="Kami yang berbahagia" />
+      <SectionTitle eyebrow={t('couple.eyebrow')} title={t('couple.title')} />
       <div className="grid grid-cols-2 gap-4">
         <Reveal delay={0.05} y={18}>
-          <PersonCard person={bride} role="mempelai wanita" align="left" />
+          <PersonCard person={bride} role={t('couple.brideLabel')} align="left" />
         </Reveal>
         <Reveal delay={0.15} y={18}>
-          <PersonCard person={groom} role="mempelai pria" align="right" />
+          <PersonCard person={groom} role={t('couple.groomLabel')} align="right" />
         </Reveal>
       </div>
       <OrnamentDivider className="mt-8 opacity-50" />

@@ -6,6 +6,7 @@ import { Ornament } from '@/themes/_core/motion/Ornament';
 import { Particles } from '@/themes/_core/motion/Particles';
 import { formatEventDate } from '@/lib/date';
 import { Reveal, Section, SectionTitle } from '@/themes/_shared/ui';
+import { useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 
 /**
  * Burgundy Vintage — surat tua.
@@ -41,6 +42,7 @@ function PaperCard({
 }
 
 function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
 
@@ -58,7 +60,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
       />
 
       <p className="relative mt-8 text-[0.58rem] tracking-[0.5em] text-[var(--c-muted)] uppercase">
-        {data.label || 'The Wedding Of'}
+        {data.label || t('cover.invitationOf')}
       </p>
 
       <div className="relative space-y-4">
@@ -84,14 +86,14 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
         <p className="font-display mt-1 text-lg">
           {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
         </p>
-        <p className="text-[0.62rem] text-[var(--c-muted)]">di tempat</p>
+        <p className="text-[0.62rem] text-[var(--c-muted)]">{t('cover.atPlace')}</p>
         <button
           type="button"
           data-testid="open-invitation"
           onClick={coverActions?.onOpen}
           className="mt-4 min-h-11 w-full border border-[var(--c-primary)] bg-[var(--c-primary)] px-5 text-[0.68rem] font-semibold tracking-[0.3em] text-[var(--c-surface)] uppercase"
         >
-          Buka Undangan
+          {t('cover.open')}
         </button>
       </PaperCard>
 
@@ -101,6 +103,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
 }
 
 function Hero({ data, invitation }: SectionProps<'hero'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
 
@@ -132,7 +135,7 @@ function Hero({ data, invitation }: SectionProps<'hero'>) {
         </p>
         <GoldRule className="mt-2" />
         <p className="mt-3 text-[0.62rem] tracking-[0.28em] text-[var(--c-muted)] uppercase">
-          {data.tagline || 'Kami akan menikah'}
+          {data.tagline || t('hero.taglineFallback')}
         </p>
         {mainEvent ? (
           <p className="mt-1 text-xs text-[var(--c-muted)]">
@@ -169,15 +172,16 @@ function Quote({ data }: SectionProps<'quote'>) {
 }
 
 function Couple({ data, invitation }: SectionProps<'couple'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple ?? data;
   const people = [
-    { person: couple.bride, label: 'Mempelai Wanita' },
-    { person: couple.groom, label: 'Mempelai Pria' },
+    { person: couple.bride, label: t('couple.brideLabel') },
+    { person: couple.groom, label: t('couple.groomLabel') },
   ];
 
   return (
     <Section id="couple" className="px-6">
-      <SectionTitle eyebrow="Mempelai" title="Putra & putri" />
+      <SectionTitle eyebrow={t('couple.eyebrow')} title={t('couple.title')} />
       <div className="space-y-5">
         {people.map(({ person, label }, index) => (
           <Reveal key={label} delay={index * 0.08}>
@@ -220,11 +224,12 @@ function Couple({ data, invitation }: SectionProps<'couple'>) {
 }
 
 function Events({ data }: SectionProps<'events'>) {
+  const { t } = useLanguage();
   if (data.length === 0) return null;
 
   return (
     <Section id="events" className="px-6">
-      <SectionTitle eyebrow="Undangan Acara" title="Dengan hormat mengundang" />
+      <SectionTitle eyebrow={t('events.eyebrow')} title={t('events.title')} />
       <div className="space-y-5">
         {data.map((event, index) => (
           <Reveal key={`${event.key}-${index}`}>
@@ -261,11 +266,12 @@ function Events({ data }: SectionProps<'events'>) {
 }
 
 function Gallery({ data }: SectionProps<'gallery'>) {
+  const { t } = useLanguage();
   if (data.length === 0) return null;
 
   return (
     <Section id="gallery" className="px-6">
-      <SectionTitle eyebrow="Album" title="Kenangan" />
+      <SectionTitle eyebrow={t('gallery.eyebrow')} title={t('gallery.title')} />
       <div className="grid grid-cols-2 gap-3">
         {data.map((item, index) => (
           <Reveal key={`${item.url}-${index}`} delay={index * 0.05}>

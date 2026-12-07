@@ -15,7 +15,7 @@ export function MusicFab({ music, className }: { music: MusicState; className?: 
       aria-pressed={music.isPlaying}
       data-testid="music-fab"
       className={cn(
-        'fixed right-4 bottom-5 z-40 flex size-11 items-center justify-center rounded-full',
+        'fixed right-4 bottom-20 z-40 flex size-11 items-center justify-center rounded-full',
         'border border-white/40 bg-black/45 text-white shadow-lg backdrop-blur-md',
         'focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none',
         className,

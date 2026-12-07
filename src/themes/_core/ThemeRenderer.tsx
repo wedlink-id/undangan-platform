@@ -3,7 +3,7 @@
 import { m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import type { GuestDTO, InvitationDTO, PublicInvitationDTO } from '@/types/dto';
+import type { GuestDTO, InvitationDTO, Lang, PublicInvitationDTO } from '@/types/dto';
 import type { SectionDataMap, SectionKey } from '@/types/section-data';
 import type { CoverActions, ThemeModule } from '@/themes/_core/contract';
 import {
@@ -19,7 +19,11 @@ import { usePrefersReducedMotion } from '@/themes/_core/motion/useReducedMotion'
 import { useScrollLock } from '@/themes/_core/motion/useScrollLock';
 import { useMusic } from '@/themes/_core/music/useMusic';
 import { MusicFab } from '@/themes/_core/music/MusicFab';
+import { LanguageProvider, useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 import { sharedSections } from '@/themes/_shared';
+import { ScrollProgress } from '@/themes/_shared/global/ScrollProgress';
+import { BottomNav } from '@/themes/_shared/global/BottomNav';
+import { LanguageSwitch } from '@/themes/_shared/global/LanguageSwitch';
 
 export interface ThemeRendererProps {
   invitation: InvitationDTO | PublicInvitationDTO;
@@ -28,6 +32,17 @@ export interface ThemeRendererProps {
   themeSlug?: string;
   isPreview?: boolean;
   className?: string;
+}
+
+const BILINGUAL_PLANS = new Set(['eksklusif', 'luxury']);
+
+function PreviewBanner() {
+  const { t } = useLanguage();
+  return (
+    <div className="sticky top-0 z-30 bg-amber-100/95 px-4 py-1.5 text-center text-[0.65rem] font-semibold tracking-[0.2em] text-amber-900 uppercase">
+      {t('common.previewBanner')}
+    </div>
+  );
 }
 
 /**
@@ -48,6 +63,7 @@ export function ThemeRenderer({
   const [loadError, setLoadError] = useState(false);
   const [opened, setOpened] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [lang, setLang] = useState<Lang>(invitation.lang);
   const openTimer = useRef<number | null>(null);
   const reducedMotion = usePrefersReducedMotion();
 
@@ -99,6 +115,8 @@ export function ThemeRenderer({
     Component: sharedSections.cover as NonNullable<typeof sharedSections.cover>,
   };
   const body = bodySections(sections);
+  const canSwitchLanguage = BILINGUAL_PLANS.has(invitation.plan);
+  const showBottomNav = theme?.manifest.showBottomNav !== false;
   const openingDuration = reducedMotion
     ? 320
     : Math.round((OPENING_DURATIONS[theme?.manifest.opening ?? 'fade'] ?? 1200) * 1.05);
@@ -143,70 +161,80 @@ export function ThemeRenderer({
   };
 
   return (
-    <div
-      data-testid="theme-root"
-      data-theme={theme.manifest.slug}
-      style={cssVars}
-      className={cn(
-        'relative mx-auto w-full max-w-[480px] overflow-x-hidden bg-[var(--c-bg)] font-[family-name:var(--f-body)] text-[var(--c-text)] antialiased',
-        className,
-      )}
-    >
-      {isPreview ? (
-        <div className="sticky top-0 z-30 bg-amber-100/95 px-4 py-1.5 text-center text-[0.65rem] font-semibold tracking-[0.2em] text-amber-900 uppercase">
-          Mode pratinjau — data tidak tersimpan
-        </div>
-      ) : null}
+    <LanguageProvider lang={lang} setLang={setLang} canSwitch={canSwitchLanguage}>
+      <div
+        data-testid="theme-root"
+        data-theme={theme.manifest.slug}
+        style={cssVars}
+        className={cn(
+          'relative mx-auto w-full max-w-[480px] overflow-x-hidden bg-[var(--c-bg)] font-[family-name:var(--f-body)] text-[var(--c-text)] antialiased',
+          className,
+        )}
+      >
+        {isPreview ? <PreviewBanner /> : null}
+        {opened ? <ScrollProgress /> : null}
 
-      {theme.Decor ? (
-        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <theme.Decor tokens={tokens} />
-        </div>
-      ) : null}
+        {theme.Decor ? (
+          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            <theme.Decor tokens={tokens} />
+          </div>
+        ) : null}
 
-      <main id="invitation-main" aria-hidden={!opened} className="relative z-10">
-        {body.map(({ key, Component }) => {
-          const data = invitation.content[key] as SectionDataMap[SectionKey];
-          return (
-            <m.div key={key}>
-              <Component
-                section={key}
-                data={data}
-                invitation={invitation}
-                guest={guest}
-                tokens={tokens}
-                isPreview={isPreview}
-                lang={invitation.lang}
-                coverActions={coverActions}
-              />
-            </m.div>
-          );
-        })}
-        <footer className="px-6 pb-10 text-center text-[0.6rem] tracking-[0.2em] uppercase opacity-45">
-          Dibuat dengan Undangan Digital
-        </footer>
-      </main>
-
-      {!opened && cover ? (
-        <div
-          id="cover-layer"
-          data-testid="cover-layer"
-          className="fixed inset-0 z-50 overflow-y-auto"
+        <main
+          id="invitation-main"
+          aria-hidden={!opened}
+          className={cn('relative z-10', showBottomNav && 'pb-16')}
         >
-          <cover.Component
-            section="cover"
-            data={invitation.content.cover}
-            invitation={invitation}
-            guest={guest}
-            tokens={tokens}
-            isPreview={isPreview}
-            lang={invitation.lang}
-            coverActions={coverActions}
-          />
-        </div>
-      ) : null}
+          {body.map(({ key, Component }) => {
+            const data = invitation.content[key] as SectionDataMap[SectionKey];
+            return (
+              <m.div key={key}>
+                <Component
+                  section={key}
+                  data={data}
+                  invitation={invitation}
+                  guest={guest}
+                  tokens={tokens}
+                  isPreview={isPreview}
+                  lang={lang}
+                  coverActions={coverActions}
+                />
+              </m.div>
+            );
+          })}
+          <footer className="px-6 pb-10 text-center text-[0.6rem] tracking-[0.2em] uppercase opacity-45">
+            Undangan Digital
+          </footer>
+        </main>
 
-      {opened ? <MusicFab music={music} /> : null}
-    </div>
+        {opened ? (
+          <div className="fixed inset-x-0 top-2 z-40 mx-auto flex max-w-[480px] justify-end px-4">
+            <LanguageSwitch className="bg-[color-mix(in_oklab,var(--c-surface)_88%,transparent)] backdrop-blur" />
+          </div>
+        ) : null}
+
+        {!opened ? (
+          <div
+            id="cover-layer"
+            data-testid="cover-layer"
+            className="fixed inset-0 z-50 overflow-y-auto"
+          >
+            <cover.Component
+              section="cover"
+              data={invitation.content.cover}
+              invitation={invitation}
+              guest={guest}
+              tokens={tokens}
+              isPreview={isPreview}
+              lang={lang}
+              coverActions={coverActions}
+            />
+          </div>
+        ) : null}
+
+        {opened && showBottomNav ? <BottomNav available={body.map((item) => item.key)} /> : null}
+        {opened ? <MusicFab music={music} /> : null}
+      </div>
+    </LanguageProvider>
   );
 }

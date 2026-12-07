@@ -2,13 +2,17 @@
 
 import { z } from 'zod';
 import { getRepositories } from '@/lib/repositories';
+import type { ActionErrorCode } from '@/features/actions/types';
+import { getClientIp, isHoneypotFilled, rateLimitPair } from '@/lib/rate-limit';
 
 /**
- * RSVP publik (tamu tanpa akun). Validasi Zod + aturan pax di repository.
- * Rate limit (Upstash) ditambahkan pada Fase 3.
+ * RSVP publik (tamu tanpa akun): Zod → honeypot → rate limit (IP + kode tamu)
+ * → aturan pax di repository. Pesan dikembalikan sebagai `code` agar UI bisa
+ * menerjemahkan (ID/EN) dan `message` sebagai cadangan.
  */
 export interface RsvpActionState {
   status: 'idle' | 'success' | 'error';
+  code?: ActionErrorCode | 'success';
   message?: string;
 }
 
@@ -24,6 +28,11 @@ export async function submitRsvpAction(
   _prevState: RsvpActionState,
   formData: FormData,
 ): Promise<RsvpActionState> {
+  // Honeypot: bot mengisi field tersembunyi → jawab sukses tanpa menyimpan.
+  if (isHoneypotFilled(formData)) {
+    return { status: 'success', code: 'success' };
+  }
+
   const parsed = rsvpSchema.safeParse({
     invitationId: formData.get('invitationId'),
     code: formData.get('code'),
@@ -33,7 +42,21 @@ export async function submitRsvpAction(
   });
 
   if (!parsed.success) {
-    return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
+    return {
+      status: 'error',
+      code: 'invalid',
+      message: parsed.error.issues[0]?.message ?? 'Data tidak valid.',
+    };
+  }
+
+  const ip = await getClientIp();
+  const limit = await rateLimitPair({ scope: 'rsvp', ip, code: parsed.data.code });
+  if (!limit.success) {
+    return {
+      status: 'error',
+      code: 'rate_limited',
+      message: 'Terlalu banyak percobaan. Silakan coba lagi beberapa menit kemudian.',
+    };
   }
 
   try {
@@ -46,12 +69,21 @@ export async function submitRsvpAction(
     });
 
     if (!guest) {
-      return { status: 'error', message: 'Kode tamu tidak dikenali pada undangan ini.' };
+      return {
+        status: 'error',
+        code: 'guest_not_found',
+        message: 'Kode tamu tidak dikenali pada undangan ini.',
+      };
     }
 
-    return { status: 'success', message: 'Terima kasih, konfirmasi Anda sudah kami terima 🤍' };
+    return { status: 'success', code: 'success' };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Konfirmasi gagal dikirim. Coba lagi.';
-    return { status: 'error', message };
+    const message = error instanceof Error ? error.message : 'RSVP gagal dikirim.';
+    const code: ActionErrorCode = /melebihi batas/i.test(message)
+      ? 'pax_exceeded'
+      : /tidak ditemukan/i.test(message)
+        ? 'guest_not_found'
+        : 'invalid';
+    return { status: 'error', code, message };
   }
 }

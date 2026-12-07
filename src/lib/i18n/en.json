@@ -1,0 +1,158 @@
+{
+  "common": {
+    "share": "Share",
+    "copy": "Copy",
+    "copied": "Copied",
+    "close": "Close",
+    "prev": "Previous",
+    "next": "Next",
+    "download": "Download",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "optional": "optional",
+    "previewBanner": "Preview mode — nothing is saved",
+    "previewNoteRsvp": "Preview mode: your RSVP is not sent.",
+    "previewNoteWish": "Preview mode: your wish is not sent.",
+    "footer": "Made with Undangan Digital"
+  },
+  "nav": {
+    "home": "Home",
+    "couple": "Couple",
+    "events": "Events",
+    "gallery": "Gallery",
+    "wishes": "Wishes",
+    "gift": "Gift",
+    "menu": "Invitation navigation"
+  },
+  "cover": {
+    "dear": "Dear",
+    "atPlace": "you are warmly invited",
+    "open": "Open Invitation",
+    "hint": "Tap to open our invitation",
+    "invitationOf": "Wedding Invitation",
+    "confirmHint": "Please confirm your attendance"
+  },
+  "hero": {
+    "taglineFallback": "We are getting married",
+    "photoAlt": "Couple photo"
+  },
+  "quote": {
+    "eyebrow": "Quote"
+  },
+  "couple": {
+    "eyebrow": "The Couple",
+    "title": "With joyful hearts",
+    "brideLabel": "The Bride",
+    "groomLabel": "The Groom",
+    "of": "of"
+  },
+  "countdown": {
+    "label": "Counting down to our day",
+    "days": "Days",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "seconds": "Seconds",
+    "finished": "The celebration has passed"
+  },
+  "events": {
+    "eyebrow": "The Events",
+    "title": "When & where",
+    "saveIcs": "Save to Calendar (.ics)",
+    "googleCalendar": "Google Calendar",
+    "directions": "Get Directions",
+    "untilFinished": "until finished"
+  },
+  "location": {
+    "eyebrow": "Location",
+    "mapPlaceholder": "Location map",
+    "directions": "Get Directions"
+  },
+  "story": {
+    "eyebrow": "Our Story",
+    "title": "The journey to this day",
+    "photoAlt": "Memory photo"
+  },
+  "gallery": {
+    "eyebrow": "Gallery",
+    "title": "Moments we keep",
+    "zoom": "Enlarge photo {n}",
+    "quotaHint": "{count} of {limit} photos (plan quota)"
+  },
+  "video": {
+    "eyebrow": "Video",
+    "titleFallback": "Our story in pictures",
+    "play": "Play video"
+  },
+  "livestream": {
+    "eyebrow": "Live Streaming",
+    "titleFallback": "Watch us live",
+    "watch": "Watch Live"
+  },
+  "rsvp": {
+    "eyebrow": "RSVP",
+    "title": "Will you be joining us?",
+    "attendance": "Attendance",
+    "present": "Attending",
+    "absent": "Not Attending",
+    "unsure": "Not Sure Yet",
+    "paxLabel": "Number of Guests (max {max})",
+    "paxHint": "Including yourself.",
+    "mealLabel": "Meal Preference",
+    "noteLabel": "Note",
+    "submit": "Send RSVP",
+    "sending": "Sending…",
+    "closed": "RSVP is now closed.",
+    "personalOnly": "RSVP is available through the personal link we sent you.",
+    "success": "Thank you, your RSVP has been received.",
+    "qrTitle": "Your Invitation Ticket",
+    "qrHint": "Show this QR code at the guest desk.",
+    "qrDownload": "Download QR Ticket",
+    "paxExceeded": "The number of guests exceeds what we have reserved.",
+    "guestNotFound": "We could not find this guest code for the invitation.",
+    "rateLimited": "Too many attempts. Please try again in a few minutes.",
+    "invalid": "Please check your RSVP details.",
+    "genericError": "Your RSVP could not be sent. Please try again."
+  },
+  "wishes": {
+    "eyebrow": "Wishes & Prayers",
+    "titleFallback": "Leave your warmest wishes",
+    "nameLabel": "Your name",
+    "messageLabel": "Wishes and prayers",
+    "messagePlaceholder": "Write your wishes…",
+    "submit": "Send Wishes",
+    "sending": "Sending…",
+    "success": "Thank you for your wishes and prayers.",
+    "empty": "No wishes yet. Be the first to send one.",
+    "loadMore": "Load more wishes",
+    "rateLimited": "Too many wishes sent. Please try again later.",
+    "blockedWord": "Your wish contains a word we cannot publish.",
+    "invalid": "Name and message are required (max 500 characters).",
+    "genericError": "Your wish could not be sent. Please try again.",
+    "maxHint": "Maximum {max} characters."
+  },
+  "gift": {
+    "eyebrow": "Digital Envelope",
+    "title": "A token of love",
+    "copy": "Copy",
+    "copied": "Copied",
+    "sendTo": "Send gifts to",
+    "qris": "QRIS",
+    "empty": "Gift details are not available yet."
+  },
+  "dresscode": {
+    "eyebrow": "Dress Code",
+    "title": "Colour palette"
+  },
+  "closing": {
+    "thanks": "Thank you",
+    "share": "Share Invitation",
+    "shareCopied": "Invitation link copied.",
+    "family": "Family of"
+  },
+  "lang": {
+    "label": "Language",
+    "id": "Indonesia",
+    "en": "English"
+  }
+}

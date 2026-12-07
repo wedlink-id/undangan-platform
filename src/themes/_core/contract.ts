@@ -10,6 +10,7 @@ export type InvitationView = Pick<
   | 'id'
   | 'slug'
   | 'themeSlug'
+  | 'plan'
   | 'lang'
   | 'content'
   | 'design'
@@ -55,6 +56,8 @@ export interface ThemeManifest {
   previewImage: string;
   demoVideo?: string;
   opening: ThemeOpening;
+  /** Bottom nav boleh dimatikan per tema (docs/05). Default true. */
+  showBottomNav?: boolean;
 }
 
 /**

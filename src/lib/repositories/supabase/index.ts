@@ -18,6 +18,7 @@ import {
   wishRowSchema,
 } from '@/lib/repositories/supabase/rows';
 import { contentSchema } from '@/lib/zod-schemas/content';
+import { findBlockedWord } from '@/lib/moderation/filter';
 
 function toRepositoryError(error: { message?: string; code?: string } | null): RepositoryError {
   const message = error?.message ?? 'Terjadi kesalahan pada database.';
@@ -56,7 +57,43 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
     return row ? toGuestDTO(row) : null;
   }
 
+  async function listBlockedWords(): Promise<string[]> {
+    const { data, error } = await client.from('blocked_words').select('word').order('word');
+    if (error) throw toRepositoryError(error);
+    return (data ?? [])
+      .map((row) => (typeof row.word === 'string' ? row.word : ''))
+      .filter((word) => word.length > 0);
+  }
+
   return {
+    moderation: {
+      async listWords() {
+        return listBlockedWords();
+      },
+      async addWord(actor, word) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh mengubah daftar kata.', 'forbidden');
+        }
+        const { error } = await client
+          .from('blocked_words')
+          .insert({ word: word.trim().toLowerCase() });
+        if (error) throw toRepositoryError(error);
+        return true;
+      },
+      async removeWord(actor, word) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh mengubah daftar kata.', 'forbidden');
+        }
+        const { data, error } = await client
+          .from('blocked_words')
+          .delete()
+          .eq('word', word.trim().toLowerCase())
+          .select('word');
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).length > 0;
+      },
+    },
+
     plans: {
       async listActive() {
         const { data, error } = await client
@@ -291,19 +328,27 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
     },
 
     wishes: {
-      async listApproved(invitationId, limit = 50) {
-        const { data, error } = await client
+      async listApprovedPage(invitationId, opts) {
+        const limit = Math.min(Math.max(opts?.limit ?? 10, 1), 50);
+        let query = client
           .from('wishes')
           .select('*')
           .eq('invitation_id', invitationId)
           .eq('is_approved', true)
           .order('created_at', { ascending: false })
-          .limit(limit);
+          .limit(limit + 1);
+
+        if (opts?.cursor) query = query.lt('created_at', opts.cursor);
+
+        const { data, error } = await query;
         if (error) throw toRepositoryError(error);
-        return wishRowSchema
-          .array()
-          .parse(data ?? [])
-          .map(toWishDTO);
+
+        const rows = wishRowSchema.array().parse(data ?? []);
+        const items = rows.slice(0, limit).map(toWishDTO);
+        return {
+          items,
+          nextCursor: rows.length > limit ? (items.at(-1)?.createdAt ?? null) : null,
+        };
       },
       async listAll(_actor, invitationId) {
         const { data, error } = await client
@@ -318,6 +363,15 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .map(toWishDTO);
       },
       async create(input) {
+        const words = await listBlockedWords();
+        const blocked = findBlockedWord(input.name + ' ' + input.message, words);
+        if (blocked) {
+          throw new RepositoryError(
+            'Ucapan mengandung kata yang tidak diperbolehkan.',
+            'blocked_word',
+          );
+        }
+
         const { data, error } = await client.rpc('submit_wish', {
           p_invitation: input.invitationId,
           p_code: input.guestCode ?? null,

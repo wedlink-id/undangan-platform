@@ -560,7 +560,7 @@ export const MOCK_WISHES: ReadonlyArray<WishDTO> = [
     name: 'Bapak Budi Santoso',
     message: 'Selamat menempuh hidup baru, semoga menjadi keluarga sakinah mawaddah warahmah.',
     isApproved: true,
-    createdAt: '2027-01-05T10:00:00.000Z',
+    createdAt: '2026-01-05T10:00:00.000Z',
   },
   {
     id: 'cccccccc-0000-4000-8000-000000000002',
@@ -569,7 +569,7 @@ export const MOCK_WISHES: ReadonlyArray<WishDTO> = [
     name: 'Bapak Agus Setiawan',
     message: 'Selamat menempuh hidup baru, bahagia selalu.',
     isApproved: true,
-    createdAt: '2027-01-06T09:00:00.000Z',
+    createdAt: '2026-01-06T09:00:00.000Z',
   },
 ];
 
@@ -649,3 +649,23 @@ export function buildInvitationDTOs(
     },
   ];
 }
+
+/** Kata terlarang awal — cermin tabel blocked_words di seed.sql. */
+export const MOCK_BLOCKED_WORDS: readonly string[] = [
+  'anjing',
+  'bangsat',
+  'bajingan',
+  'bego',
+  'goblok',
+  'idiot',
+  'jancok',
+  'kampret',
+  'kimak',
+  'kontol',
+  'memek',
+  'ngentot',
+  'pepek',
+  'sialan',
+  'tai',
+  'tolol',
+];

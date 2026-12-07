@@ -87,8 +87,17 @@ export interface GuestRepository {
   trackOpen(slug: string, code?: string): Promise<void>;
 }
 
+export interface WishPage {
+  items: WishDTO[];
+  nextCursor: string | null;
+}
+
 export interface WishRepository {
-  listApproved(invitationId: string, limit?: number): Promise<WishDTO[]>;
+  /** Publik: hanya ucapan disetujui, terbaru dulu, cursor = createdAt item terakhir. */
+  listApprovedPage(
+    invitationId: string,
+    opts?: { limit?: number; cursor?: string | null },
+  ): Promise<WishPage>;
   listAll(actor: RepoActor, invitationId: string): Promise<WishDTO[]>;
   /** Publik: padanan RPC `submit_wish`. */
   create(input: SubmitWishInput): Promise<WishDTO>;
@@ -110,10 +119,18 @@ export interface ThemeRepository {
   get(slug: string): Promise<ThemeRecord | null>;
 }
 
+export interface ModerationRepository {
+  /** Daftar kata terlarang (dibaca untuk filter ucapan). */
+  listWords(): Promise<string[]>;
+  addWord(actor: RepoActor, word: string): Promise<boolean>;
+  removeWord(actor: RepoActor, word: string): Promise<boolean>;
+}
+
 export interface Repositories {
   invitations: InvitationRepository;
   guests: GuestRepository;
   wishes: WishRepository;
+  moderation: ModerationRepository;
   plans: PlanRepository;
   profiles: ProfileRepository;
   themes: ThemeRepository;
@@ -137,6 +154,7 @@ export class RepositoryError extends Error {
       | 'duplicate'
       | 'invalid'
       | 'limit_reached'
+      | 'blocked_word'
       | 'unauthenticated'
       | 'unknown',
   ) {

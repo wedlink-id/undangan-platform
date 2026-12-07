@@ -47,7 +47,7 @@ Butuh Node 20+ dan pnpm 9+ (`corepack enable pnpm`, atau `npm i -g pnpm`).
 - [x] **Fase 0 — Setup** (struktur, tooling, lint/typecheck/test hijau)
 - [x] **Fase 1 — Database & Auth** (migrasi + RLS + RPC + seed, Zod 16 section, repository mock + Supabase, auth mock, proteksi route)
 - [x] Fase 2 — Inti tema (`_core`, registry lazy, ThemeRenderer, hook motion, 3 tema)
-- [ ] Fase 3 — Section `_shared`
+- [x] Fase 3 — Section `_shared` (hardening): rate limit + honeypot, pagination & moderasi ucapan, filter kata, kuota galeri di server, i18n ID/EN, bottom nav + scroll progress, tiket QR
 - [ ] Fase 4 — Halaman publik & link personal
 - [ ] Fase 5 — Dashboard
 - [ ] Fase 6 — Manajemen tamu
@@ -87,6 +87,14 @@ Uji RLS (`supabase/tests/rls.test.sql`) memeriksa: client A tidak bisa baca/ubah
 `/dev/theme-preview?theme=<slug>&to=Nama+Tamu` menampilkan undangan data contoh (Laras & Bima) dengan tema pilihan, tanpa menyimpan apa pun (noindex). Tema tersedia: `minimal-mono` (fade), `rose-garden` (door), `burgundy-vintage` (envelope).
 
 Screenshot 390px per tema: `docs/screenshots/fase2-<slug>-cover.png` dan `-hero.png`. Daftar aset asli yang dibutuhkan: `docs/ASET-TEMA.md`.
+
+## Rate limit & moderasi
+
+- RSVP & ucapan dilindungi `src/lib/rate-limit`: Upstash Redis (REST) bila `UPSTASH_REDIS_REST_URL/TOKEN` diisi, jika tidak **fallback in-memory** per-proses. Batas diatur `RATE_LIMIT_RSVP`, `RATE_LIMIT_RSVP_CODE`, `RATE_LIMIT_WISH`, `RATE_LIMIT_WISH_CODE`, `RATE_LIMIT_WINDOW`.
+- Form publik punya field honeypot (`company`) tersembunyi; bot yang mengisinya mendapat respons sukses tanpa data tersimpan.
+- Kata terlarang tersimpan di tabel `blocked_words` (migrasi `20260210090300_blocked_words.sql`, seed default 16 kata). Filter dinormalisasi (huruf besar, aksen, leet).
+- Moderasi ucapan & editor galeri (kuota ditegakkan di server) ada di dasbor: `/configuration/{id}/wishes` dan `/configuration/{id}/gallery`.
+- i18n: `src/lib/i18n/{id,en}.json`; switch bahasa hanya muncul untuk paket `eksklusif`/`luxury`. Semua label section lewat kunci (paritas kunci diuji unit).
 
 ## Catatan arsitektur
 

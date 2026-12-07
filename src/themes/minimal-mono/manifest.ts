@@ -39,4 +39,5 @@ export const manifest: ThemeManifest = {
   },
   previewImage: '/themes/minimal-mono/thumbnail.webp',
   opening: 'fade',
+  showBottomNav: false,
 };

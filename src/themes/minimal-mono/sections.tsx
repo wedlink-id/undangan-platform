@@ -4,6 +4,7 @@ import type { SectionProps, ThemeSections } from '@/themes/_core/contract';
 import { OpeningGate } from '@/themes/_core/openings/OpeningGate';
 import { formatEventDate } from '@/lib/date';
 import { OrnamentDivider } from '@/themes/_shared/ui';
+import { useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 
 /**
  * Minimal Mono — editorial hitam-putih.
@@ -17,6 +18,7 @@ function MonoLabel({ children }: { children: React.ReactNode }) {
 }
 
 function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
 
@@ -27,7 +29,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
       className="relative flex min-h-dvh flex-col justify-between border-x border-black/10 bg-[var(--c-bg)] px-7 py-10"
     >
       <header className="space-y-2">
-        <MonoLabel>{data.label || 'The Wedding Of'}</MonoLabel>
+        <MonoLabel>{data.label || t('cover.invitationOf')}</MonoLabel>
         <div className="h-px w-full bg-current/25" />
       </header>
 
@@ -47,7 +49,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
       <footer className="space-y-4">
         <div className="h-px w-full bg-current/25" />
         <div>
-          <MonoLabel>Kepada Yth.</MonoLabel>
+          <MonoLabel>{t('cover.dear')}</MonoLabel>
           <p className="mt-1 text-sm font-semibold">
             {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
           </p>
@@ -58,7 +60,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
           onClick={coverActions?.onOpen}
           className="flex min-h-12 w-full items-center justify-between border border-current px-4 text-[0.7rem] font-semibold tracking-[0.3em] uppercase"
         >
-          Buka Undangan
+          {t('cover.open')}
           <span aria-hidden="true">→</span>
         </button>
       </footer>
@@ -69,6 +71,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
 }
 
 function Hero({ data, invitation }: SectionProps<'hero'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
 
@@ -79,7 +82,7 @@ function Hero({ data, invitation }: SectionProps<'hero'>) {
           // eslint-disable-next-line @next/next/no-img-element -- aset tema statis
           <img
             src={data.photo}
-            alt="Foto pasangan"
+            alt={t('hero.photoAlt')}
             loading="lazy"
             className="h-full w-full object-cover"
           />
@@ -95,7 +98,7 @@ function Hero({ data, invitation }: SectionProps<'hero'>) {
       </div>
 
       <div className="space-y-3 px-7 py-8">
-        <MonoLabel>{data.tagline || 'Kami akan menikah'}</MonoLabel>
+        <MonoLabel>{data.tagline || t('hero.taglineFallback')}</MonoLabel>
         <p className="font-display text-3xl leading-tight">
           {couple?.bride.name} &amp; {couple?.groom.name}
         </p>
@@ -128,6 +131,7 @@ function Quote({ data }: SectionProps<'quote'>) {
 }
 
 function Couple({ data, invitation }: SectionProps<'couple'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple ?? data;
   const people = [couple.bride, couple.groom];
 
@@ -137,7 +141,7 @@ function Couple({ data, invitation }: SectionProps<'couple'>) {
       data-testid="section-couple"
       className="border-x border-black/10 px-7 py-14"
     >
-      <MonoLabel>Mempelai</MonoLabel>
+      <MonoLabel>{t('couple.eyebrow')}</MonoLabel>
       <div className="mt-6 space-y-8">
         {people.map((person, index) => (
           <article key={index} className="flex gap-4 border-t border-current/20 pt-4">
@@ -167,6 +171,7 @@ function Couple({ data, invitation }: SectionProps<'couple'>) {
 }
 
 function Gallery({ data }: SectionProps<'gallery'>) {
+  const { t } = useLanguage();
   if (data.length === 0) return null;
   return (
     <section
@@ -174,7 +179,7 @@ function Gallery({ data }: SectionProps<'gallery'>) {
       data-testid="section-gallery"
       className="border-x border-black/10 px-7 py-12"
     >
-      <MonoLabel>Galeri</MonoLabel>
+      <MonoLabel>{t('gallery.eyebrow')}</MonoLabel>
       <div className="mt-4 grid grid-cols-2 gap-1">
         {data.map((item, index) => (
           <div key={`${item.url}-${index}`} className="aspect-square overflow-hidden bg-[#e7e5e4]">

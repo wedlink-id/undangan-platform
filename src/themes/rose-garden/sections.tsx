@@ -7,6 +7,7 @@ import { Particles } from '@/themes/_core/motion/Particles';
 import { useParallax } from '@/themes/_core/motion/useParallax';
 import { formatEventDate } from '@/lib/date';
 import { OrnamentDivider, Reveal, Section, SectionTitle } from '@/themes/_shared/ui';
+import { useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 
 /**
  * Rose Garden — taman romantis.
@@ -22,6 +23,7 @@ function ArchFrame({ children }: { children: React.ReactNode }) {
 }
 
 function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
 
@@ -47,7 +49,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
       />
 
       <p className="relative mt-6 text-[0.65rem] tracking-[0.4em] text-[var(--c-muted)] uppercase">
-        {data.label || 'The Wedding Of'}
+        {data.label || t('cover.invitationOf')}
       </p>
 
       <div className="relative flex flex-col items-center gap-5">
@@ -88,9 +90,9 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
           onClick={coverActions?.onOpen}
           className="min-h-11 w-full rounded-full bg-[var(--c-primary)] px-6 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_var(--c-primary)] motion-safe:animate-[pulse-soft_3.4s_ease-in-out_infinite]"
         >
-          Buka Undangan
+          {t('cover.open')}
         </button>
-        <p className="text-[0.6rem] text-[var(--c-muted)]">Ketuk untuk membuka taman kami</p>
+        <p className="text-[0.6rem] text-[var(--c-muted)]">{t('cover.hint')}</p>
       </div>
 
       <OpeningGate type="door" isPlaying={Boolean(coverActions?.isOpening)} durationMs={1600} />
@@ -99,6 +101,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
 }
 
 function Hero({ data, invitation }: SectionProps<'hero'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
   const { ref } = useParallax(0.08, 'high');
@@ -131,7 +134,7 @@ function Hero({ data, invitation }: SectionProps<'hero'>) {
           {couple?.bride.name} &amp; {couple?.groom.name}
         </p>
         <p className="mt-2 text-[0.62rem] tracking-[0.28em] text-[var(--c-muted)] uppercase">
-          {data.tagline || 'Kami akan menikah'}
+          {data.tagline || t('hero.taglineFallback')}
         </p>
         {mainEvent ? (
           <p className="mt-1 text-xs text-[var(--c-muted)]">
@@ -167,15 +170,16 @@ function Quote({ data }: SectionProps<'quote'>) {
 }
 
 function Couple({ data, invitation }: SectionProps<'couple'>) {
+  const { t } = useLanguage();
   const couple = invitation?.content.couple ?? data;
   const people = [
-    { person: couple.bride, label: 'Mempelai Wanita' },
-    { person: couple.groom, label: 'Mempelai Pria' },
+    { person: couple.bride, label: t('couple.brideLabel') },
+    { person: couple.groom, label: t('couple.groomLabel') },
   ];
 
   return (
     <Section id="couple">
-      <SectionTitle eyebrow="Mempelai" title="Dua hati, satu taman" />
+      <SectionTitle eyebrow={t('couple.eyebrow')} title={t('couple.title')} />
       <div className="space-y-6">
         {people.map(({ person, label }, index) => (
           <Reveal key={label} delay={index * 0.08}>
@@ -224,11 +228,12 @@ function Couple({ data, invitation }: SectionProps<'couple'>) {
 }
 
 function Gallery({ data }: SectionProps<'gallery'>) {
+  const { t } = useLanguage();
   if (data.length === 0) return null;
 
   return (
     <Section id="gallery">
-      <SectionTitle eyebrow="Galeri" title="Sekilas taman kami" />
+      <SectionTitle eyebrow={t('gallery.eyebrow')} title={t('gallery.title')} />
       <div className="grid grid-cols-2 gap-3">
         {data.map((item, index) => (
           <Reveal key={`${item.url}-${index}`} delay={index * 0.05}>
@@ -304,10 +309,11 @@ export function Decor() {
 
 /** Kartu acara bergaya taman (dipakai sebagai override event). */
 export function Events({ data }: SectionProps<'events'>) {
+  const { t } = useLanguage();
   if (data.length === 0) return null;
   return (
     <Section id="events">
-      <SectionTitle eyebrow="Rangkaian Acara" title="Bertemu di taman" />
+      <SectionTitle eyebrow={t('events.eyebrow')} title={t('events.title')} />
       <div className="space-y-4">
         {data.map((event, index) => (
           <Reveal key={`${event.key}-${index}`}>

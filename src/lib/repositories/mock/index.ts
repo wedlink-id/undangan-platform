@@ -12,6 +12,7 @@ import type {
 import type { InvitationContent } from '@/types/section-data';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { slugify } from '@/lib/utils';
+import { findBlockedWord } from '@/lib/moderation/filter';
 import {
   MOCK_GUESTS,
   MOCK_PLANS,
@@ -20,6 +21,7 @@ import {
   MOCK_WISHES,
   MOCK_RAW_CONTENT_A,
   MOCK_RAW_CONTENT_B,
+  MOCK_BLOCKED_WORDS,
   buildInvitationDTOs,
 } from '@/lib/repositories/mock/data';
 
@@ -66,6 +68,7 @@ export function createMockRepositories(): Repositories {
   const guests: GuestDTO[] = clone(MOCK_GUESTS as GuestDTO[]);
   const wishes: WishDTO[] = clone(MOCK_WISHES as WishDTO[]);
   const views: Array<{ invitationId: string; guestId: string | null; ua: string | null }> = [];
+  const blockedWords = new Set<string>(MOCK_BLOCKED_WORDS);
 
   function profileOf(actor: RepoActor): ProfileDTO | null {
     return profiles.find((p) => p.id === actor.id) ?? null;
@@ -92,6 +95,29 @@ export function createMockRepositories(): Repositories {
   }
 
   const repositories: Repositories = {
+    moderation: {
+      async listWords() {
+        return [...blockedWords].sort();
+      },
+      async addWord(actor, word) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh mengubah daftar kata.', 'forbidden');
+        }
+        const normalized = word.trim().toLowerCase();
+        if (normalized.length < 2 || normalized.length > 40) {
+          throw new RepositoryError('Kata harus 2–40 karakter.', 'invalid');
+        }
+        blockedWords.add(normalized);
+        return true;
+      },
+      async removeWord(actor, word) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh mengubah daftar kata.', 'forbidden');
+        }
+        return blockedWords.delete(word.trim().toLowerCase());
+      },
+    },
+
     plans: {
       async listActive() {
         return clone(plans.filter((p) => p.isActive).sort((a, b) => a.sortOrder - b.sortOrder));
@@ -296,13 +322,19 @@ export function createMockRepositories(): Repositories {
     },
 
     wishes: {
-      async listApproved(invitationId, limit = 50) {
-        return clone(
-          wishes
-            .filter((w) => w.invitationId === invitationId && w.isApproved)
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .slice(0, limit),
-        );
+      async listApprovedPage(invitationId, opts) {
+        const limit = Math.min(Math.max(opts?.limit ?? 10, 1), 50);
+        const cursor = opts?.cursor ?? null;
+        const sorted = wishes
+          .filter((w) => w.invitationId === invitationId && w.isApproved)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        const start = cursor ? sorted.findIndex((w) => w.createdAt < cursor) : 0;
+        const slice = start < 0 ? [] : sorted.slice(start, start + limit + 1);
+        const items = slice.slice(0, limit);
+        return clone({
+          items,
+          nextCursor: slice.length > limit ? (items.at(-1)?.createdAt ?? null) : null,
+        });
       },
       async listAll(actor, invitationId) {
         assertInvitationAccess(actor, invitationId);
@@ -323,6 +355,14 @@ export function createMockRepositories(): Repositories {
         }
         const invitation = invitations.find((i) => i.id === input.invitationId);
         if (!invitation) throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+
+        const blocked = findBlockedWord(name + ' ' + message, [...blockedWords]);
+        if (blocked) {
+          throw new RepositoryError(
+            'Ucapan mengandung kata yang tidak diperbolehkan.',
+            'blocked_word',
+          );
+        }
 
         const guest = input.guestCode
           ? guests.find(

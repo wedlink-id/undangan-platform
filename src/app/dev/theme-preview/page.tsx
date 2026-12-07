@@ -63,15 +63,33 @@ function demoGuest(invitationId: string, name: string): GuestDTO {
 export default async function ThemePreviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ theme?: string; to?: string }>;
+  searchParams: Promise<{
+    theme?: string;
+    to?: string;
+    live?: string;
+    plan?: string;
+    code?: string;
+  }>;
 }) {
-  const { theme, to } = await searchParams;
+  const { theme, to, live, plan, code } = await searchParams;
   const slug = normalizeThemeSlug(theme);
   const repositories = getRepositories();
 
   const stored = await repositories.invitations.getPublic('laras-bima').catch(() => null);
-  const invitation: PublicInvitationDTO = stored ?? demoInvitation(slug);
-  const guestName = to?.trim() || 'Bapak Budi Santoso';
+  const base: PublicInvitationDTO = stored ?? demoInvitation(slug);
+  // Dev-only: ?plan=eksklusif untuk menguji gating fitur (mis. switch bahasa),
+  // ?live=1 untuk mengaktifkan submit RSVP/ucapan nyata (repository mock).
+  const planOverride =
+    plan === 'basic' || plan === 'premium' || plan === 'eksklusif' || plan === 'luxury'
+      ? plan
+      : base.plan;
+  const invitation: PublicInvitationDTO = { ...base, plan: planOverride };
+  const isPreview = live !== '1';
+  const storedGuest = code
+    ? await repositories.guests.getByCode(invitation.id, code).catch(() => null)
+    : null;
+  const guest = storedGuest ?? demoGuest(invitation.id, to?.trim() || 'Bapak Budi Santoso');
+  const guestName = to?.trim() || guest.name;
 
   return (
     <div className="min-h-dvh bg-[#0f0d0e] py-4 text-white">
@@ -117,9 +135,9 @@ export default async function ThemePreviewPage({
           <ThemeRenderer
             key={slug}
             invitation={invitation}
-            guest={demoGuest(invitation.id, guestName)}
+            guest={{ ...guest, name: guestName }}
             themeSlug={slug}
-            isPreview
+            isPreview={isPreview}
           />
         </div>
 

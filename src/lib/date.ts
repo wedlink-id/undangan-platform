@@ -57,9 +57,10 @@ export function formatEventDate(event: EventTiming): string {
   }).format(date);
 }
 
-export function formatEventTime(event: EventTiming): string {
+export function formatEventTime(event: EventTiming, untilFinished = 'selesai'): string {
   if (!/^\d{2}:\d{2}$/.test(event.start)) return '';
-  const endLabel = event.end && /^\d{2}:\d{2}$/.test(event.end) ? `– ${event.end}` : '– selesai';
+  const endLabel =
+    event.end && /^\d{2}:\d{2}$/.test(event.end) ? `– ${event.end}` : `– ${untilFinished}`;
   return `${event.start} ${endLabel} ${event.tz}`;
 }
 

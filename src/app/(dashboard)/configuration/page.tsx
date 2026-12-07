@@ -66,9 +66,20 @@ export default async function ConfigurationPage() {
                     </div>
                   </dl>
 
-                  <p className="text-muted text-xs">
-                    Halaman publik &amp; link tamu aktif di Fase 4.
-                  </p>
+                  <div className="flex flex-wrap gap-3 text-xs font-medium">
+                    <Link
+                      href={`/configuration/${invitation.id}/gallery`}
+                      className="underline underline-offset-4"
+                    >
+                      Galeri
+                    </Link>
+                    <Link
+                      href={`/configuration/${invitation.id}/wishes`}
+                      className="underline underline-offset-4"
+                    >
+                      Moderasi ucapan
+                    </Link>
+                  </div>
                 </Card>
               </li>
             );
