@@ -33,3 +33,12 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   - `/pricelist`: harga & fitur dibaca dari tabel `plans` (rupiah, harga coret, kuota galeri/tamu, fitur per paket).
 - Uji: 211 unit; 138 e2e lulus (6 skip) termasuk `tests/e2e/marketing.spec.ts` (filter katalog, demo, buat undangan dari demo, pricelist) di desktop + mobile.
 - Belum: 21 tema premium lain (Fase 8+), halaman detail desain terpisah, gambar sampul tema asli (masih gradien palet; daftar aset di `docs/ASET-TEMA.md`), checkout pembayaran (Fase 9).
+
+## Fase 7x — Sinkronisasi dokumen (commit ca41c41 + commit fase ini)
+- Jadi:
+  - `docs/ROADMAP.md` disetujui sebagai sumber urutan fase (7x → 8A → 9 → 10A …).
+  - `docs/09-PROMPTS.md` ditulis ulang untuk penomoran baru: prompt siap pakai Fase 8A, 8B, 9, 10A–10C, 10D, 11, 12A–12C, 13A–13C, 14, plus tabel ringkas 15–24. Penomoran lama (8 = tema premium, 9 = pembayaran, 10 = admin, 11 = lanjutan, 12 = hardening) dihapus.
+  - `CLAUDE.md`: bagian 3 menunjuk ROADMAP sebagai urutan fase; bagian 4 menambah peta dokumen ROADMAP, 12–19, dan menandai **docs/19 sebagai storyboard wajib tema**.
+  - Keputusan pemilik proyek dicatat: UI "Vendor" (DB tetap `reseller`), email transaksional Resend (adapter mock dulu), pembayaran awal transfer manual, musik pengguna wajib pernyataan hak cipta, trial 3 hari + arsip 30 hari.
+- Uji: tidak ada perubahan kode; 211 unit tetap lulus.
+- Belum: eksekusi Fase 8A.

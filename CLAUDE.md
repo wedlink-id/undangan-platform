@@ -20,7 +20,7 @@ Platform (SaaS) undangan pernikahan digital, seperti our-wedding.link:
 8. Setiap fitur baru harus lolos `docs/10-CHECKLIST-QA.md`.
 
 ## 3. Cara kerja
-- Kerjakan **per fase** sesuai `docs/09-PROMPTS.md`. Jangan loncat fase.
+- Kerjakan **per fase** sesuai `docs/09-PROMPTS.md`; urutan & prioritas fase mengikuti `docs/ROADMAP.md` (JANGAN kembali ke penomoran lama: Fase 8 = tema premium, 9 = pembayaran, dst sudah diganti). Jangan loncat fase.
 - Sebelum menulis kode: tampilkan rencana singkat (file yang dibuat/diubah).
 - Setelah selesai: jalankan `pnpm lint && pnpm typecheck && pnpm test` dan laporkan hasilnya.
 - Commit kecil, pesan commit format: `feat(scope): deskripsi` / `fix(scope): ...`.
@@ -37,6 +37,16 @@ Platform (SaaS) undangan pernikahan digital, seperti our-wedding.link:
 | 06-ANIMASI | Library animasi, opening, partikel, aturan performa |
 | 07-ASET-FOTO-VIDEO | Format, ukuran, kompresi, storage |
 | 08-KONTEN | Template kalimat, ayat, doa, copywriting |
-| 09-PROMPTS | Prompt siap pakai tiap fase |
+| 09-PROMPTS | Prompt siap pakai tiap fase (penomoran mengikuti ROADMAP) |
 | 10-CHECKLIST-QA | Daftar uji sebelum rilis |
 | 11-DEPLOY | Deploy, domain, pembayaran, monitoring |
+| **ROADMAP** | **Sumber kebenaran urutan fase (7x → 8A → 9 → 10A …), prioritas P0/P1/P2, gap analysis** |
+| 12 | Katalog & pabrik tema (keluarga + varian, pipa mockup, admin tema) |
+| 13 | Matriks paket & fitur, alur status undangan, prioritas P0/P1/P2 |
+| 14 | Website marketing: peta halaman, 14 section beranda, SEO |
+| 15 | Spesifikasi dashboard per menu |
+| 16 | Studio drag & drop (P2) |
+| 17 | Program vendor/reseller |
+| 18 | Buku tamu digital hari H + Reveal Date |
+| **19** | **STORYBOARD WAJIB tiap tema baru** (12 keluarga, opening, gerak, preset tata letak, aset) |
+| ASET-TEMA / ASET-MUSIK | Daftar aset yang harus disediakan pemilik proyek |

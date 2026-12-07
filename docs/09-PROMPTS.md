@@ -74,37 +74,189 @@ tabel dengan search/filter/sort/paginasi, tambah/edit/hapus, grup, impor CSV/XLS
 Buat halaman /design (katalog) meniru referensi: hero tema unggulan, grid kartu (sampul, badge, judul, deskripsi, tombol "Coba langsung" ke /design/coba/[slug] dan "Info desain"), filter kategori/gaya/warna/paket, bagian "Desain custom" dengan tombol WhatsApp. Halaman demo memuat data contoh Laras & Bima dan banner "Gunakan desain ini" → buat undangan dengan tema tersebut.
 ```
 
-## FASE 8 — Membuat satu tema premium (ulangi per tema)
-```
-Buat tema "{slug}" sesuai docs/03 (bagian katalog) dan docs/06:
-- manifest.ts, tokens.ts, sections/*, assets
-- Opening bertipe "{opening}": {deskripsi efek}
-- Animasi per section sesuai docs/06 (intensitas medium; high hanya partikel/3D yang di-lazy load)
-- Palet: {warna}; font: {font display/script/body}
-- Aset dari public/themes/{slug}/ (jika belum ada, buat placeholder dan daftar aset yang harus saya sediakan beserta ukuran)
-Checklist wajib: docs/03 bagian 7 + docs/10. Tampilkan screenshot Playwright di 390px.
-```
-Contoh isian: `javanese-3d` → opening "gate": "gerbang candi membelah, zoom masuk, kabut & kupu-kupu Lottie"; `burgundy-vintage` → "envelope": "segel pecah, flap terbuka, surat naik jadi layar"; `isometric-village` → "character-select" dengan PixiJS.
+---
 
-## FASE 9 — Pembayaran & paket
-```
-Integrasikan Midtrans Snap: pilih paket (Basic/Premium/Eksklusif/Luxury) per undangan, harga dari konfigurasi (bukan hardcode), biaya admin Rp5.500 untuk pembayaran otomatis, transfer manual dengan upload bukti + approval admin, webhook /api/webhooks/midtrans (verifikasi signature, idempotent), update status undangan → active, aktif selamanya. Trial 3 hari. Gating fitur dari plan.
-```
+> **PENOMORAN BARU (sejak Fase 7 selesai).** Penomoran fase mengikuti `docs/ROADMAP.md`, bukan
+> lagi skema lama (dulu Fase 8 = tema premium, 9 = pembayaran, 10 = admin, 11 = lanjutan,
+> 12 = hardening). Urutan kerja resmi:
+> **7x → 8A → 9 → 10A → 10B → 10C → 10D → 11 → 12A → 13A → 13B → 14** (P0, bisa dijual),
+> lalu P1 (**8B, 12B, 12C, 13C, 15, 16, 17, 18, 19**) dan P2 (**20A–20C, 21, 22A–22C, 23**),
+> ditutup **24** (hardening). Fase 0–7 dan 7x sudah selesai.
+>
+> Aturan tiap fase tetap: rencana singkat → kode → `pnpm lint && pnpm typecheck && pnpm test`
+> (+`pnpm test:e2e` dan `pnpm build` bila menyentuh UI/rute) → update `docs/PROGRESS.md` → commit
+> `feat(scope): …` → berhenti. Rujukan wajib untuk tema: **`docs/19-SPEK-TEMPLATE-PER-KELUARGA.md`**.
 
-## FASE 10 — Admin & reseller
+## FASE 7x — Sinkronisasi dokumen (SELESAI)
 ```
-Panel /admin: CRUD tema (publish/unpublish, tier, urutan), kelola paket & harga, user & reseller, semua undangan, pesanan, daftar kata terlarang. Reseller hanya melihat undangan miliknya/kliennya. Tambahkan fitur "Duplikat undangan" dan "Pindahkan kepemilikan ke client".
+Sinkronkan docs/09-PROMPTS.md dengan penomoran fase di docs/ROADMAP.md, tambahkan prompt siap
+pakai untuk Fase 8A, 9, 10A–10D, 11, 12A, 13A–13B, 14, dan catat di CLAUDE.md bahwa docs/19
+adalah storyboard wajib tiap tema. Tidak ada perubahan kode.
 ```
 
-## FASE 11 — Fitur lanjutan
+## FASE 8A — Aktivasi & pembayaran manual + approval admin (P0)
 ```
-Implementasikan berurutan (satu PR per item): (1) versi undangan per grup tamu, (2) QR tiket + halaman scan check-in (html5-qrcode) + layar sapa realtime Supabase, (3) domain kustom via Vercel Domains API, (4) cover video, (5) live streaming embed, (6) statistik kunjungan & grafik di Dasbor, (7) bilingual ID/EN, (8) kamera sekali pakai.
+Implementasikan aktivasi undangan dengan transfer manual sesuai docs/ROADMAP.md Fase 8A:
+- Migrasi Supabase: tabel `orders` (invitation_id, owner_id, tier, amount, admin_fee, status
+  pending/pending_review/approved/rejected, kind `baru`/`upgrade`, previous_tier, base_amount,
+  note, reviewed_by, reviewed_at) dan `payment_proofs` (order_id, file_url, mime, size, uploaded_at).
+  Aktifkan RLS: pemilik melihat order-nya sendiri, super_admin melihat semua, client tidak bisa
+  menulis status. Tambah index + trigger updated_at.
+- Repository `orders` (mock + supabase) mengikuti pola `lib/repositories` yang sudah ada.
+- Halaman `/configuration/[inv]/activate`: pilih paket (harga & fitur dari tabel `plans`),
+  ringkasan biaya admin, instruksi transfer tetap, unggah bukti (adapter storage yang ada:
+  JPG/PNG/PDF maks 5 MB, hapus EXIF untuk gambar), tombol kirim → status pending_review.
+- Naik paket: hitung selisih (harga baru − harga paket aktif), slug tidak berubah, riwayat
+  order tampil di halaman yang sama.
+- `/admin/pesanan`: daftar order + bukti, filter status, aksi Setujui / Tolak (alasan wajib),
+  tombol Aktifkan. Approve mengubah invitation.status → active, activated_at, plan final,
+  trial_ends_at dikosongkan; aksi idempoten (approve/ reject dua kali tidak berefek ganda).
+- Sambungkan tombol "Aktifkan" di banner status Dasbor ke halaman ini.
+- Semua validasi (kepemilikan undangan, transisi status, nominal, izin admin) di SERVER action,
+  bukan hanya UI. Gating fitur tetap dari `lib/plans/gating.ts` memakai paket aktif.
+- Tes wajib: unit (transisi status, hitung selisih, idempotensi, validasi Zod) + e2e
+  (pilih paket → unggah bukti → admin setujui → status AKTIF, dan client A tidak bisa melihat
+  order client B).
 ```
 
-## FASE 12 — Hardening & rilis
+## FASE 8B — Midtrans Snap + webhook (P1)
 ```
-Jalankan docs/10-CHECKLIST-QA.md penuh: audit Lighthouse mobile, a11y, keamanan RLS (coba akses lintas tenant), rate limit, uji E2E Playwright (daftar → buat undangan → tamu → RSVP), Sentry, lalu siapkan deploy sesuai docs/11-DEPLOY.md. Laporkan temuan & perbaiki.
+Tambahkan pembayaran otomatis Midtrans Snap di atas alur 8A: pembuatan transaksi dari order yang
+sama, biaya admin Rp5.500 dari konfigurasi, `POST /api/webhooks/midtrans` dengan verifikasi
+signature (SHA512 order_id+status_code+gross_amount+server_key), idempoten, update order → paid dan
+undangan → active, log transaksi, serta rekonsiliasi manual dari /admin/pesanan.
 ```
+
+## FASE 9 — Pondasi katalog fleksibel (P0)
+```
+Kerjakan docs/ROADMAP.md Fase 9 + docs/12 §3 (Tema Keluarga + Varian):
+- Perluas ThemeManifest: family, colorways[{id,name,swatches,tokens}], layouts per SectionKey,
+  tags, releasedAt, flexible, eventTypes, mockups[{colorwayId,images}].
+- Perluas invitation.design: colorwayId, layouts (Zod, backward compatible untuk data lama).
+- Migrasi tabel themes: family, tags text[], released_at, flexible, event_types text[],
+  usage_count_30d int.
+- ThemeRenderer menerapkan colorway + preset tata letak. WAJIB: ganti tema/varian/tata letak
+  tidak mengubah content apa pun (tulis tes regresi).
+- Ornamen prosedural di themes/_shared/ornaments (SVG parametrik dari token, docs/19 §A).
+- themes/_template/ sebagai kerangka keluarga baru.
+- Skrip `pnpm themes:check` (kontras WCAG tiap varian, kelengkapan aset, budget bundle,
+  aturan berbeda ≥4 dari 5 atribut docs/19 §B) dan `pnpm themes:mockups` (Playwright 390×844,
+  3 screenshot → public/themes/{slug}/mockups/{varian}.webp ≤60KB).
+```
+
+## FASE 10A / 10B / 10C — Produksi keluarga tema (P0)
+```
+Buat keluarga tema "{slug}" sesuai docs/19 (storyboard lengkap: cover, opening, hero, preset
+tata letak A/B tiap section, gerak khas, intensitas, budget chunk) dan docs/12 (varian warna):
+- manifest.ts (family, colorways, layouts, tags, releasedAt, flexible, eventTypes, mockups),
+  tokens per colorway, sections/*.tsx, Opening khas, Decor/ornamen.
+- Palet & font persis seperti docs/19; opening bertipe "{opening}".
+- Aset: pakai ornamen prosedural dulu; daftar aset asli yang perlu saya sediakan.
+- Jalankan `pnpm themes:check` + `pnpm themes:mockups`, screenshot Playwright 390px.
+Checklist: docs/19 §A + docs/10 bagian B. Satu keluarga = satu commit.
+```
+| Fase | Keluarga |
+|---|---|
+| 10A | `vintage-letter` (envelope), `islami-geometric` (door arabesque), `javanese-batik` (door gebyok) |
+| 10B | `bali-ornament` (gate candi bentar), `royal-gold` (curtain), `dark-moody` (spotlight/fade) |
+| 10C | `korean-polaroid` (polaroid drop), `starry-night` (scroll/fade), `beach-sunset` (fade + ombak), `rustic-wood` (scroll) |
+
+## FASE 10D — Retrofit varian & mockup 37 template (P0)
+```
+Ubah minimal-mono, rose-garden, dan burgundy-vintage menjadi keluarga ber-varian (4/4/4 colorway,
+2 preset tata letak) tanpa merusak undangan yang sudah memakai tema itu (uji regresi render).
+Generate mockup seluruh 37 template ke public/themes/**, lalu ganti kartu gradien di katalog
+menjadi mockup asli (WebP ≤60KB, lazy loading, tanpa CLS).
+```
+
+## FASE 11 — Katalog publik lengkap (P0)
+```
+Lengkapi /design sesuai docs/12 §2: tab Pernikahan/Acara lain, pencarian nama/tag/warna/deskripsi,
+chip filter multi-pilih dengan URL state (?gaya=&paket=&q=), baris Top 10 (dari usage_count_30d),
+baris Baru rilis (released_at ≤30 hari), baris per kategori + baris Desain Luxury, carousel
+scroll-snap dengan tombol panah, kartu dengan titik warna varian yang mengganti mockup, halaman
+/design/[slug] (galeri, deskripsi, varian, daftar fitur, Coba langsung, Buat undangan), banner
+melayang konsultasi custom (bisa ditutup & diingat), tombol WhatsApp, skeleton + lazy per baris.
+Hasil kosong harus menampilkan saran. Lighthouse mobile ≥85.
+```
+
+## FASE 12A — Website marketing inti (P0)
+```
+Bangun website marketing sesuai docs/14 §1–3 §6: navbar mengambang (Logo · Beranda · Desain ·
+Buku Tamu · Harga · Vendor · Produk lain · Masuk · Buat undangan), beranda 14 section urut dokumen
+(hero + 3 pilar, angka bukti sosial dari data nyata, marquee portofolio, slider undangan nyata,
+katalog unggulan + strip nama tema, sebar ke tamu, dasbor 9 poin, buku tamu 5 langkah, 4 kartu
+harga, testimoni, lebih dari undangan, FAQ, CTA + footer), dan /pricelist lengkap (3 produk,
+4 paket, modal semua fitur, tabel perbandingan dari docs/13, ketentuan, FAQ).
+Copywriting orisinal, krem #fffcfc + aksen #e11d48, hormati prefers-reduced-motion, LCP <2.5s.
+```
+
+## FASE 12B — Halaman pendukung marketing (P1)
+```
+Tambah /portofolio (+ /portofolio/preview/[kode]), /testimoni (form ulasan + moderasi admin),
+/buku-tamu-digital, /vendor (termasuk kalkulator keuntungan dari konfigurasi), /reveal-date,
+/syarat, /privasi, /kontak, dan /register?as=vendor. Hanya tampilkan portofolio/testimoni yang
+punya izin dan data nyata.
+```
+
+## FASE 12C — SEO & analitik (P1)
+```
+Tambahkan sitemap.ts, robots.ts (undangan pribadi noindex), JSON-LD Organization + Product/Offer +
+FAQPage + BreadcrumbList, OG image per halaman, metadata per halaman, event konversi (klik Buat
+undangan, daftar, aktivasi) dan landing per kategori tema.
+```
+
+## FASE 13A — Dashboard: kerangka global (P0)
+```
+Ubah kerangka dashboard sesuai docs/15 §1: header mengambang (kembali, ikon + nama + badge
+TRIAL/AKTIF/DRAF, tombol Versi, Riwayat/Catatan, Bagikan), sidebar ikon + cincin progres
+"Persiapan n/3" + tombol Aktifkan, panel sub-menu kolom kedua untuk Tampilan/Pengaturan/Ekstra,
+panel kerja dengan bilah bawah (nama bagian + Simpan + status simpan), preview kanan mengikuti form
+yang dibuka, URL state /configuration/{id}?menu=theme&form=preset, dan bottom tab bar di mobile.
+```
+
+## FASE 13B — Dashboard: isi menu (P0)
+```
+Isi menu dashboard sesuai docs/15 §2–7: Dasbor (feed kabar tamu + grafik kunjungan 7/30 hari),
+Tamu menjadi 9 kartu dengan sub-halaman (Daftar tamu, Private, Versi, Kehadiran, Buku tamu,
+Meja & Menu, Hadiah, Ucapan, Disposable camera) + badge paket, Pengaturan dibagi Latar musik /
+Bahasa / Lainnya (termasuk disclaimer hak cipta musik dan riwayat & cadangan), Ekstra (Reveal Date,
+Custom domain, Filter IG, Affiliate), Bantuan (FAQ cari, panduan, ulang tur, WA, lapor bug), dan
+Tampilan "Kustom lanjutan" (override token aman, reset, ekspor/impor JSON) + background per section.
+```
+
+## FASE 13C — Tur, asisten, undo/redo (P1)
+```
+Tambahkan tur onboarding bertahap (Lanjut/Cukup, sekali per fitur, bisa diulang dari Bantuan),
+maskot asisten orisinal dengan tombol "Diam dulu", undo/redo ≥20 langkah untuk aksi desain, status
+simpan konsisten, dan banner konflik updated_at. Audit aksesibilitas: keyboard, kontras AA, tap ≥44px.
+```
+
+## FASE 14 — Admin panel + rilis produksi (P0)
+```
+Lengkapi /admin: CRUD tema (publish, tier, badge, urutan, unggah mockup, statistik pemakaian),
+kelola plans & harga, pesanan + approval bukti bayar, user/reseller, semua undangan, kata terlarang,
+serta "Duplikat undangan" dan "Pindahkan kepemilikan ke client". Reseller hanya melihat miliknya.
+Lalu jalankan docs/11-DEPLOY.md: env produksi Supabase, seed plans final, Sentry, deploy Vercel,
+domain utama, backup & monitoring.
+```
+
+## FASE 15–24 — Ringkas (lihat docs/ROADMAP.md §3 untuk detail)
+| Fase | Prompt inti |
+|---|---|
+| 15 | Vendor/reseller dasar: tabel vendors + RLS, daftar `?as=vendor`, slug usaha permanen, buat undangan klien, harga jual, "Presented by {Vendor}" di penutup. UI sebut **Vendor**, DB tetap `reseller`. |
+| 16 | Kirim WA massal + jadwal + pengingat, tamu private, kunci desain vendor, versi per kelompok tamu lengkap. |
+| 17 | Bilingual ID/EN penuh: terjemah otomatis + edit per field, EN per section, i18n UI 100%. |
+| 18 | Domain kustom via Vercel Domains API: DNS, verifikasi, SSL, biaya per paket, fallback domain utama. |
+| 19 | Vendor lanjutan: level, diskon, poin, bundel kuota, kalkulator keuntungan, etalase + domain vendor. |
+| 20A–20C | Buku tamu hari H (docs/18): PWA usher + PIN, QR/tiket, check-in offline, layar sapa, souvenir, meja & menu, hadiah, laporan, disposable camera. |
+| 21 | Reveal Date: template video, render di worker (Remotion/ffmpeg + job queue), watermark gratis, MP4 1080×1920. |
+| 22A–22C | Studio drag & drop (docs/16 S1–S4): kanvas, layer, aset, widget, animasi, undo/redo, kolaborasi, ekspor gambar. |
+| 23 | Live streaming, cover video, undangan versi gambar, filter Instagram, affiliate, event_type. |
+| 24 | Hardening: docs/10-CHECKLIST-QA.md penuh, Lighthouse, a11y, RLS lintas tenant, rate limit, Sentry. |
+
+Email transaksional memakai **Resend** (adapter dengan mock sementara) sesuai keputusan pemilik proyek.
+Pembayaran otomatis (Midtrans) menyusul di 8B; 8A memakai transfer manual + approval admin.
 
 ---
 ## PROMPT BANTU
@@ -135,5 +287,8 @@ Selalu minta **layer terpisah / latar transparan** agar bisa di-parallax.
 
 ### Prompt "tema baru cepat" (variasi warna tanpa ngoding)
 ```
-Buat 5 varian token warna & font untuk tema {slug} (romantis, sage, navy-gold, dusty-rose, monokrom) sebagai preset di manifest. Pastikan kontras teks ≥ 4.5:1.
+Buat varian colorway untuk keluarga tema {family} sesuai docs/12 §3 dan docs/19: tambahkan ke
+manifest.colorways (id, nama, swatches, tokens) dan pastikan `pnpm themes:check` lulus
+(kontras teks ≥4.5:1 tiap varian, bundle ≤ budget) lalu jalankan `pnpm themes:mockups`.
+Konten undangan tidak boleh berubah saat varian ditukar.
 ```
