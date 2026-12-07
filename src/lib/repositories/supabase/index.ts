@@ -246,6 +246,51 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return (data ?? []).length > 0;
       },
+      async saveContent(_actor, id, content, expectedUpdatedAt) {
+        const parsed = contentSchema.parse(content);
+        let query = client.from('invitations').update({ content: parsed });
+        if (expectedUpdatedAt) query = query.eq('updated_at', expectedUpdatedAt);
+        const { data, error } = await query.eq('id', id).select('*');
+        if (error) throw toRepositoryError(error);
+        const row = firstOrNull(invitationRowSchema.array().parse(data ?? []));
+        if (row) return { ok: true, updatedAt: row.updated_at };
+
+        // Tidak ada baris yang ter-update: bisa konflik versi atau baris hilang.
+        const current = await client.from('invitations').select('*').eq('id', id).maybeSingle();
+        if (current.error) throw toRepositoryError(current.error);
+        if (!current.data) return { ok: false, code: 'not_found' };
+        return {
+          ok: false,
+          code: 'conflict',
+          current: toInvitationDTO(invitationRowSchema.parse(current.data)),
+        };
+      },
+      async updateDesign(_actor, id, design, expectedUpdatedAt) {
+        let query = client.from('invitations').update({ design });
+        if (expectedUpdatedAt) query = query.eq('updated_at', expectedUpdatedAt);
+        const { data, error } = await query.eq('id', id).select('*');
+        if (error) throw toRepositoryError(error);
+        const row = firstOrNull(invitationRowSchema.array().parse(data ?? []));
+        if (row) return { ok: true, updatedAt: row.updated_at };
+
+        const current = await client.from('invitations').select('*').eq('id', id).maybeSingle();
+        if (current.error) throw toRepositoryError(current.error);
+        if (!current.data) return { ok: false, code: 'not_found' };
+        return {
+          ok: false,
+          code: 'conflict',
+          current: toInvitationDTO(invitationRowSchema.parse(current.data)),
+        };
+      },
+      async isSlugAvailable(slug) {
+        const { data, error } = await client
+          .from('invitations')
+          .select('id')
+          .eq('slug', slug.toLowerCase())
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data === null;
+      },
       async remove(_actor, id) {
         const { data, error } = await client.from('invitations').delete().eq('id', id).select('id');
         if (error) throw toRepositoryError(error);

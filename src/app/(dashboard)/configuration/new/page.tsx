@@ -1,0 +1,36 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { NewInvitationForm } from '@/app/(dashboard)/configuration/new/new-invitation-form';
+import { requireSession } from '@/lib/auth/session';
+import { getRepositories } from '@/lib/repositories';
+
+export const metadata: Metadata = { title: 'Buat undangan', robots: { index: false } };
+
+export default async function NewInvitationPage() {
+  await requireSession('/configuration/new');
+  const themes = await getRepositories().themes.listPublished();
+
+  return (
+    <div className="min-h-dvh bg-[#f6f1f3]">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+        <header className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <Link href="/configuration" className="text-muted text-xs underline underline-offset-4">
+              ← Undangan saya
+            </Link>
+            <h1 className="font-display mt-1 text-2xl">Buat undangan</h1>
+            <p className="text-muted text-sm">
+              Pilih tema dan isi nama mempelai. Konten bisa diubah kapan saja tanpa ganti tema.
+            </p>
+          </div>
+        </header>
+
+        {themes.length === 0 ? (
+          <p className="text-muted text-sm">Belum ada tema terbit. Hubungi admin.</p>
+        ) : (
+          <NewInvitationForm themes={themes} />
+        )}
+      </div>
+    </div>
+  );
+}

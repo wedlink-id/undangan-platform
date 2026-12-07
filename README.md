@@ -123,3 +123,22 @@ Screenshot 390px per tema: `docs/screenshots/fase2-<slug>-cover.png` dan `-hero.
 Contoh data seed: `/laras-bima`, `/laras-bima/budi-x5` (tamu), `/laras-bima/hendra-x8` (grup VIP → acara berbeda), `/tema-uji` (tema tidak dikenal → fallback `minimal-mono`), `/rina-dito`.
 
 Membuka dari HP di WiFi yang sama: jalankan `pnpm dev --hostname 0.0.0.0`, cari IP lokal (`ipconfig` → IPv4 Address, mis. `192.168.1.10`), lalu buka `http://192.168.1.10:3000/laras-bima` di HP. Set `NEXT_PUBLIC_APP_URL` ke URL tersebut agar canonical/OG benar.
+
+## Dashboard editor (Fase 5A)
+
+| URL | Isi |
+|---|---|
+| `/configuration` | Daftar undangan (client: miliknya; reseller: semua kliennya) |
+| `/configuration/new` | Buat undangan: pilih tema, nama mempelai, slug + cek ketersediaan |
+| `/configuration/{id}` | Dasbor: kartu sambutan, status trial/aktif, persiapan n/3, 4 kartu statistik, versi undangan |
+| `/configuration/{id}/appearance·guests·settings·extras·help` | Sub-halaman (kerangka; isi menyusul Fase 5B–6) |
+| `/preview/{id}` | Pratinjau hidup (noindex, hanya pemilik/reseller/super admin) |
+
+- **Kerangka**: sidebar ikon di desktop, bottom tab bar di HP (`src/components/dashboard/`). Aksen merah-pink `#e11d48 → #fb7185`, panel putih lembut radius 28.
+- **Live preview**: iframe `/preview/{id}` dengan toggle HP/laptop di desktop dan tombol "Lihat pratinjau" layar penuh di HP. Iframe dipakai agar token CSS tema tidak bocor ke dashboard.
+- **postMessage**: payload `{type:'ud:preview', version:1, content, design?, themeSlug?, sectionOrder?, sectionVisible?}` divalidasi **origin + Zod** lalu di-debounce 150 ms → tidak ada reload iframe (`src/lib/preview/message.ts`).
+- **Draft store** (Zustand, `src/stores/draft-store.ts`) + autosave debounce 1200 ms dengan indikator "Menyimpan… / Tersimpan / Gagal"; konflik `updated_at` menampilkan pilihan "Muat versi terbaru" / "Simpan versi saya".
+- **Edit cepat** di Dasbor (nama mempelai + tagline) memakai pipeline store/autosave/preview yang sama; form lengkap per section menyusul Fase 5B.
+- Repository bertambah `saveContent`, `updateDesign`, `isSlugAvailable` (mock + Supabase) dan `ContentSaveResult` untuk deteksi konflik.
+
+Uji: `tests/e2e/dashboard.spec.ts` (akses antar tenant 404, preview hanya pemilik, origin salah diabaikan, autosave tanpa reload, slug terlarang ditolak) + unit `src/lib/preview/message.test.ts`, `src/lib/invitations/draft.test.ts`.

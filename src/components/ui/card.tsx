@@ -1,9 +1,16 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  children: ReactNode;
+}
+
+export function Card({ children, className, ...rest }: CardProps) {
   return (
-    <div className={cn('bg-surface rounded-card border border-black/5 p-5 shadow-sm', className)}>
+    <div
+      className={cn('bg-surface rounded-card border border-black/5 p-5 shadow-sm', className)}
+      {...rest}
+    >
       {children}
     </div>
   );
@@ -12,9 +19,11 @@ export function Card({ children, className }: { children: ReactNode; className?:
 export function Alert({
   tone = 'error',
   children,
+  className,
 }: {
   tone?: 'error' | 'success' | 'info';
   children: ReactNode;
+  className?: string;
 }) {
   const tones: Record<'error' | 'success' | 'info', string> = {
     error: 'border-red-200 bg-red-50 text-red-700',
@@ -24,7 +33,7 @@ export function Alert({
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('rounded-2xl border px-4 py-3 text-sm', tones[tone])}
+      className={cn('rounded-2xl border px-4 py-3 text-sm', tones[tone], className)}
     >
       {children}
     </div>

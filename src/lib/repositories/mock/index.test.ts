@@ -267,3 +267,89 @@ describe('repository mock — ucapan: pagination, filter kata, moderasi', () => 
     ).rejects.toMatchObject({ code: 'blocked_word' });
   });
 });
+
+describe('repository mock — autosave & slug', () => {
+  it('saveContent menolak versi yang sudah usang (konflik updated_at)', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+    const invitation = await repo.invitations.get(client, INVITATION_ID);
+    if (!invitation) throw new Error('seed hilang');
+
+    const first = await repo.invitations.saveContent(
+      client,
+      INVITATION_ID,
+      invitation.content,
+      invitation.updatedAt,
+    );
+    expect(first.ok).toBe(true);
+
+    // Simulasi tab kedua yang masih memegang updatedAt lama.
+    const stale = await repo.invitations.saveContent(
+      client,
+      INVITATION_ID,
+      invitation.content,
+      invitation.updatedAt,
+    );
+    expect(stale.ok).toBe(false);
+    if (!stale.ok) {
+      expect(stale.code).toBe('conflict');
+      if (stale.code === 'conflict') {
+        expect(stale.current.id).toBe(INVITATION_ID);
+      }
+    }
+  });
+
+  it('saveContent tanpa expectedUpdatedAt selalu menimpa (tombol "Simpan versi saya")', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+    const invitation = await repo.invitations.get(client, INVITATION_ID);
+    if (!invitation) throw new Error('seed hilang');
+
+    const result = await repo.invitations.saveContent(
+      client,
+      INVITATION_ID,
+      invitation.content,
+      null,
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  it('klien lain tidak bisa menyimpan konten undangan ini', async () => {
+    const repo = createMockRepositories();
+    const other = actor(CLIENT_B_ID, 'client');
+    const invitation = await repo.invitations.get(other, INVITATION_ID);
+    expect(invitation).toBeNull();
+    const result = await repo.invitations.saveContent(
+      other,
+      INVITATION_ID,
+      contentSchema.parse({}),
+      null,
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  it('updateDesign menyimpan token dan menghormati versi', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+    const invitation = await repo.invitations.get(client, INVITATION_ID);
+    if (!invitation) throw new Error('seed hilang');
+
+    const saved = await repo.invitations.updateDesign(
+      client,
+      INVITATION_ID,
+      { colors: { primary: '#112233' } },
+      invitation.updatedAt,
+    );
+    expect(saved.ok).toBe(true);
+
+    const updated = await repo.invitations.get(client, INVITATION_ID);
+    expect(updated?.design.colors?.primary).toBe('#112233');
+  });
+
+  it('isSlugAvailable menghormati slug yang sudah dipakai & tidak peka huruf', async () => {
+    const repo = createMockRepositories();
+    expect(await repo.invitations.isSlugAvailable('laras-bima')).toBe(false);
+    expect(await repo.invitations.isSlugAvailable('LARAS-BIMA')).toBe(false);
+    expect(await repo.invitations.isSlugAvailable('slug-baru-2027')).toBe(true);
+  });
+});

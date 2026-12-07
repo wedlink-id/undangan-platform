@@ -13,6 +13,7 @@ import type {
   WishDTO,
 } from '@/types/dto';
 import type { InvitationContent } from '@/types/section-data';
+import type { InvitationDesign } from '@/types/dto';
 
 /**
  * Lapisan repository — satu-satunya pintu data untuk UI.
@@ -57,6 +58,20 @@ export interface SubmitWishInput {
   guestCode?: string | null;
 }
 
+/**
+ * Hasil simpan konten (autosave dashboard).
+ * - `conflict` terjadi bila `updated_at` di database berbeda dari versi yang
+ *   sedang diedit (mis. tab lain menyimpan lebih dulu).
+ */
+export type ContentSaveResult =
+  | { ok: true; updatedAt: string }
+  | { ok: false; code: 'conflict'; current: InvitationDTO }
+  | { ok: false; code: 'forbidden' | 'not_found' };
+export type DesignSaveResult =
+  | { ok: true; updatedAt: string }
+  | { ok: false; code: 'conflict'; current: InvitationDTO }
+  | { ok: false; code: 'forbidden' | 'not_found' };
+
 export interface InvitationRepository {
   list(actor: RepoActor): Promise<InvitationDTO[]>;
   get(actor: RepoActor, id: string): Promise<InvitationDTO | null>;
@@ -64,6 +79,22 @@ export interface InvitationRepository {
   create(actor: RepoActor, input: NewInvitationInput): Promise<InvitationDTO>;
   updateTheme(actor: RepoActor, id: string, themeSlug: string): Promise<boolean>;
   updateContent(actor: RepoActor, id: string, content: InvitationContent): Promise<boolean>;
+  /** Simpan konten dengan penanganan konflik berbasis `updatedAt` (autosave). */
+  saveContent(
+    actor: RepoActor,
+    id: string,
+    content: InvitationContent,
+    expectedUpdatedAt?: string | null,
+  ): Promise<ContentSaveResult>;
+  /** Simpan token desain (warna/font/background) dengan penanganan konflik. */
+  updateDesign(
+    actor: RepoActor,
+    id: string,
+    design: InvitationDesign,
+    expectedUpdatedAt?: string | null,
+  ): Promise<DesignSaveResult>;
+  /** Cek ketersediaan slug (dipakai form buat undangan & pengaturan). */
+  isSlugAvailable(slug: string): Promise<boolean>;
   updateSections(
     actor: RepoActor,
     id: string,

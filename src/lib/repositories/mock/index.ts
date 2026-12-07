@@ -10,6 +10,7 @@ import type {
   WishDTO,
 } from '@/types/dto';
 import type { InvitationContent } from '@/types/section-data';
+import type { InvitationDesign } from '@/types/dto';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { slugify } from '@/lib/utils';
 import { findBlockedWord } from '@/lib/moderation/filter';
@@ -171,7 +172,7 @@ export function createMockRepositories(): Repositories {
         if (!canAccessOwner(actor, input.ownerId)) {
           throw new RepositoryError('Tidak boleh membuat undangan untuk user lain.', 'forbidden');
         }
-        if (invitations.some((i) => i.slug === input.slug)) {
+        if (invitations.some((i) => i.slug === input.slug.toLowerCase())) {
           throw new RepositoryError('Slug sudah dipakai undangan lain.', 'duplicate');
         }
         const now = new Date().toISOString();
@@ -219,6 +220,36 @@ export function createMockRepositories(): Repositories {
         invitation.content = contentSchema.parse(content);
         invitation.updatedAt = new Date().toISOString();
         return true;
+      },
+      async saveContent(actor, id, content: InvitationContent, expectedUpdatedAt) {
+        assertActor(actor);
+        const invitation = invitations.find((i) => i.id === id);
+        if (!invitation || !canAccessOwner(actor, invitation.ownerId)) {
+          return { ok: false, code: 'not_found' };
+        }
+        // Konflik versi: tab lain (atau perangkat lain) sudah menyimpan lebih dulu.
+        if (expectedUpdatedAt && invitation.updatedAt !== expectedUpdatedAt) {
+          return { ok: false, code: 'conflict', current: clone(invitation) };
+        }
+        invitation.content = contentSchema.parse(content);
+        invitation.updatedAt = new Date().toISOString();
+        return { ok: true, updatedAt: invitation.updatedAt };
+      },
+      async updateDesign(actor, id, design: InvitationDesign, expectedUpdatedAt) {
+        assertActor(actor);
+        const invitation = invitations.find((i) => i.id === id);
+        if (!invitation || !canAccessOwner(actor, invitation.ownerId)) {
+          return { ok: false, code: 'not_found' };
+        }
+        if (expectedUpdatedAt && invitation.updatedAt !== expectedUpdatedAt) {
+          return { ok: false, code: 'conflict', current: clone(invitation) };
+        }
+        invitation.design = design;
+        invitation.updatedAt = new Date().toISOString();
+        return { ok: true, updatedAt: invitation.updatedAt };
+      },
+      async isSlugAvailable(slug) {
+        return !invitations.some((i) => i.slug === slug.toLowerCase());
       },
       async updateSections(actor, id, sections) {
         const invitation = assertInvitationAccess(actor, id);
