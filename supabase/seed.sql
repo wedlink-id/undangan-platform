@@ -78,14 +78,20 @@ values
 on conflict (tier) do nothing;
 
 -- --- Themes (M1: 3 tema) ---------------------------------------------------
-insert into public.themes (slug, name, description, category, tier, badges, palette, preview_image, is_published, sort_order)
+insert into public.themes (
+  slug, name, description, category, tier, badges, palette, preview_image,
+  is_published, sort_order, family, tags, released_at, flexible, event_types
+)
 values
   ('minimal-mono', 'Minimal Mono', 'Tipografi besar, garis tipis, ruang lega.', '{minimalis}', 'basic', '{}',
-   '{#111111,#f5f5f4}', '/themes/minimal-mono/thumbnail.webp', true, 1),
+   '{#111111,#f5f5f4}', '/themes/minimal-mono/thumbnail.webp', true, 1,
+   'minimal-editorial', '{minimalis,editorial,monokrom,modern}', '2026-01-05', true, '{pernikahan,lainnya}'),
   ('rose-garden', 'Rose Garden', 'Pintu taman dan mawar yang mekar saat scroll.', '{floral}', 'premium', '{populer}',
-   '{#e11d48,#fdf2f8}', '/themes/rose-garden/thumbnail.webp', true, 2),
+   '{#e11d48,#fdf2f8}', '/themes/rose-garden/thumbnail.webp', true, 2,
+   'garden-romance', '{floral,romantis,mawar,taman}', '2026-01-20', true, '{pernikahan}'),
   ('burgundy-vintage', 'Burgundy Vintage', 'Amplop marun, segel lilin, surat tua.', '{vintage,luxury}', 'luxury', '{baru}',
-   '{#5b1b25,#c9a24b}', '/themes/burgundy-vintage/thumbnail.webp', true, 3)
+   '{#5b1b25,#c9a24b}', '/themes/burgundy-vintage/thumbnail.webp', true, 3,
+   'vintage-paper', '{vintage,surat,emas,klasik}', '2026-02-10', true, '{pernikahan}')
 on conflict (slug) do nothing;
 
 -- --- Undangan contoh -------------------------------------------------------
