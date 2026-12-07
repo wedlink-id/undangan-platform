@@ -33,7 +33,7 @@ Maks 3 font per tema. Preload hanya font cover.
 ## 5. Komponen inti (shared)
 `Button, Chip, Card, SectionTitle, Ornament, OrnamentDivider, ScriptName, Countdown, MapCard, GalleryGrid, Lightbox, RsvpForm, WishList, GiftCard (salin rekening), MusicFab, ScrollHint, GuestBadge ("Kepada Yth."), QRTicket, LanguageSwitch`.
 
-## 6. Katalog tema (target ≥ 24 untuk jangka panjang; 10 di rilis awal; 3 di M1)
+## 6. Katalog tema (target ≥ 24 saat rilis)
 Format: **slug — nama — tier — opening — ciri animasi**
 
 ### Adat Nusantara
@@ -78,11 +78,7 @@ Format: **slug — nama — tier — opening — ciri animasi**
 29. `beach-sunset` — Beach Sunset — premium — ombak — gradien senja, camar
 30. `forest-fairy` — Forest Fairy — eksklusif — gerbang hutan — kunang-kunang
 
-> **Target jumlah tema (resmi):**
-> - **M1: 3 tema** — `minimal-mono` (#16), `rose-garden` (#14), `burgundy-vintage` (#21, opening amplop dibuat SVG/CSS sehingga tidak butuh banyak aset gambar).
-> - **Rilis awal: 10 tema** — tambah `islami-minimal` (#9), `glass-wonder` (#12), `korean-studio` (#18), `royal-gold` (#20), `javanese-3d` (#1), `isometric-village` (#24), `watercolor-bloom` (#15).
-> - **Jangka panjang: 24+ tema** sesuai daftar di atas, ditambah satu per iterasi fase tema.
-> Tambah kategori **Acara lain** (ulang tahun, khitan, aqiqah) di fase berikutnya.
+> Rilis awal: minimal #1, 9, 12, 14, 16, 18, 20, 21, 24 + 15 lainnya bertahap. Tambah kategori **Acara lain** (ulang tahun, khitan, aqiqah) di fase berikutnya.
 
 ## 7. Aturan wajib tiap tema
 1. Lolos `ThemeContract` (04) & punya `manifest.ts` lengkap.

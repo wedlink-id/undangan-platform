@@ -7,8 +7,7 @@ Cara pakai: buka proyek di Claude Code, pastikan `CLAUDE.md` & folder `docs/` ad
 ```
 Baca CLAUDE.md dan semua file di docs/. Lalu inisialisasi proyek sesuai docs/02-TECH-STACK.md dan docs/04-STRUKTUR-FOLDER.md:
 - Next.js 15 App Router + TypeScript strict + Tailwind 4 + pnpm
-- shadcn/ui, Framer Motion (motion), GSAP, Lenis, Zod, React Hook Form, Zustand, TanStack Query
-- Supabase JS client + `supabase` CLI sebagai devDependency (bukan global)
+- shadcn/ui, Framer Motion, GSAP, Lenis, Zod, React Hook Form, Zustand, TanStack Query
 - ESLint, Prettier, Husky, Vitest, Playwright
 - buat struktur folder lengkap (folder kosong beri .gitkeep), .env.example, README singkat
 Tampilkan rencana dulu, lalu kerjakan. Akhiri dengan pnpm lint && pnpm typecheck.
@@ -16,13 +15,12 @@ Tampilkan rencana dulu, lalu kerjakan. Akhiri dengan pnpm lint && pnpm typecheck
 
 ## FASE 1 — Database & Auth
 ```
-Implementasikan skema database di docs/04-STRUKTUR-FOLDER.md sebagai migrasi Supabase (supabase/migrations), termasuk tabel `plans` dan enum `plan_tier` tanpa `trial`. Tambahkan:
+Implementasikan skema database di docs/04-STRUKTUR-FOLDER.md sebagai migrasi Supabase (supabase/migrations). Tambahkan:
 - RLS lengkap sesuai bagian "RLS ringkas"
 - RPC public_invitation(slug) dan get_guest_by_code(invitation_id, code)
 - seed.sql: 1 super_admin, 1 reseller, 1 client, 1 undangan contoh (Laras & Bima) dengan 10 tamu
 - Supabase Auth (email+password, Google), middleware proteksi route dashboard/admin berdasarkan peran
-- generate tipe TypeScript (`supabase gen types`) dan zod schema lengkap untuk `content` 16 section + `content_override` (docs/05), semua field opsional dengan default aman
-- lapisan repository (interface + implementasi mock) supaya UI jalan tanpa kunci Supabase; implementasi Supabase menyusul tanpa mengubah UI
+- generate tipe TypeScript dan zod schema untuk content JSON (docs/05)
 Tulis unit test untuk zod schema.
 ```
 
@@ -33,7 +31,7 @@ Bangun themes/_core sesuai kontrak di docs/04 (ThemeManifest, ThemeTokens, Secti
 2. ThemeRenderer: ambil invitation, muat tema via dynamic import, injeksi CSS variables dari tokens + invitation.design, render section sesuai section_order & section_visible, fallback ke _shared jika section tidak ada
 3. Hook motion di themes/_core/motion (useReveal, useParallax, useScrollLock, usePageVisibility, Particles, LottieOrnament) sesuai docs/06
 4. Mode preview (isPreview) yang menonaktifkan submit nyata
-5. Tiga tema awal sebagai bukti ganti tema: "minimal-mono", "rose-garden", "burgundy-vintage" (aset placeholder dulu; opening burgundy memakai SVG/CSS)
+5. Dua tema awal sebagai bukti ganti tema: "minimal-mono" dan "rose-garden" (aset placeholder dulu)
 Tes: ganti theme_slug pada undangan contoh → konten tetap, tampilan berubah.
 ```
 

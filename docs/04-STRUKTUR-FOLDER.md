@@ -21,9 +21,8 @@ undangan-digital/
 │  │  │  ├─ settings/         # Pengaturan: slug, domain, bahasa, privasi
 │  │  │  └─ extras/           # buku tamu, kamera, reveal date
 │  │  ├─ (admin)/admin/       # super admin: tema, paket, user, pembayaran
-│  │  ├─ (invitation)/[slug]/page.tsx              # undangan umum
-│  │  ├─ (invitation)/[slug]/[guestCode]/page.tsx  # undangan personal
-│  │  ├─ (dashboard)/preview/[inv]/page.tsx        # live preview (noindex, pemilik saja)
+│  │  ├─ [slug]/page.tsx              # undangan umum
+│  │  ├─ [slug]/[guestCode]/page.tsx  # undangan personal
 │  │  ├─ api/ (rsvp, wishes, upload, webhooks/midtrans, og)
 │  │  └─ layout.tsx
 │  ├─ themes/
@@ -48,8 +47,6 @@ undangan-digital/
 
 ## 2. Kontrak tema (`themes/_core/contract.ts`)
 ```ts
-import type { ComponentType } from 'react';
-
 export type SectionKey =
   | 'cover' | 'hero' | 'quote' | 'couple' | 'countdown' | 'events'
   | 'location' | 'story' | 'gallery' | 'video' | 'livestream'
@@ -60,67 +57,28 @@ export interface ThemeManifest {
   category: ('adat'|'islami'|'floral'|'minimalis'|'luxury'|'vintage'|'game'|'korean'|'rustic'|'modern')[];
   tier: 'basic'|'premium'|'eksklusif'|'luxury';
   badges?: ('baru'|'populer'|'3d')[];
-  palette: string[];
+  palette: string[];                // warna dominan untuk filter
   supports: SectionKey[];
   defaultTokens: ThemeTokens;
   previewImage: string; demoVideo?: string;
   opening: 'door'|'envelope'|'curtain'|'book'|'gate'|'scroll'|'character-select'|'fade';
 }
-export type MotionIntensity = 'low'|'medium'|'high';
 export interface ThemeTokens {
   colors: Record<'bg'|'surface'|'primary'|'accent'|'text'|'muted', string>;
   fonts: { display: string; body: string; script?: string };
-  radius: string; motion: { intensity: MotionIntensity; ease: string };
+  radius: string; motion: { intensity: 'low'|'medium'|'high'; ease: string };
 }
-
-/** Bagian undangan yang dibutuhkan section (dipenuhi InvitationDTO & PublicInvitationDTO). */
-export type InvitationView = Pick<
-  InvitationDTO,
-  'id'|'slug'|'themeSlug'|'lang'|'content'|'design'|'sectionOrder'|'sectionVisible'|'music'
->;
-
-/** Aksi cover dari ThemeRenderer (buka undangan, status animasi, nama tamu). */
-export interface CoverActions {
-  onOpen: () => void; isOpening: boolean; isOpened: boolean;
-  guestName: string; guestSalutation: string;
+export interface SectionProps<T = unknown> {
+  data: T; invitation: InvitationDTO; guest?: GuestDTO;
+  tokens: ThemeTokens; isPreview: boolean; lang: 'id'|'en';
 }
-
-/** Peta data per section — SATU sumber tipe, diturunkan dari Zod schema di src/types/section-data.ts */
-export interface SectionDataMap {
-  cover: CoverData; hero: HeroData; quote: QuoteData; couple: CoupleData;
-  countdown: CountdownData; events: EventsData; location: LocationData;
-  story: StoryData; gallery: GalleryData; video: VideoData;
-  livestream: LivestreamData; rsvp: RsvpData; wishes: WishesData;
-  gift: GiftData; dresscode: DresscodeData; closing: ClosingData;
-}
-
-/** K = key section; `data` bertipe tepat sesuai K. Tidak ada `any`, tanpa pengecualian. */
-export interface SectionProps<K extends SectionKey = SectionKey> {
-  section: K;
-  data: SectionDataMap[K];
-  invitation: InvitationView | null;
-  guest?: GuestDTO;
-  tokens: ThemeTokens;
-  isPreview: boolean;
-  lang: 'id' | 'en';
-  coverActions?: CoverActions;
-}
-export type SectionComponent<K extends SectionKey> = ComponentType<SectionProps<K>>;
-export type ThemeSections = Partial<{ [K in SectionKey]: SectionComponent<K> }>;
-
-export interface ThemeModule {
-  manifest: ThemeManifest;
-  tokens: ThemeTokens;
-  sections: ThemeSections;
-  Opening?: ComponentType<{ isPlaying: boolean; durationMs: number }>;
-  Decor?: ComponentType<{ tokens: ThemeTokens }>;
-}
+export type ThemeSections = Partial<Record<SectionKey, React.ComponentType<SectionProps<any>>>>;
 ```
-Aturan: bila tema tidak punya komponen untuk section tertentu, `ThemeRenderer` memakai versi generik dari `_shared` yang dibungkus token tema → **ganti tema tidak pernah merusak**. Section `_shared` ditulis terhadap `SectionDataMap[K]`, jadi tipe tetap aman saat dirender generik.
+Aturan: bila tema tidak punya komponen untuk section tertentu, `ThemeRenderer` memakai versi generik dari `_shared` yang dibungkus token tema → **ganti tema tidak pernah merusak**.
 
 ## 3. Skema database (PostgreSQL / Supabase)
 ```sql
-create type plan_tier as enum ('basic','premium','eksklusif','luxury');   -- trial = STATUS, bukan tier
+create type plan_tier as enum ('trial','basic','premium','eksklusif','luxury');
 create type user_role as enum ('super_admin','reseller','client');
 
 create table profiles (
@@ -137,27 +95,13 @@ create table themes (
   preview_image text, is_published boolean default false, sort_order int default 0
 );
 
-create table plans (
-  id uuid primary key default gen_random_uuid(),
-  tier plan_tier unique not null,
-  name text not null,
-  price numeric not null,                 -- harga jual (bisa diubah dari admin)
-  price_before numeric,                   -- harga coret, opsional
-  gallery_limit int not null default 2,   -- kuota foto galeri
-  guest_limit int,                        -- null = tanpa batas
-  features jsonb not null default '{}',   -- gating fitur per paket
-  is_active boolean not null default true,
-  sort_order int not null default 0,
-  updated_at timestamptz default now()
-);
-
 create table invitations (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references profiles(id),
   slug text unique not null,                      -- sinta-rama
   theme_slug text not null,
-  plan plan_tier not null default 'basic',
-  status text not null default 'draft',           -- draft|trial|active|expired (trial = status)
+  plan plan_tier not null default 'trial',
+  status text not null default 'draft',           -- draft|trial|active|expired
   trial_ends_at timestamptz, activated_at timestamptz,
   lang text default 'id',
   content jsonb not null default '{}',            -- semua data section (lihat 05)
@@ -233,26 +177,7 @@ create table invitation_views (
 - `invitations`: owner/reseller induknya & super_admin boleh CRUD; publik hanya `select` kolom aman via **view/RPC** `public_invitation(slug)`.
 - `guests`: hanya pemilik undangan. Tamu mengakses datanya sendiri lewat **RPC** dengan `code` (bukan select langsung).
 - `wishes`: publik `insert` (rate-limited) & `select` yang `is_approved`.
-- `wishes`: publik `insert` (rate-limited) & `select` yang `is_approved`; **owner/reseller undangan boleh `update` (moderasi `is_approved`) dan `delete`**.
-- `plans`: publik `select` yang `is_active`; hanya super_admin yang menulis.
-- Batas paket (kuota foto, batas tamu) divalidasi di **server action** memakai data `plans`, bukan hanya di UI.
 - `storage`: folder `invitations/{id}/` hanya bisa ditulis pemilik.
-
-## 5. Slug terlarang
-Slug undangan harus unik dan **tidak boleh** bertabrakan dengan route platform. Daftar terlarang disimpan di `src/lib/slug/blocklist.ts` dan dipakai (a) validasi Zod saat membuat/mengubah slug, (b) cek ketersediaan di dashboard:
-`design, coba, pricelist, login, register, logout, auth, dashboard, configuration, preview, admin, api, _next, static, public, assets, images, fonts, themes, blog, help, bantuan, support, terms, privacy, syarat, privasi, contact, kontak, about, tentang, sitemap, robots, favicon, manifest, og, invite, undangan` (+ daftar yang sama untuk subdomain).
-
-## 6. Catatan skema `content`
-`content` divalidasi Zod lengkap untuk **16 section** (`SectionDataMap`) + `content_override` per grup tamu. **Semua field opsional dengan default aman** (mis. `gallery: []`, `story: []`, `events: []`, teks kosong), sehingga tema mana pun tidak pernah error karena data kosong. Tipe TS diturunkan dari schema (`z.infer`) — tidak ada tipe data section yang ditulis manual.
-
-Bentuk field final ada di `src/lib/zod-schemas/content.ts` (sumber kebenaran). Catatan bentuk:
-- `gallery` berisi objek `{ url, alt }` (alt wajib untuk aksesibilitas), bukan string URL.
-- `events[]` minimal butuh `key`; field lain punya default (`tz: 'WIB'`, `visibleForGroups: []`).
-- `content_override` divalidasi Zod, tetapi yang **dipakai** adalah nilai mentah dari DB. Aturan merge (`lib/content/merge.ts`): objek di-merge partial, **array menggantikan seluruhnya**. Ini mencegah override satu field mengosongkan field lain karena nilai default.
-- Status: `draft | trial | active | expired`. `trial` **bukan** tier paket.
-
-## 7. Live preview
-Route `/preview/[inv]` (noindex, hanya pemilik/reseller, tidak menyimpan apa pun): render `ThemeRenderer` dengan `isPreview: true`, menerima pembaruan lewat `postMessage` (debounce 150ms) dari dashboard, dan mengirim balik tinggi konten untuk penyesuaian iframe.
 
 ## 4. Struktur JSON `content` (ringkas)
 ```json

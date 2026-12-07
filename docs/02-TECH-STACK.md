@@ -21,7 +21,7 @@ Alasan: SSR/ISR membuat undangan cepat & preview link WhatsApp (OG tag) benar; s
 | 3D (tema premium) | **Three.js + @react-three/fiber + drei** | Gerbang 3D, efek parallax 3D |
 | Sprite/game | **PixiJS** (opsional) | Tema game "Isometric Village" |
 | Database | **Supabase (PostgreSQL)** | Data, Auth, Storage, Realtime |
-| ORM/Query | **Supabase JS client + tipe hasil generate** (`@supabase/supabase-js`, `@supabase/ssr`, `supabase gen types typescript`) | Query bertipe tanpa lapisan ORM tambahan; RLS & auth context lebih sederhana |
+| ORM/Query | **Drizzle ORM** (atau Supabase client + tipe generate) | Query bertipe |
 | Auth | **Supabase Auth** | Email, Google, peran |
 | Storage | **Supabase Storage / Cloudflare R2** + CDN | Foto, musik, video |
 | Validasi | **Zod** | Skema form & API |
@@ -41,7 +41,6 @@ Alasan: SSR/ISR membuat undangan cepat & preview link WhatsApp (OG tag) benar; s
 | Analitik | **Vercel Analytics** + tabel `invitation_views` | Statistik buka |
 | Error monitoring | **Sentry** | Pantau bug |
 | Test | **Vitest**, **Playwright** | Unit & E2E |
-| Supabase CLI | **supabase** (devDependency, bukan global) | Migrasi, gen types, local dev |
 | Lint/format | **ESLint, Prettier**, Husky | Kualitas kode |
 | Package manager | **pnpm** | Cepat |
 | Hosting | **Vercel** | Deploy otomatis |
@@ -49,12 +48,6 @@ Alasan: SSR/ISR membuat undangan cepat & preview link WhatsApp (OG tag) benar; s
 
 ## Versi minimum
 Node 20 LTS+, pnpm 9+, Next 15, React 19, Tailwind 4, TS 5.5+.
-
-## Keputusan penting (jangan diubah tanpa persetujuan)
-1. **Tidak memakai Drizzle ORM.** Data diakses lewat Supabase JS client + tipe hasil `supabase gen types`. Alasannya: RLS dan auth context (cookie/`createServerClient`) lebih sederhana dan tidak ada dua sumber kebenaran skema.
-2. **Supabase CLI dipasang sebagai devDependency** (`pnpm db:push`, `pnpm db:types`), bukan instalasi global.
-3. **Schema-first**: sampai kunci Supabase tersedia, UI berjalan dengan lapisan repository (interface + implementasi mock). Implementasi Supabase menggantikan mock tanpa mengubah UI.
-4. **Tanpa `any`** di seluruh kode, termasuk kontrak tema (lihat `04` §2).
 
 ## Mengapa bukan opsi lain
 - **HTML/JS murni per tema**: tiap ganti desain harus ngoding ulang → tidak sesuai tujuan.
@@ -73,7 +66,6 @@ Pengaturan tema (warna/font)  ──┘
 
 ## Variabel lingkungan (.env.example)
 ```
-# Supabase (diisi saat proyek Supabase tersedia; sementara UI memakai repository mock)
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
