@@ -1,0 +1,71 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   Token desain (docs/03 §2). Setiap undangan menimpa token ini lewat
+   `invitations.design` → diinjeksi sebagai CSS variables oleh ThemeRenderer.
+   --------------------------------------------------------------------------- */
+:root {
+  --c-bg: #fffcfc;
+  --c-surface: #ffffff;
+  --c-primary: #e11d48;
+  --c-accent: #c9a24b;
+  --c-text: #2a1f23;
+  --c-muted: #7a6a70;
+
+  --f-display: var(--font-display, 'Playfair Display', serif);
+  --f-script: var(--font-script, 'Great Vibes', cursive);
+  --f-body: var(--font-body, 'Inter', sans-serif);
+
+  --radius: 20px;
+  --shadow: 0 20px 50px -20px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-1: 0.4s;
+  --dur-2: 0.8s;
+  --dur-3: 1.4s;
+  --space-section: clamp(64px, 14vw, 120px);
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-primary: var(--c-primary);
+  --color-accent: var(--c-accent);
+  --color-ink: var(--c-text);
+  --color-muted: var(--c-muted);
+
+  --font-body: var(--f-body);
+  --font-display: var(--f-display);
+  --font-script: var(--f-script);
+
+  --radius-card: var(--radius);
+  --ease-theme: var(--ease);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--f-body);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Safe area iOS (docs/03 §4) */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Reduced motion: matikan semua animasi non-esensial (docs/06 §6) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
