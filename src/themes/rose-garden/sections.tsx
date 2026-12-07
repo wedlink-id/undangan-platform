@@ -1,9 +1,10 @@
 'use client';
 
-import type { SectionProps, ThemeSections } from '@/themes/_core/contract';
+import type { SectionProps, ThemeSections, ThemeTokens } from '@/themes/_core/contract';
 import { OpeningGate } from '@/themes/_core/openings/OpeningGate';
 import { Ornament } from '@/themes/_core/motion/Ornament';
 import { Particles } from '@/themes/_core/motion/Particles';
+import { FloralSpray, LeafVine } from '@/themes/_shared/ornaments';
 import { useParallax } from '@/themes/_core/motion/useParallax';
 import { formatEventDate } from '@/lib/date';
 import { OrnamentDivider, Reveal, Section, SectionTitle } from '@/themes/_shared/ui';
@@ -302,9 +303,24 @@ export const sections: ThemeSections = {
   closing: Closing,
 };
 
-/** Ornamen latar global tema (kelopak jatuh). */
-export function Decor() {
-  return <Particles preset="petals" count={18} className="opacity-40" />;
+/** Ornamen latar global tema (kelopak jatuh + sulur botani prosedural). */
+export function Decor({ tokens }: { tokens: ThemeTokens }) {
+  return (
+    <div className="absolute inset-0">
+      <FloralSpray tokens={tokens} opacity={0.18} className="absolute top-24 -left-8 size-40" />
+      <FloralSpray
+        tokens={tokens}
+        opacity={0.12}
+        className="absolute top-[58%] -right-10 size-48 -scale-x-100"
+      />
+      <LeafVine
+        tokens={tokens}
+        opacity={0.22}
+        className="absolute inset-x-0 top-[36%] h-16 w-full"
+      />
+      <Particles preset="petals" count={18} className="opacity-40" />
+    </div>
+  );
 }
 
 /** Kartu acara bergaya taman (dipakai sebagai override event). */

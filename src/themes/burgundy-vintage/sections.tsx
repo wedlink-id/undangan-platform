@@ -1,9 +1,10 @@
 'use client';
 
-import type { SectionProps, ThemeSections } from '@/themes/_core/contract';
+import type { SectionProps, ThemeSections, ThemeTokens } from '@/themes/_core/contract';
 import { OpeningGate } from '@/themes/_core/openings/OpeningGate';
 import { Ornament } from '@/themes/_core/motion/Ornament';
 import { Particles } from '@/themes/_core/motion/Particles';
+import { Carving, GrainOverlay, PaperTexture } from '@/themes/_shared/ornaments';
 import { formatEventDate } from '@/lib/date';
 import { Reveal, Section, SectionTitle } from '@/themes/_shared/ui';
 import { useLanguage } from '@/themes/_core/i18n/LanguageProvider';
@@ -338,7 +339,19 @@ export const sections: ThemeSections = {
   closing: Closing,
 };
 
-/** Ornamen latar halus (debu emas). */
-export function Decor() {
-  return <Particles preset="sparkles" count={14} className="opacity-30" />;
+/** Ornamen latar halus (tekstur kertas, ukiran emas sudut, debu emas). */
+export function Decor({ tokens }: { tokens: ThemeTokens }) {
+  return (
+    <div className="absolute inset-0">
+      <PaperTexture className="absolute inset-0 size-full" opacity={0.07} />
+      <GrainOverlay className="absolute inset-0 size-full" opacity={0.04} />
+      <Carving tokens={tokens} opacity={0.14} className="absolute -top-4 -left-6 size-40" />
+      <Carving
+        tokens={tokens}
+        opacity={0.1}
+        className="absolute top-[62%] -right-8 size-44 -scale-x-100"
+      />
+      <Particles preset="sparkles" count={14} className="opacity-30" />
+    </div>
+  );
 }
