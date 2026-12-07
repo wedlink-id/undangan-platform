@@ -41,7 +41,7 @@ export function Story({ data }: SectionProps<'story'>) {
   );
 }
 
-export function Gallery({ data, invitation, isPreview }: SectionProps<'gallery'>) {
+export function Gallery({ data, invitation, isPreview, layout }: SectionProps<'gallery'>) {
   const { t } = useLanguage();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const active = activeIndex === null ? null : data[activeIndex];
@@ -61,33 +61,67 @@ export function Gallery({ data, invitation, isPreview }: SectionProps<'gallery'>
 
   if (data.length === 0) return null;
   const quota = galleryQuotaForPlan(invitation?.plan ?? 'basic');
+  const preset = layout ?? 'gallery-grid';
+  const masonry = preset === 'gallery-masonry';
+  const carousel = preset === 'gallery-carousel';
+
+  const renderItem = (item: (typeof data)[number], index: number) => (
+    <Reveal
+      key={`${item.url}-${index}`}
+      delay={index * 0.04}
+      y={14}
+      className={
+        masonry
+          ? 'mb-2.5 break-inside-avoid'
+          : carousel
+            ? 'min-w-[78%] shrink-0 snap-center'
+            : undefined
+      }
+    >
+      <button
+        type="button"
+        onClick={() => setActiveIndex(index)}
+        className="block w-full rounded-[calc(var(--radius)-6px)] focus-visible:ring-2 focus-visible:ring-current/40 focus-visible:outline-none"
+        aria-label={t('gallery.zoom', { n: index + 1 })}
+      >
+        <Photo
+          src={item.url}
+          alt={item.alt || t('gallery.eyebrow')}
+          aspect={
+            masonry
+              ? index % 3 === 0
+                ? 'aspect-[3/4]'
+                : index % 3 === 1
+                  ? 'aspect-square'
+                  : 'aspect-[4/5]'
+              : carousel
+                ? 'aspect-[4/5]'
+                : 'aspect-square'
+          }
+          rounded="rounded-[calc(var(--radius)-6px)]"
+        />
+      </button>
+    </Reveal>
+  );
 
   return (
-    <Section id="gallery">
+    <Section id="gallery" data-layout={preset}>
       <SectionTitle eyebrow={t('gallery.eyebrow')} title={t('gallery.title')} />
       {isPreview ? (
         <p className="mb-3 text-[0.7rem] tracking-wide opacity-65" data-testid="gallery-quota">
           {t('gallery.quotaHint', { count: data.length, limit: quota })}
         </p>
       ) : null}
-      <div className="grid grid-cols-2 gap-2.5">
-        {data.map((item, index) => (
-          <Reveal key={`${item.url}-${index}`} delay={index * 0.04} y={14}>
-            <button
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              className="block w-full rounded-[calc(var(--radius)-6px)] focus-visible:ring-2 focus-visible:ring-current/40 focus-visible:outline-none"
-              aria-label={t('gallery.zoom', { n: index + 1 })}
-            >
-              <Photo
-                src={item.url}
-                alt={item.alt || t('gallery.eyebrow')}
-                aspect="aspect-square"
-                rounded="rounded-[calc(var(--radius)-6px)]"
-              />
-            </button>
-          </Reveal>
-        ))}
+      <div
+        className={
+          masonry
+            ? 'columns-2 gap-2.5'
+            : carousel
+              ? 'flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2'
+              : 'grid grid-cols-2 gap-2.5'
+        }
+      >
+        {data.map(renderItem)}
       </div>
 
       {active ? (

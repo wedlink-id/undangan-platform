@@ -9,45 +9,88 @@ import { useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 import { formatEventDate } from '@/lib/date';
 import { OrnamentDivider, Photo, Reveal, Section, SectionTitle } from '@/themes/_shared/ui';
 
-export function Hero({ data, invitation }: SectionProps<'hero'>) {
+/**
+ * Hero dengan preset tata letak (docs/19 §A):
+ * - hero-full  : foto menutup layar, nama menimpanya (default)
+ * - hero-framed: foto dalam bingkai lengkung
+ * - hero-split : teks di atas, foto di bawah
+ */
+export function Hero({ data, invitation, layout }: SectionProps<'hero'>) {
   const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
   const { ref, y } = useParallax(0.1);
+  const preset = layout ?? 'hero-full';
+
+  const names = (
+    <>
+      <p className="font-script text-4xl leading-none" style={{ color: 'var(--c-primary)' }}>
+        {couple?.bride.name || t('couple.brideLabel')} &amp;{' '}
+        {couple?.groom.name || t('couple.groomLabel')}
+      </p>
+      {data.tagline ? (
+        <p className="mt-3 text-xs tracking-[0.28em] uppercase opacity-70">
+          {data.tagline || t('hero.taglineFallback')}
+        </p>
+      ) : null}
+      {mainEvent ? (
+        <p className="mt-2 text-sm opacity-80">
+          {formatEventDate(mainEvent)} · {mainEvent.venue}
+        </p>
+      ) : null}
+    </>
+  );
+
+  const photo = (
+    <Photo
+      src={data.photo}
+      alt={t('hero.photoAlt')}
+      aspect={preset === 'hero-split' ? 'aspect-[4/5]' : 'h-full'}
+      rounded={preset === 'hero-split' ? 'rounded-[calc(var(--radius)+10px)]' : 'rounded-none'}
+      monogram={(couple?.bride.name || 'L').slice(0, 1)}
+      className={preset === 'hero-split' ? 'w-full' : 'h-full'}
+    />
+  );
+
+  if (preset === 'hero-split') {
+    return (
+      <Section id="hero" data-layout="hero-split" className="px-6">
+        <Reveal>
+          <div className="text-center">{names}</div>
+        </Reveal>
+        <div className="mt-6">{photo}</div>
+      </Section>
+    );
+  }
+
+  if (preset === 'hero-framed') {
+    return (
+      <Section id="hero" data-layout="hero-framed" className="px-6">
+        <div className="relative mx-auto w-full max-w-[360px] overflow-hidden rounded-t-[190px] rounded-b-[calc(var(--radius)+12px)] border border-current/10">
+          <div ref={ref} className="relative aspect-[3/4] w-full overflow-hidden">
+            <m.div style={{ y }} className="absolute inset-[-8%]">
+              {photo}
+            </m.div>
+          </div>
+        </div>
+        <div className="mt-5 text-center">
+          <Reveal>{names}</Reveal>
+        </div>
+      </Section>
+    );
+  }
 
   return (
-    <Section id="hero" className="overflow-hidden px-0 py-0">
+    <Section id="hero" data-layout="hero-full" className="overflow-hidden px-0 py-0">
       <div ref={ref} className="relative h-[62vh] min-h-[380px] w-full overflow-hidden">
         <m.div style={{ y }} className="absolute inset-[-10%]">
-          <Photo
-            src={data.photo}
-            alt={t('hero.photoAlt')}
-            aspect="h-full"
-            rounded="rounded-none"
-            monogram={(couple?.bride.name || 'L').slice(0, 1)}
-            className="h-full"
-          />
+          {photo}
         </m.div>
         <div className="absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_oklab,var(--c-bg)_92%,transparent),transparent_55%)]" />
       </div>
 
       <div className="-mt-14 px-6 pb-4 text-center">
-        <Reveal>
-          <p className="font-script text-4xl leading-none" style={{ color: 'var(--c-primary)' }}>
-            {couple?.bride.name || t('couple.brideLabel')} &amp;{' '}
-            {couple?.groom.name || t('couple.groomLabel')}
-          </p>
-          {data.tagline ? (
-            <p className="mt-3 text-xs tracking-[0.28em] uppercase opacity-70">
-              {data.tagline || t('hero.taglineFallback')}
-            </p>
-          ) : null}
-          {mainEvent ? (
-            <p className="mt-2 text-sm opacity-80">
-              {formatEventDate(mainEvent)} · {mainEvent.venue}
-            </p>
-          ) : null}
-        </Reveal>
+        <Reveal>{names}</Reveal>
       </div>
     </Section>
   );
@@ -116,23 +159,40 @@ function PersonCard({
   );
 }
 
-export function Couple({ data, invitation }: SectionProps<'couple'>) {
+/** Couple dengan preset berdampingan (default) atau bertumpuk selang-seling. */
+export function Couple({ data, invitation, layout }: SectionProps<'couple'>) {
   const { t } = useLanguage();
   const invitationCouple = invitation?.content.couple;
   const groom = invitationCouple?.groom ?? data.groom;
   const bride = invitationCouple?.bride ?? data.bride;
+  const stacked = layout === 'couple-stacked';
 
   return (
-    <Section id="couple">
+    <Section id="couple" data-layout={stacked ? 'couple-stacked' : 'couple-side'}>
       <SectionTitle eyebrow={t('couple.eyebrow')} title={t('couple.title')} />
-      <div className="grid grid-cols-2 gap-4">
-        <Reveal delay={0.05} y={18}>
-          <PersonCard person={bride} role={t('couple.brideLabel')} align="left" />
-        </Reveal>
-        <Reveal delay={0.15} y={18}>
-          <PersonCard person={groom} role={t('couple.groomLabel')} align="right" />
-        </Reveal>
-      </div>
+      {stacked ? (
+        <div className="space-y-8">
+          <Reveal delay={0.05} y={18}>
+            <div className="max-w-[85%]">
+              <PersonCard person={bride} role={t('couple.brideLabel')} align="left" />
+            </div>
+          </Reveal>
+          <Reveal delay={0.15} y={18}>
+            <div className="ml-auto max-w-[85%]">
+              <PersonCard person={groom} role={t('couple.groomLabel')} align="right" />
+            </div>
+          </Reveal>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          <Reveal delay={0.05} y={18}>
+            <PersonCard person={bride} role={t('couple.brideLabel')} align="left" />
+          </Reveal>
+          <Reveal delay={0.15} y={18}>
+            <PersonCard person={groom} role={t('couple.groomLabel')} align="right" />
+          </Reveal>
+        </div>
+      )}
       <OrnamentDivider className="mt-8 opacity-50" />
     </Section>
   );

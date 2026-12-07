@@ -18,6 +18,7 @@ import {
 } from '@/lib/plans/gating';
 import { isAllowedFontStack } from '@/lib/theme-options';
 import { completeSectionOrder } from '@/lib/sections/editor';
+import { sanitizeLayouts } from '@/themes/_core/layouts';
 import { SECTION_KEYS } from '@/types/section-data';
 import type { SectionKey } from '@/types/section-data';
 import type { InvitationDTO, Lang, PlanTier } from '@/types/dto';
@@ -85,6 +86,21 @@ export async function saveDraftAction(input: {
       }
     }
 
+    // Varian & preset tata letak divalidasi terhadap manifest tema di SERVER:
+    // id asing dibuang, varian tak dikenal ditolak.
+    const themeManifest = getThemeManifest(current.themeSlug);
+    if (
+      parsed.data.design?.colorwayId &&
+      !(themeManifest.colorways ?? []).some(
+        (colorway) => colorway.id === parsed.data.design?.colorwayId,
+      )
+    ) {
+      return { status: 'error', message: 'Varian warna tidak tersedia untuk tema ini.' };
+    }
+    const safeLayouts = parsed.data.design?.layouts
+      ? sanitizeLayouts(themeManifest, parsed.data.design.layouts)
+      : undefined;
+
     // Konten SELALU disimpan; desain hanya bila payload menyertakannya.
     const saved = await repositories.invitations.saveContent(
       actor,
@@ -104,7 +120,7 @@ export async function saveDraftAction(input: {
       const designSaved = await repositories.invitations.updateDesign(
         actor,
         parsed.data.invitationId,
-        parsed.data.design,
+        safeLayouts ? { ...parsed.data.design, layouts: safeLayouts } : parsed.data.design,
         updatedAt,
       );
       if (!designSaved.ok && designSaved.code === 'conflict') {

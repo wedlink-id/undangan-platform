@@ -150,6 +150,12 @@ export const MOCK_THEMES: ReadonlyArray<ThemeRecord> = [
     previewImage: '/themes/minimal-mono/thumbnail.webp',
     isPublished: true,
     sortOrder: 1,
+    family: 'minimal-editorial',
+    tags: ['minimalis', 'editorial', 'monokrom', 'modern'],
+    releasedAt: '2026-01-05T00:00:00.000Z',
+    flexible: true,
+    eventTypes: ['pernikahan', 'lainnya'],
+    usageCount30d: 12,
   },
   {
     id: 'theme-rose-garden',
@@ -163,6 +169,12 @@ export const MOCK_THEMES: ReadonlyArray<ThemeRecord> = [
     previewImage: '/themes/rose-garden/thumbnail.webp',
     isPublished: true,
     sortOrder: 2,
+    family: 'garden-romance',
+    tags: ['floral', 'romantis', 'mawar', 'taman'],
+    releasedAt: '2026-01-20T00:00:00.000Z',
+    flexible: true,
+    eventTypes: ['pernikahan'],
+    usageCount30d: 8,
   },
   {
     id: 'theme-burgundy-vintage',
@@ -176,6 +188,12 @@ export const MOCK_THEMES: ReadonlyArray<ThemeRecord> = [
     previewImage: '/themes/burgundy-vintage/thumbnail.webp',
     isPublished: true,
     sortOrder: 3,
+    family: 'vintage-paper',
+    tags: ['vintage', 'surat', 'emas', 'klasik'],
+    releasedAt: '2026-02-10T00:00:00.000Z',
+    flexible: true,
+    eventTypes: ['pernikahan'],
+    usageCount30d: 5,
   },
 ];
 

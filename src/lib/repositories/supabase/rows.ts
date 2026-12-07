@@ -42,6 +42,9 @@ const designSchema = z
       .partial()
       .optional(),
     background: z.string().optional(),
+    motion: z.enum(['low', 'medium', 'high']).optional(),
+    colorwayId: z.string().optional(),
+    layouts: z.record(z.string(), z.string()).optional(),
   })
   .catch({});
 
@@ -267,6 +270,12 @@ export const themeRowSchema = z.object({
   preview_image: z.string().nullable().catch(null),
   is_published: z.boolean().catch(false),
   sort_order: z.number().int().catch(0),
+  family: z.string().catch('legacy'),
+  tags: z.array(z.string()).catch([]),
+  released_at: z.string().nullable().optional(),
+  flexible: z.boolean().catch(false),
+  event_types: z.array(z.string()).catch(['pernikahan']),
+  usage_count_30d: z.number().int().catch(0),
 });
 
 export function toThemeRecord(row: z.infer<typeof themeRowSchema>): ThemeRecord {
@@ -280,6 +289,12 @@ export function toThemeRecord(row: z.infer<typeof themeRowSchema>): ThemeRecord 
     badges: row.badges,
     palette: row.palette,
     previewImage: row.preview_image,
+    family: row.family,
+    tags: row.tags,
+    releasedAt: row.released_at ?? null,
+    flexible: row.flexible,
+    eventTypes: row.event_types,
+    usageCount30d: row.usage_count_30d,
     isPublished: row.is_published,
     sortOrder: row.sort_order,
   };

@@ -36,12 +36,39 @@ export type ThemeOpening =
 
 export type MotionIntensity = 'low' | 'medium' | 'high';
 
+/** Jenis acara (docs/12 §3). Tema boleh dipakai di lebih dari satu jenis acara. */
+export type ThemeEventType = 'pernikahan' | 'ulang-tahun' | 'khitan' | 'aqiqah' | 'lainnya';
+
 export interface ThemeTokens {
   colors: Record<'bg' | 'surface' | 'primary' | 'accent' | 'text' | 'muted', string>;
   fonts: { display: string; body: string; script?: string };
   radius: string;
   motion: { intensity: MotionIntensity; ease: string };
 }
+
+/**
+ * Varian warna satu keluarga tema (docs/12 §3) — data JSON, bukan kode baru.
+ * `tokens` penuh supaya varian bisa mengubah font/radius juga, bukan hanya warna.
+ */
+export interface ThemeColorway {
+  id: string;
+  name: string;
+  /** 2–4 warna untuk titik pilihan di katalog & dashboard. */
+  swatches: string[];
+  tokens: ThemeTokens;
+}
+
+/** Mockup kartu 3 HP per varian (docs/12 §5). */
+export interface ThemeMockup {
+  colorwayId: string;
+  images: string[];
+}
+
+/** Preset tata letak yang didukung satu section (contoh: hero: ['hero-full', …]). */
+export type SectionLayoutOptions = Partial<Record<SectionKey, string[]>>;
+
+/** Pilihan tata letak aktif per section (disimpan di `invitations.design.layouts`). */
+export type SectionLayoutMap = Partial<Record<SectionKey, string>>;
 
 export interface ThemeManifest {
   slug: string;
@@ -58,6 +85,29 @@ export interface ThemeManifest {
   opening: ThemeOpening;
   /** Bottom nav boleh dimatikan per tema (docs/05). Default true. */
   showBottomNav?: boolean;
+
+  /* --- Keluarga tema & varian (docs/12 §3, Fase 9) ---------------------- */
+  /** Keluarga tema: satu kode + aset, banyak template lewat varian & tata letak. */
+  family: string;
+  /** Varian warna. Varian pertama adalah default bila design.colorwayId kosong. */
+  colorways?: ThemeColorway[];
+  /** Daftar id preset tata letak yang didukung tiap section. */
+  layouts?: SectionLayoutOptions;
+  /** Tag pencarian katalog (gaya, warna dominan, suasana). */
+  tags?: string[];
+  /** Tanggal rilis (ISO) — dipakai baris "Baru rilis" 30 hari. */
+  releasedAt?: string;
+  /** True bila varian & tata letak boleh diganti pemilik dari dashboard. */
+  flexible?: boolean;
+  eventTypes?: ThemeEventType[];
+  mockups?: ThemeMockup[];
+  /**
+   * Atribut pembeda antar keluarga (docs/19 §B). Diverifikasi `pnpm themes:check`:
+   * dua keluarga gagal bila sama di ≥3 dari 5 atribut (opening, font, ornamen,
+   * gerak, tata letak default).
+   */
+  ornamentKind?: string;
+  motionSignature?: string;
 }
 
 /**
@@ -82,6 +132,8 @@ export interface SectionProps<K extends SectionKey = SectionKey> {
   isPreview: boolean;
   lang: Lang;
   coverActions?: CoverActions;
+  /** Preset tata letak aktif untuk section ini (docs/12 §3, Fase 9). */
+  layout?: string;
 }
 
 export type SectionComponent<K extends SectionKey> = ComponentType<SectionProps<K>>;

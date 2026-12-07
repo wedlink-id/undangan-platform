@@ -13,7 +13,8 @@ import {
   peekTheme,
 } from '@/themes/_core/registry';
 import { resolveSections, bodySections, coverSection } from '@/themes/_core/sections';
-import { resolveThemeTokens, themeTokensToCssVars } from '@/themes/_core/tokens';
+import { applyColorway, resolveThemeTokens, themeTokensToCssVars } from '@/themes/_core/tokens';
+import { resolveSectionLayouts } from '@/themes/_core/layouts';
 import { OPENING_DURATIONS } from '@/themes/_core/openings/OpeningGate';
 import { usePrefersReducedMotion } from '@/themes/_core/motion/useReducedMotion';
 import { useScrollLock } from '@/themes/_core/motion/useScrollLock';
@@ -95,10 +96,23 @@ export function ThemeRenderer({
     [],
   );
 
-  const tokens = useMemo(
-    () =>
-      resolveThemeTokens(theme?.tokens ?? getThemeManifest(slug).defaultTokens, invitation.design),
-    [theme, slug, invitation.design],
+  const manifest = theme?.manifest ?? getThemeManifest(slug);
+
+  // Token = default tema → varian warna (colorway) → override manual pemilik.
+  const tokens = useMemo(() => {
+    const activeManifest = theme?.manifest ?? getThemeManifest(slug);
+    const base = applyColorway(
+      theme?.tokens ?? activeManifest.defaultTokens,
+      activeManifest.colorways,
+      invitation.design?.colorwayId,
+    );
+    return resolveThemeTokens(base, invitation.design);
+  }, [theme, slug, invitation.design]);
+
+  // Preset tata letak aktif per section (default manifest bila pemilik belum memilih).
+  const layouts = useMemo(
+    () => resolveSectionLayouts(manifest, invitation.design?.layouts),
+    [manifest, invitation.design],
   );
 
   const sections = useMemo(() => {
@@ -191,7 +205,7 @@ export function ThemeRenderer({
           {body.map(({ key, Component }) => {
             const data = invitation.content[key] as SectionDataMap[SectionKey];
             return (
-              <m.div key={key}>
+              <m.div key={key} data-section={key} data-layout={layouts[key] ?? 'default'}>
                 <Component
                   section={key}
                   data={data}
@@ -201,6 +215,7 @@ export function ThemeRenderer({
                   isPreview={isPreview}
                   lang={lang}
                   coverActions={coverActions}
+                  layout={layouts[key]}
                 />
               </m.div>
             );
@@ -231,6 +246,7 @@ export function ThemeRenderer({
               isPreview={isPreview}
               lang={lang}
               coverActions={coverActions}
+              layout={layouts.cover}
             />
           </div>
         ) : null}

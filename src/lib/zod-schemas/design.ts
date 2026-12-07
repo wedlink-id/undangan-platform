@@ -42,6 +42,14 @@ export const designSchema = z
       .optional(),
     background: z.string().trim().max(500).optional(),
     motion: z.enum(['low', 'medium', 'high']).optional(),
+    /** Varian warna keluarga tema (Fase 9). Opsional → data lama tetap valid. */
+    colorwayId: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9-]{2,40}$/, 'Id varian tidak valid.')
+      .optional(),
+    /** Preset tata letak per section; id divalidasi ulang terhadap manifest. */
+    layouts: z.record(z.string().trim().max(40), z.string().trim().max(40)).optional(),
   })
   .strict()
   .default({});

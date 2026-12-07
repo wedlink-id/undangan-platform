@@ -1,4 +1,4 @@
-import type { ContentOverride, InvitationContent } from '@/types/section-data';
+import type { ContentOverride, InvitationContent, SectionKey } from '@/types/section-data';
 
 /** Tier paket (docs/04 §3). `trial` adalah STATUS, bukan tier. */
 export type PlanTier = 'basic' | 'premium' | 'eksklusif' | 'luxury';
@@ -15,6 +15,10 @@ export interface InvitationDesign {
   background?: string;
   /** Intensitas animasi yang dipilih pemilik (menimpa manifest tema). */
   motion?: MotionIntensity;
+  /** Varian warna keluarga tema (docs/12 §3). Kosong = varian default manifest. */
+  colorwayId?: string;
+  /** Preset tata letak aktif per section. Kosong = default manifest. */
+  layouts?: Partial<Record<SectionKey, string>>;
 }
 
 export interface MusicConfig {
@@ -142,6 +146,13 @@ export interface ThemeRecord {
   previewImage: string | null;
   isPublished: boolean;
   sortOrder: number;
+  /** Keluarga tema (docs/12 §3) — dipakai katalog & admin. */
+  family?: string;
+  tags?: string[];
+  releasedAt?: string | null;
+  flexible?: boolean;
+  eventTypes?: string[];
+  usageCount30d?: number;
 }
 
 export interface RepoActor {
