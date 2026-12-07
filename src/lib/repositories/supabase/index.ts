@@ -4,12 +4,14 @@ import {
   guestByCodeRowSchema,
   guestRowSchema,
   invitationRowSchema,
+  orderRowSchema,
   planRowSchema,
   profileRowSchema,
   publicInvitationRowSchema,
   themeRowSchema,
   toGuestDTO,
   toInvitationDTO,
+  toOrderDTO,
   toPlanRecord,
   toProfileDTO,
   toPublicInvitationDTO,
@@ -21,6 +23,7 @@ import { contentSchema } from '@/lib/zod-schemas/content';
 import { guestGroupRowSchema, toGuestGroupDTO } from '@/lib/repositories/supabase/rows';
 import { slugify } from '@/lib/utils';
 import { findBlockedWord } from '@/lib/moderation/filter';
+import { approvalEffect, canSubmitProof, decideReview } from '@/lib/payments/orders';
 
 function toRepositoryError(error: { message?: string; code?: string } | null): RepositoryError {
   const message = error?.message ?? 'Terjadi kesalahan pada database.';
@@ -166,6 +169,169 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .maybeSingle();
         if (error) throw toRepositoryError(error);
         return data ? toThemeRecord(themeRowSchema.parse(data)) : null;
+      },
+    },
+
+    orders: {
+      async listForInvitation(_actor, invitationId) {
+        const { data, error } = await client
+          .from('orders')
+          .select('*, invitations(slug), payment_proofs(*)')
+          .eq('invitation_id', invitationId)
+          .order('created_at', { ascending: false });
+        if (error) throw toRepositoryError(error);
+        return orderRowSchema
+          .array()
+          .parse(data ?? [])
+          .map(toOrderDTO);
+      },
+      async listForReview(actor) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh meninjau pembayaran.', 'forbidden');
+        }
+        const { data, error } = await client
+          .from('orders')
+          .select('*, invitations(slug), payment_proofs(*)')
+          .order('created_at', { ascending: false });
+        if (error) throw toRepositoryError(error);
+        return orderRowSchema
+          .array()
+          .parse(data ?? [])
+          .map(toOrderDTO);
+      },
+      async get(_actor, orderId) {
+        const { data, error } = await client
+          .from('orders')
+          .select('*, invitations(slug), payment_proofs(*)')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toOrderDTO(orderRowSchema.parse(data)) : null;
+      },
+      async create(_actor, input) {
+        // Batalkan order terbuka sebelumnya (satu tagihan aktif per undangan).
+        const { error: cancelError } = await client
+          .from('orders')
+          .update({ status: 'cancelled' })
+          .eq('invitation_id', input.invitationId)
+          .in('status', ['pending', 'pending_review']);
+        if (cancelError) throw toRepositoryError(cancelError);
+
+        const { data, error } = await client
+          .from('orders')
+          .insert({
+            invitation_id: input.invitationId,
+            user_id: input.ownerId,
+            plan: input.tier,
+            previous_plan: input.previousTier,
+            kind: input.kind,
+            base_amount: input.baseAmount,
+            credit_amount: input.creditAmount,
+            admin_fee: input.adminFee,
+            amount: input.amount,
+            note: input.note ?? null,
+            status: 'pending',
+          })
+          .select('*, invitations(slug), payment_proofs(*)')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) throw new RepositoryError('Gagal membuat order.', 'unknown');
+        return toOrderDTO(orderRowSchema.parse(data));
+      },
+      async submitProof(actor, input) {
+        const current = await client
+          .from('orders')
+          .select('*, invitations(slug), payment_proofs(*)')
+          .eq('id', input.orderId)
+          .maybeSingle();
+        if (current.error) throw toRepositoryError(current.error);
+        if (!current.data) return { ok: false, code: 'not_found' };
+
+        const order = toOrderDTO(orderRowSchema.parse(current.data));
+        if (!canSubmitProof(order)) return { ok: false, code: 'invalid_state' };
+
+        const { error: proofError } = await client.from('payment_proofs').insert({
+          order_id: order.id,
+          file_url: input.fileUrl,
+          mime: input.mime,
+          size: input.size,
+          uploaded_by: actor.id,
+        });
+        if (proofError) throw toRepositoryError(proofError);
+
+        const { data, error } = await client
+          .from('orders')
+          .update({ status: 'pending_review' })
+          .eq('id', order.id)
+          .in('status', ['pending', 'pending_review'])
+          .select('*, invitations(slug), payment_proofs(*)')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) return { ok: false, code: 'invalid_state' };
+        return { ok: true, order: toOrderDTO(orderRowSchema.parse(data)) };
+      },
+      async review(actor, orderId, decision) {
+        if (actor.role !== 'super_admin') return { ok: false, code: 'forbidden' };
+
+        const current = await client
+          .from('orders')
+          .select('*, invitations(slug), payment_proofs(*)')
+          .eq('id', orderId)
+          .maybeSingle();
+        if (current.error) throw toRepositoryError(current.error);
+        if (!current.data) return { ok: false, code: 'not_found' };
+
+        const order = toOrderDTO(orderRowSchema.parse(current.data));
+        const decided = decideReview(order, decision.action);
+        if (!decided.ok) return { ok: false, code: 'invalid_state' };
+        if (decided.alreadyApplied) {
+          return { ok: true, status: decided.nextStatus, alreadyApplied: true };
+        }
+
+        const now = new Date().toISOString();
+        const { data, error } = await client
+          .from('orders')
+          .update({
+            status: decided.nextStatus,
+            review_note: decision.note?.trim() ? decision.note.trim() : null,
+            reviewed_by: actor.id,
+            reviewed_at: now,
+          })
+          .eq('id', order.id)
+          .eq('status', 'pending_review')
+          .select('id');
+        if (error) throw toRepositoryError(error);
+
+        if ((data ?? []).length === 0) {
+          // Balapan dengan admin lain: baca ulang dan laporkan idempoten.
+          const reread = await client
+            .from('orders')
+            .select('status')
+            .eq('id', order.id)
+            .maybeSingle();
+          if (reread.error) throw toRepositoryError(reread.error);
+          const status = reread.data?.status as string | undefined;
+          if (status === decided.nextStatus) {
+            return { ok: true, status: decided.nextStatus, alreadyApplied: true };
+          }
+          return { ok: false, code: 'invalid_state' };
+        }
+
+        if (decided.nextStatus === 'approved') {
+          const effect = approvalEffect(order);
+          const { error: activationError } = await client
+            .from('invitations')
+            .update({
+              plan: effect.plan,
+              status: effect.status,
+              activated_at: effect.activatedAt,
+              trial_ends_at: null,
+            })
+            .eq('id', order.invitationId);
+          if (activationError) throw toRepositoryError(activationError);
+        }
+
+        return { ok: true, status: decided.nextStatus, alreadyApplied: false };
       },
     },
 

@@ -1,14 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { DraftStatusBar } from '@/components/editor/DraftStatusBar';
 import { QuickEditCard } from '@/components/editor/QuickEditCard';
 import { MobilePreview } from '@/components/preview/MobilePreview';
 import { PreviewPanel } from '@/components/preview/PreviewPanel';
 import { Badge, Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { activationInfoAction } from '@/features/invitations/dashboard-actions';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import type { InvitationStats } from '@/features/invitations/load';
 import type { PreparationProgress, StatusBanner } from '@/lib/invitations/draft';
@@ -33,7 +32,6 @@ export function DashboardHome({
 }: DashboardHomeProps) {
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   // Panel pratinjau desktop hanya di-mount di layar lebar (di HP tidak perlu
   // iframe tersembunyi, dan tombol pratinjau layar penuh yang dipakai).
   const isDesktop = useMediaQuery('(min-width: 1280px)');
@@ -64,13 +62,6 @@ export function DashboardHome({
     }
     await copyLink();
     setNotice('Link undangan disalin. Tempel di WhatsApp/Instagram.');
-  };
-
-  const activate = (): void => {
-    startTransition(async () => {
-      const result = await activationInfoAction(invitation.id);
-      setNotice(result.message);
-    });
   };
 
   return (
@@ -170,9 +161,13 @@ export function DashboardHome({
             <p className="text-muted mt-1 text-xs">{banner.description}</p>
           </div>
           {banner.actionLabel ? (
-            <Button size="sm" onClick={activate} disabled={pending}>
-              {pending ? 'Memproses…' : banner.actionLabel}
-            </Button>
+            <Link
+              href={`/configuration/${invitation.id}/activate`}
+              data-testid="activate-invitation"
+              className="rounded-2xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 py-2 text-xs font-semibold text-white"
+            >
+              {banner.actionLabel}
+            </Link>
           ) : null}
         </Card>
 

@@ -256,20 +256,6 @@ export async function createInvitationAction(
   }
 }
 
-/** Dipakai tombol "Aktifkan" — pembayaran sungguhan menyusul di Fase 9. */
-export async function activationInfoAction(invitationId: string): Promise<{ message: string }> {
-  const session = await requireSession();
-  const invitation = await getRepositories().invitations.get(
-    { id: session.id, role: session.role },
-    invitationId,
-  );
-  if (!invitation) return { message: 'Undangan tidak ditemukan.' };
-  return {
-    message:
-      'Pembayaran online (Midtrans) aktif di Fase 9. Sementara ini undangan tetap bisa dipakai selama masa trial.',
-  };
-}
-
 export type { InvitationDTO };
 
 /* -------------------------------------------------------------------------- */

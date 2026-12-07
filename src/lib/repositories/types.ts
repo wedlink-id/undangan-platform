@@ -2,6 +2,8 @@ import type {
   GuestDTO,
   InvitationDTO,
   Lang,
+  OrderDTO,
+  OrderKind,
   PlanRecord,
   PlanTier,
   ProfileDTO,
@@ -195,6 +197,51 @@ export interface PlanRepository {
   get(tier: PlanTier): Promise<PlanRecord | null>;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Order & pembayaran manual (Fase 8A)                                        */
+/* -------------------------------------------------------------------------- */
+
+export interface NewOrderInput {
+  invitationId: string;
+  /** Pemilik undangan (profiles.id) — dipetakan ke kolom `orders.user_id`. */
+  ownerId: string;
+  tier: PlanTier;
+  kind: OrderKind;
+  previousTier: PlanTier | null;
+  baseAmount: number;
+  creditAmount: number;
+  adminFee: number;
+  amount: number;
+  note?: string | null;
+}
+
+export type SubmitProofResult =
+  { ok: true; order: OrderDTO } | { ok: false; code: 'forbidden' | 'not_found' | 'invalid_state' };
+
+export type OrderReviewResult =
+  | { ok: true; status: 'approved' | 'rejected'; alreadyApplied: boolean }
+  | { ok: false; code: 'forbidden' | 'not_found' | 'invalid_state' };
+
+export interface OrderRepository {
+  /** Riwayat order satu undangan (pemilik/reseller induk/admin). */
+  listForInvitation(actor: RepoActor, invitationId: string): Promise<OrderDTO[]>;
+  /** Antrean review admin (super_admin melihat semua, peran lain ditolak). */
+  listForReview(actor: RepoActor): Promise<OrderDTO[]>;
+  get(actor: RepoActor, orderId: string): Promise<OrderDTO | null>;
+  /** Buat order baru; order terbuka sebelumnya otomatis dibatalkan. */
+  create(actor: RepoActor, input: NewOrderInput): Promise<OrderDTO>;
+  submitProof(
+    actor: RepoActor,
+    input: { orderId: string; fileUrl: string; mime: string; size: number },
+  ): Promise<SubmitProofResult>;
+  /** Setujui/tolak order (admin). Idempoten: aksi ulang tidak berefek ganda. */
+  review(
+    actor: RepoActor,
+    orderId: string,
+    decision: { action: 'approve' | 'reject'; note?: string | null },
+  ): Promise<OrderReviewResult>;
+}
+
 export interface ProfileRepository {
   get(id: string): Promise<ProfileDTO | null>;
   listByReseller(resellerId: string): Promise<ProfileDTO[]>;
@@ -221,6 +268,7 @@ export interface Repositories {
   plans: PlanRepository;
   profiles: ProfileRepository;
   themes: ThemeRepository;
+  orders: OrderRepository;
 }
 
 export interface AuthUserRecord {

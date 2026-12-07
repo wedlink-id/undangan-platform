@@ -42,3 +42,16 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   - Keputusan pemilik proyek dicatat: UI "Vendor" (DB tetap `reseller`), email transaksional Resend (adapter mock dulu), pembayaran awal transfer manual, musik pengguna wajib pernyataan hak cipta, trial 3 hari + arsip 30 hari.
 - Uji: tidak ada perubahan kode; 211 unit tetap lulus.
 - Belum: eksekusi Fase 8A.
+
+## Fase 8A — Aktivasi & pembayaran manual + approval admin
+- Jadi:
+  - Migrasi `20260301090000_orders_manual_payment.sql`: perluas tabel `orders` (kind, previous_plan, base/credit amount, note, review_note, reviewed_by/at) + tabel **`payment_proofs`** (mime whitelist JPG/PNG/PDF, maks 5 MB). Satu order terbuka per undangan (partial unique index), trigger penjaga transisi status (owner hanya boleh `pending → pending_review`; hanya admin yang boleh approve/reject), RLS diperluas ke reseller induk.
+  - Logika murni `src/lib/payments`: `quoteOrder` (aktivasi harga penuh, naik paket bayar selisih + biaya admin, tolak paket sama/turun/nonaktif), `decideReview` (idempoten), `approvalEffect`, validasi bukti transfer (whitelist mime + 5 MB + ekstensi konsisten).
+  - Repository `orders` (mock + Supabase): create (membatalkan order terbuka lama), list per undangan, antrean review admin, submit bukti, review yang mengaktifkan undangan (`status=active`, `plan` final, `activated_at`, `trial_ends_at=null`).
+  - Halaman **`/configuration/[inv]/activate`**: pilih paket (harga dari `plans`), ringkasan biaya admin & total, instruksi transfer + salin rekening, unggah bukti (gambar di-render ulang → EXIF hilang; PDF apa adanya), riwayat order + catatan admin. Tombol "Aktifkan" di banner Dasbor kini menuju halaman ini.
+  - **`/admin/pesanan`**: statistik antrean, filter status, lihat bukti, setujui (idempoten) / tolak dengan alasan wajib. Nav admin ditambah (Ringkasan · Pesanan).
+  - Semua validasi (kepemilikan, nominal, transisi status, peran admin, kuota rate limit) di server action, bukan UI. Slug tidak pernah berubah saat naik paket.
+  - `.env.example`: variabel rekening tujuan & biaya admin (`NEXT_PUBLIC_PAYMENT_*`), placeholder Resend (`RESEND_FROM`).
+- Uji: lint & typecheck bersih; **240 unit** (29 baru: pricing, transisi order, validasi bukti, repository mock/RLS); **e2e 146 lulus + 6 skip** (8 baru: `tests/e2e/payments.spec.ts` di desktop + mobile — buat order, unggah bukti, admin setujui, dasbor AKTIF, client lain 404, tanpa overflow 390px); `pnpm build` sukses. Screenshot: `docs/screenshots/fase8a-*.png`.
+- Belum: Midtrans Snap + webhook (8B), email transaksional Resend (adapter masih mock), unggah ulang bukti setelah ditolak (saat ini buat order baru), notifikasi WhatsApp/email ke client saat status berubah.
+- Perlu dari pemilik: nomor rekening tujuan transfer sebenarnya + biaya admin final (sementara placeholder di `.env.example`).

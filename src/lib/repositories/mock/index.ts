@@ -3,6 +3,7 @@ import type {
   GuestDTO,
   GuestGroupDTO,
   InvitationDTO,
+  OrderDTO,
   PlanRecord,
   ProfileDTO,
   PublicInvitationDTO,
@@ -10,6 +11,7 @@ import type {
   ThemeRecord,
   WishDTO,
 } from '@/types/dto';
+import { approvalEffect, canSubmitProof, decideReview } from '@/lib/payments/orders';
 import type { InvitationContent } from '@/types/section-data';
 import type { InvitationDesign } from '@/types/dto';
 import { contentSchema } from '@/lib/zod-schemas/content';
@@ -74,6 +76,7 @@ export function createMockRepositories(): Repositories {
   const wishes: WishDTO[] = clone(MOCK_WISHES as WishDTO[]);
   const views: Array<{ invitationId: string; guestId: string | null; ua: string | null }> = [];
   const blockedWords = new Set<string>(MOCK_BLOCKED_WORDS);
+  const orders: OrderDTO[] = [];
 
   function profileOf(actor: RepoActor): ProfileDTO | null {
     return profiles.find((p) => p.id === actor.id) ?? null;
@@ -140,6 +143,116 @@ export function createMockRepositories(): Repositories {
       },
       async listByReseller(resellerId) {
         return clone(profiles.filter((p) => p.resellerId === resellerId));
+      },
+    },
+
+    orders: {
+      async listForInvitation(actor, invitationId) {
+        assertInvitationAccess(actor, invitationId);
+        return clone(
+          orders
+            .filter((order) => order.invitationId === invitationId)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        );
+      },
+      async listForReview(actor) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh meninjau pembayaran.', 'forbidden');
+        }
+        return clone([...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+      },
+      async get(actor, orderId) {
+        const order = orders.find((item) => item.id === orderId);
+        if (!order) return null;
+        return canAccessOwner(actor, order.ownerId) ? clone(order) : null;
+      },
+      async create(actor, input) {
+        const invitation = assertInvitationAccess(actor, input.invitationId);
+        const now = new Date().toISOString();
+
+        // Order terbuka sebelumnya dibatalkan supaya tidak ada tagihan ganda.
+        for (const order of orders) {
+          if (
+            order.invitationId === invitation.id &&
+            (order.status === 'pending' || order.status === 'pending_review')
+          ) {
+            order.status = 'cancelled';
+            order.updatedAt = now;
+          }
+        }
+
+        const created: OrderDTO = {
+          id: crypto.randomUUID(),
+          invitationId: invitation.id,
+          invitationSlug: invitation.slug,
+          ownerId: invitation.ownerId,
+          kind: input.kind,
+          tier: input.tier,
+          previousTier: input.previousTier,
+          baseAmount: input.baseAmount,
+          creditAmount: input.creditAmount,
+          adminFee: input.adminFee,
+          amount: input.amount,
+          status: 'pending',
+          note: input.note?.trim() ? input.note.trim() : null,
+          reviewNote: null,
+          reviewedAt: null,
+          createdAt: now,
+          updatedAt: now,
+          proofs: [],
+        };
+        orders.push(created);
+        return clone(created);
+      },
+      async submitProof(actor, input) {
+        const order = orders.find((item) => item.id === input.orderId);
+        if (!order) return { ok: false, code: 'not_found' };
+        if (!canAccessOwner(actor, order.ownerId)) return { ok: false, code: 'forbidden' };
+        if (!canSubmitProof(order)) return { ok: false, code: 'invalid_state' };
+
+        const now = new Date().toISOString();
+        order.proofs.unshift({
+          id: crypto.randomUUID(),
+          orderId: order.id,
+          fileUrl: input.fileUrl,
+          mime: input.mime,
+          size: input.size,
+          uploadedAt: now,
+        });
+        order.status = 'pending_review';
+        order.updatedAt = now;
+        return { ok: true, order: clone(order) };
+      },
+      async review(actor, orderId, decision) {
+        if (actor.role !== 'super_admin') return { ok: false, code: 'forbidden' };
+        const order = orders.find((item) => item.id === orderId);
+        if (!order) return { ok: false, code: 'not_found' };
+
+        const decided = decideReview(order, decision.action);
+        if (!decided.ok) return { ok: false, code: 'invalid_state' };
+        if (decided.alreadyApplied) {
+          return { ok: true, status: decided.nextStatus, alreadyApplied: true };
+        }
+
+        const now = new Date().toISOString();
+        order.status = decided.nextStatus;
+        order.reviewNote = decision.note?.trim() ? decision.note.trim() : null;
+        order.reviewedAt = now;
+        order.updatedAt = now;
+
+        if (decided.nextStatus === 'approved') {
+          const invitation = invitations.find((item) => item.id === order.invitationId);
+          if (invitation) {
+            const effect = approvalEffect(order);
+            invitation.plan = effect.plan;
+            invitation.status = effect.status;
+            invitation.activatedAt = effect.activatedAt;
+            invitation.trialEndsAt = effect.trialEndsAt;
+            invitation.updatedAt = effect.activatedAt;
+          }
+        }
+
+        return { ok: true, status: decided.nextStatus, alreadyApplied: false };
       },
     },
 

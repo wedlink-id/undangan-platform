@@ -3,6 +3,7 @@ import type {
   GuestDTO,
   GuestGroupDTO,
   InvitationDTO,
+  OrderDTO,
   PlanRecord,
   ProfileDTO,
   PublicInvitationDTO,
@@ -308,5 +309,100 @@ export function toGuestGroupDTO(row: GuestGroupRow): GuestGroupDTO {
     contentOverride: parsed.success
       ? ((row.content_override ?? {}) as ContentOverride)
       : ({} as ContentOverride),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Order pembayaran manual (Fase 8A)                                          */
+/* -------------------------------------------------------------------------- */
+
+export const paymentProofRowSchema = z.object({
+  id: z.string(),
+  order_id: z.string(),
+  file_url: z.string(),
+  mime: z.string(),
+  size: z.coerce.number(),
+  uploaded_at: z.string(),
+});
+
+const orderStatusRowSchema = z.enum([
+  'pending',
+  'pending_review',
+  'approved',
+  'rejected',
+  'cancelled',
+  'paid',
+  'failed',
+  'expired',
+  'refunded',
+]);
+
+export const orderRowSchema = z.object({
+  id: z.string(),
+  invitation_id: z.string().nullable(),
+  user_id: z.string().nullable(),
+  plan: planTierSchema,
+  previous_plan: planTierSchema.nullable().optional(),
+  kind: z.enum(['baru', 'upgrade']).catch('baru'),
+  base_amount: z.coerce.number().catch(0),
+  credit_amount: z.coerce.number().catch(0),
+  admin_fee: z.coerce.number().catch(0),
+  amount: z.coerce.number().catch(0),
+  status: orderStatusRowSchema,
+  note: z.string().nullable().optional(),
+  review_note: z.string().nullable().optional(),
+  reviewed_at: z.string().nullable().optional(),
+  created_at: z.string(),
+  updated_at: z.string(),
+  invitations: z.object({ slug: z.string() }).nullable().optional(),
+  payment_proofs: paymentProofRowSchema.array().optional(),
+});
+
+export type OrderRow = z.infer<typeof orderRowSchema>;
+
+/** Status provider otomatis (Fase 8B) dipetakan ke status order manual. */
+function toOrderStatus(status: z.infer<typeof orderStatusRowSchema>): OrderDTO['status'] {
+  switch (status) {
+    case 'paid':
+      return 'approved';
+    case 'failed':
+    case 'expired':
+    case 'refunded':
+      return 'cancelled';
+    default:
+      return status;
+  }
+}
+
+export function toOrderDTO(row: OrderRow): OrderDTO {
+  const proofs = row.payment_proofs ?? [];
+  return {
+    id: row.id,
+    invitationId: row.invitation_id ?? '',
+    invitationSlug: row.invitations?.slug ?? '',
+    ownerId: row.user_id ?? '',
+    kind: row.kind,
+    tier: row.plan,
+    previousTier: row.previous_plan ?? null,
+    baseAmount: row.base_amount,
+    creditAmount: row.credit_amount,
+    adminFee: row.admin_fee,
+    amount: row.amount,
+    status: toOrderStatus(row.status),
+    note: row.note ?? null,
+    reviewNote: row.review_note ?? null,
+    reviewedAt: row.reviewed_at ?? null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    proofs: proofs
+      .map((proof) => ({
+        id: proof.id,
+        orderId: proof.order_id,
+        fileUrl: proof.file_url,
+        mime: proof.mime,
+        size: proof.size,
+        uploadedAt: proof.uploaded_at,
+      }))
+      .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)),
   };
 }

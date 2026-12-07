@@ -1,0 +1,42 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ActivatePanel } from '@/components/payments/ActivatePanel';
+import { loadInvitationForDashboard } from '@/features/invitations/load';
+import { getRepositories } from '@/lib/repositories';
+
+export const metadata: Metadata = {
+  title: 'Aktivasi undangan',
+  robots: { index: false, follow: false },
+};
+
+export default async function ActivatePage({ params }: { params: Promise<{ inv: string }> }) {
+  const { inv } = await params;
+  const { session, invitation } = await loadInvitationForDashboard(inv);
+  if (!invitation) notFound();
+
+  const repositories = getRepositories();
+  const actor = { id: session.id, role: session.role };
+  const [plans, orders] = await Promise.all([
+    repositories.plans.listActive(),
+    repositories.orders.listForInvitation(actor, invitation.id),
+  ]);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Link
+          href={`/configuration/${invitation.id}`}
+          className="text-muted text-xs underline-offset-4 hover:underline"
+        >
+          ← Kembali ke dasbor
+        </Link>
+        <h1 className="font-display mt-1 text-xl">Aktivasi &amp; pembayaran</h1>
+        <p className="text-muted text-xs">
+          Transfer manual dengan verifikasi admin. Pembayaran otomatis menyusul.
+        </p>
+      </div>
+      <ActivatePanel invitation={invitation} plans={plans} orders={orders} />
+    </div>
+  );
+}

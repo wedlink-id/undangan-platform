@@ -148,3 +148,56 @@ export interface RepoActor {
   id: string;
   role: UserRole;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Pembayaran manual (Fase 8A)                                                */
+/* -------------------------------------------------------------------------- */
+
+export type OrderKind = 'baru' | 'upgrade';
+
+/**
+ * Status order manual:
+ * - `pending`        order dibuat, bukti transfer belum diunggah
+ * - `pending_review` bukti sudah diunggah, menunggu approval admin
+ * - `approved`       disetujui admin → undangan aktif (final)
+ * - `rejected`       ditolak admin (alasan di `reviewNote`)
+ * - `cancelled`      dibatalkan (diganti order lain)
+ * Status provider otomatis (Midtrans, Fase 8B) ikut diizinkan oleh database.
+ */
+export type OrderStatus = 'pending' | 'pending_review' | 'approved' | 'rejected' | 'cancelled';
+
+export interface PaymentProofDTO {
+  id: string;
+  orderId: string;
+  fileUrl: string;
+  mime: string;
+  size: number;
+  uploadedAt: string;
+}
+
+export interface OrderDTO {
+  id: string;
+  invitationId: string;
+  /** Slug undangan (memudahkan review admin & riwayat). */
+  invitationSlug: string;
+  /** Pemilik order (profiles.id) — dipetakan dari kolom `orders.user_id`. */
+  ownerId: string;
+  kind: OrderKind;
+  /** Paket tujuan. */
+  tier: PlanTier;
+  previousTier: PlanTier | null;
+  /** Harga paket tujuan dari tabel `plans`. */
+  baseAmount: number;
+  /** Nilai paket lama yang diperhitungkan saat upgrade. */
+  creditAmount: number;
+  adminFee: number;
+  /** Total yang harus ditransfer = base − credit + admin_fee. */
+  amount: number;
+  status: OrderStatus;
+  note: string | null;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  proofs: PaymentProofDTO[];
+}
