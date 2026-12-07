@@ -117,7 +117,8 @@ describe('metadata undangan', () => {
       appUrl: 'https://undangan.test',
     });
 
-    expect(metadata.title).toBe('The Wedding of Laras & Bima');
+    // `absolute` agar template root layout tidak menambahkan suffix.
+    expect(metadata.title).toEqual({ absolute: 'The Wedding of Laras & Bima' });
     expect(String(metadata.description)).toContain('Bandung');
     expect(metadata.alternates?.canonical).toBe('https://undangan.test/laras-bima');
 
