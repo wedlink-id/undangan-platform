@@ -26,6 +26,12 @@ Platform (SaaS) undangan pernikahan digital, seperti our-wedding.link:
 - Commit kecil, pesan commit format: `feat(scope): deskripsi` / `fix(scope): ...`.
 - Bahasa UI: Indonesia (default) dan Inggris (opsional per undangan). Komentar kode: Indonesia/Inggris singkat.
 
+### Lingkungan kerja (WAJIB)
+- **Windows + bash (Git Bash).** Jangan memakai `python`/`python3` atau path `/tmp`: keduanya tidak tersedia.
+- Skrip bantu sementara: **Node `.mjs`** yang dijalankan `node <file>.mjs` dari root proyek, dan simpan berkas
+  sementara (screenshot, log, data uji) di folder **`tmp/` di dalam proyek** (`tmp/` sudah masuk `.gitignore`).
+- Jalankan perintah panjang (build, e2e, mockup) di latar belakang dengan log di `tmp/*.log`, lalu baca log itu.
+
 ## 4. Peta dokumen
 | File | Isi |
 |---|---|

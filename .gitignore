@@ -33,5 +33,9 @@ Thumbs.db
 # logs
 *.log
 
+# skrip bantu sementara (Node .mjs, screenshot, log). JANGAN pakai python atau /tmp:
+# lingkungan proyek ini Windows — simpan berkas sementara di tmp/ proyek.
+tmp/
+
 # Unggahan lokal (mock storage)
 /public/uploads/
