@@ -1,0 +1,138 @@
+import type { ContentOverride, InvitationContent } from '@/types/section-data';
+
+/** Tier paket (docs/04 §3). `trial` adalah STATUS, bukan tier. */
+export type PlanTier = 'basic' | 'premium' | 'eksklusif' | 'luxury';
+export type InvitationStatus = 'draft' | 'trial' | 'active' | 'expired';
+export type UserRole = 'super_admin' | 'reseller' | 'client';
+export type Lang = 'id' | 'en';
+export type RsvpStatus = 'pending' | 'hadir' | 'tidak' | 'ragu';
+
+export interface InvitationDesign {
+  colors?: Partial<Record<'primary' | 'accent' | 'bg' | 'surface' | 'text' | 'muted', string>>;
+  fonts?: Partial<Record<'display' | 'body' | 'script', string>>;
+  background?: string;
+}
+
+export interface MusicConfig {
+  url?: string;
+  title?: string;
+  muted?: boolean;
+}
+
+/** Undangan untuk pemilik (dashboard). */
+export interface InvitationDTO {
+  id: string;
+  ownerId: string;
+  slug: string;
+  themeSlug: string;
+  plan: PlanTier;
+  status: InvitationStatus;
+  lang: Lang;
+  content: InvitationContent;
+  design: InvitationDesign;
+  sectionOrder: string[];
+  sectionVisible: Record<string, boolean>;
+  music: MusicConfig;
+  trialEndsAt: string | null;
+  activatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Undangan untuk publik/tamu (hasil RPC public_invitation). */
+export interface PublicInvitationDTO {
+  id: string;
+  slug: string;
+  themeSlug: string;
+  plan: PlanTier;
+  status: InvitationStatus;
+  lang: Lang;
+  content: InvitationContent;
+  design: InvitationDesign;
+  sectionOrder: string[];
+  sectionVisible: Record<string, boolean>;
+  music: MusicConfig;
+}
+
+export interface GuestDTO {
+  id: string;
+  invitationId: string;
+  groupId: string | null;
+  name: string;
+  salutation: string;
+  code: string;
+  paxLimit: number;
+  rsvpStatus: RsvpStatus;
+  rsvpPax: number | null;
+  contentOverride: ContentOverride;
+}
+
+export interface GuestGroupDTO {
+  id: string;
+  invitationId: string;
+  name: string;
+  contentOverride: ContentOverride;
+}
+
+export interface WishDTO {
+  id: string;
+  invitationId: string;
+  guestId: string | null;
+  name: string;
+  message: string;
+  isApproved: boolean;
+  createdAt: string;
+}
+
+export interface PlanFeatures {
+  gift?: boolean;
+  story?: boolean;
+  bilingual?: boolean;
+  customDomain?: boolean;
+  livestream?: boolean;
+  coverVideo?: boolean;
+  groupVersions?: boolean;
+  qrCheckin?: boolean;
+}
+
+export interface PlanRecord {
+  id: string;
+  tier: PlanTier;
+  name: string;
+  price: number;
+  priceBefore: number | null;
+  galleryLimit: number;
+  /** null = tanpa batas */
+  guestLimit: number | null;
+  features: PlanFeatures;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface ProfileDTO {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  role: UserRole;
+  resellerId: string | null;
+}
+
+export interface ThemeRecord {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  category: string[];
+  tier: PlanTier;
+  badges: string[];
+  palette: string[];
+  previewImage: string | null;
+  isPublished: boolean;
+  sortOrder: number;
+}
+
+export interface RepoActor {
+  id: string;
+  role: UserRole;
+}

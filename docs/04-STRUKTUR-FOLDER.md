@@ -223,6 +223,12 @@ Slug undangan harus unik dan **tidak boleh** bertabrakan dengan route platform. 
 ## 6. Catatan skema `content`
 `content` divalidasi Zod lengkap untuk **16 section** (`SectionDataMap`) + `content_override` per grup tamu. **Semua field opsional dengan default aman** (mis. `gallery: []`, `story: []`, `events: []`, teks kosong), sehingga tema mana pun tidak pernah error karena data kosong. Tipe TS diturunkan dari schema (`z.infer`) — tidak ada tipe data section yang ditulis manual.
 
+Bentuk field final ada di `src/lib/zod-schemas/content.ts` (sumber kebenaran). Catatan bentuk:
+- `gallery` berisi objek `{ url, alt }` (alt wajib untuk aksesibilitas), bukan string URL.
+- `events[]` minimal butuh `key`; field lain punya default (`tz: 'WIB'`, `visibleForGroups: []`).
+- `content_override` divalidasi Zod, tetapi yang **dipakai** adalah nilai mentah dari DB. Aturan merge (`lib/content/merge.ts`): objek di-merge partial, **array menggantikan seluruhnya**. Ini mencegah override satu field mengosongkan field lain karena nilai default.
+- Status: `draft | trial | active | expired`. `trial` **bukan** tier paket.
+
 ## 7. Live preview
 Route `/preview/[inv]` (noindex, hanya pemilik/reseller, tidak menyimpan apa pun): render `ThemeRenderer` dengan `isPreview: true`, menerima pembaruan lewat `postMessage` (debounce 150ms) dari dashboard, dan mengirim balik tinggi konten untuk penyesuaian iframe.
 

@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest';
+import { createMockRepositories } from '@/lib/repositories/mock';
+import { RepositoryError } from '@/lib/repositories/types';
+import {
+  CLIENT_B_ID,
+  CLIENT_ID,
+  INVITATION_B_ID,
+  INVITATION_ID,
+  RESELLER_ID,
+  SUPER_ADMIN_ID,
+} from '@/lib/repositories/mock/data';
+import { contentSchema } from '@/lib/zod-schemas/content';
+
+const actor = (id: string, role: 'client' | 'reseller' | 'super_admin') => ({ id, role });
+
+describe('repository mock — isolasi tenant', () => {
+  it('client hanya melihat undangannya sendiri', async () => {
+    const repo = createMockRepositories();
+    const clientA = await repo.invitations.list(actor(CLIENT_ID, 'client'));
+    const clientB = await repo.invitations.list(actor(CLIENT_B_ID, 'client'));
+
+    expect(clientA.map((i) => i.slug)).toEqual(['laras-bima']);
+    expect(clientB.map((i) => i.slug)).toEqual(['rina-dito']);
+  });
+
+  it('client tidak bisa mengambil undangan tenant lain lewat id/slug', async () => {
+    const repo = createMockRepositories();
+    const clientA = actor(CLIENT_ID, 'client');
+    expect(await repo.invitations.get(clientA, INVITATION_B_ID)).toBeNull();
+    expect(await repo.invitations.getBySlug(clientA, 'rina-dito')).toBeNull();
+  });
+
+  it('reseller melihat undangan client di bawahnya, super admin melihat semua', async () => {
+    const repo = createMockRepositories();
+    const reseller = await repo.invitations.list(actor(RESELLER_ID, 'reseller'));
+    const admin = await repo.invitations.list(actor(SUPER_ADMIN_ID, 'super_admin'));
+    expect(reseller).toHaveLength(2);
+    expect(admin).toHaveLength(2);
+  });
+
+  it('client tidak bisa membaca/menghapus tamu tenant lain', async () => {
+    const repo = createMockRepositories();
+    await expect(repo.guests.list(actor(CLIENT_ID, 'client'), INVITATION_B_ID)).rejects.toThrow(
+      RepositoryError,
+    );
+    await expect(
+      repo.guests.list(actor(CLIENT_ID, 'client'), INVITATION_B_ID),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+  });
+});
+
+describe('repository mock — undangan & ganti tema', () => {
+  it('ganti tema tidak mengubah konten', async () => {
+    const repo = createMockRepositories();
+    const clientA = actor(CLIENT_ID, 'client');
+    const before = await repo.invitations.get(clientA, INVITATION_ID);
+    expect(before?.themeSlug).toBe('minimal-mono');
+
+    await repo.invitations.updateTheme(clientA, INVITATION_ID, 'rose-garden');
+    const after = await repo.invitations.get(clientA, INVITATION_ID);
+
+    expect(after?.themeSlug).toBe('rose-garden');
+    expect(after?.content.couple.bride.name).toBe('Laras');
+    expect(after?.content.events).toHaveLength(2);
+  });
+
+  it('menyimpan konten hasil edit dan menormalkannya lewat Zod', async () => {
+    const repo = createMockRepositories();
+    const clientA = actor(CLIENT_ID, 'client');
+    await repo.invitations.updateContent(
+      clientA,
+      INVITATION_ID,
+      contentSchema.parse({
+        couple: { bride: { name: 'Laras Ayu' } },
+      }),
+    );
+    const updated = await repo.invitations.get(clientA, INVITATION_ID);
+    expect(updated?.content.couple.bride.name).toBe('Laras Ayu');
+    expect(updated?.content.quote.text).toBe('');
+  });
+
+  it('menolak slug duplikat', async () => {
+    const repo = createMockRepositories();
+    await expect(
+      repo.invitations.create(actor(CLIENT_ID, 'client'), {
+        slug: 'laras-bima',
+        themeSlug: 'minimal-mono',
+        plan: 'basic',
+        lang: 'id',
+        ownerId: CLIENT_ID,
+        content: contentSchema.parse({}),
+      }),
+    ).rejects.toMatchObject({ code: 'duplicate' });
+  });
+
+  it('draft tidak tampil ke publik, undangan aktif tampil', async () => {
+    const repo = createMockRepositories();
+    await repo.invitations.create(actor(CLIENT_ID, 'client'), {
+      slug: 'draft-baru',
+      themeSlug: 'minimal-mono',
+      plan: 'basic',
+      lang: 'id',
+      ownerId: CLIENT_ID,
+      content: contentSchema.parse({}),
+    });
+
+    expect(await repo.invitations.getPublic('draft-baru')).toBeNull();
+    const published = await repo.invitations.getPublic('laras-bima');
+    expect(published?.slug).toBe('laras-bima');
+    expect(published?.content.couple.groom.name).toBe('Bima');
+  });
+});
+
+describe('repository mock — tamu & link personal', () => {
+  it('mengambil tamu dari kode link personal', async () => {
+    const repo = createMockRepositories();
+    const guest = await repo.guests.getByCode(INVITATION_ID, 'budi-x5');
+    expect(guest?.name).toBe('Bapak Budi Santoso');
+
+    const wrong = await repo.guests.getByCode(INVITATION_ID, 'kode-ngawur');
+    expect(wrong).toBeNull();
+  });
+
+  it('menolak RSVP melebihi pax limit', async () => {
+    const repo = createMockRepositories();
+    await expect(
+      repo.guests.submitRsvp({
+        invitationId: INVITATION_ID,
+        code: 'budi-x5',
+        status: 'hadir',
+        pax: 3,
+      }),
+    ).rejects.toMatchObject({ code: 'invalid' });
+  });
+
+  it('menyimpan RSVP yang sah', async () => {
+    const repo = createMockRepositories();
+    const updated = await repo.guests.submitRsvp({
+      invitationId: INVITATION_ID,
+      code: 'budi-x5',
+      status: 'hadir',
+      pax: 2,
+    });
+    expect(updated?.rsvpStatus).toBe('hadir');
+    expect(updated?.rsvpPax).toBe(2);
+  });
+
+  it('mendeteksi duplikat nama tamu', async () => {
+    const repo = createMockRepositories();
+    await expect(
+      repo.guests.add(actor(CLIENT_ID, 'client'), {
+        invitationId: INVITATION_ID,
+        name: 'bapak budi santoso',
+      }),
+    ).rejects.toMatchObject({ code: 'duplicate' });
+  });
+});
+
+describe('repository mock — ucapan', () => {
+  it('publik hanya melihat ucapan yang disetujui', async () => {
+    const repo = createMockRepositories();
+    const clientA = actor(CLIENT_ID, 'client');
+    const list = await repo.wishes.listAll(clientA, INVITATION_ID);
+    expect(list).toHaveLength(1);
+
+    await repo.wishes.moderate(clientA, list[0]!.id, false);
+    expect(await repo.wishes.listApproved(INVITATION_ID)).toHaveLength(0);
+  });
+
+  it('client tidak bisa memoderasi ucapan tenant lain', async () => {
+    const repo = createMockRepositories();
+    const clientB = actor(CLIENT_B_ID, 'client');
+    await expect(
+      repo.wishes.moderate(clientB, 'cccccccc-0000-4000-8000-000000000001', false),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+  });
+
+  it('menolak ucapan terlalu panjang', async () => {
+    const repo = createMockRepositories();
+    await expect(
+      repo.wishes.create({
+        invitationId: INVITATION_ID,
+        name: 'Tamu',
+        message: 'x'.repeat(501),
+      }),
+    ).rejects.toMatchObject({ code: 'invalid' });
+  });
+});
+
+describe('repository mock — paket & tema', () => {
+  it('menyediakan 4 paket dengan kuota dari data', async () => {
+    const repo = createMockRepositories();
+    const plans = await repo.plans.listActive();
+    expect(plans.map((p) => p.tier)).toEqual(['basic', 'premium', 'eksklusif', 'luxury']);
+    expect(plans[0]?.guestLimit).toBe(50);
+    expect(await repo.plans.get('luxury')).toMatchObject({ galleryLimit: 20, guestLimit: null });
+  });
+
+  it('hanya mengembalikan tema yang terbit', async () => {
+    const repo = createMockRepositories();
+    const themes = await repo.themes.listPublished();
+    expect(themes.map((t) => t.slug)).toEqual(['minimal-mono', 'rose-garden', 'burgundy-vintage']);
+  });
+});

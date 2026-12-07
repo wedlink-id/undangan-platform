@@ -1,0 +1,146 @@
+import type {
+  GuestDTO,
+  InvitationDTO,
+  Lang,
+  PlanRecord,
+  PlanTier,
+  ProfileDTO,
+  PublicInvitationDTO,
+  RepoActor,
+  RsvpStatus,
+  ThemeRecord,
+  UserRole,
+  WishDTO,
+} from '@/types/dto';
+import type { InvitationContent } from '@/types/section-data';
+
+/**
+ * Lapisan repository — satu-satunya pintu data untuk UI.
+ * - Implementasi `mock` dipakai sekarang (schema-first, tanpa kunci Supabase).
+ * - Implementasi `supabase` menyusul tanpa mengubah komponen.
+ * Semua method yang menyentuh data privat menerima `RepoActor` untuk
+ * menegakkan batas tenant juga di mode mock (bukan hanya mengandalkan RLS).
+ */
+
+export interface NewInvitationInput {
+  slug: string;
+  themeSlug: string;
+  plan: PlanTier;
+  lang: Lang;
+  ownerId: string;
+  content: InvitationContent;
+}
+
+export interface NewGuestInput {
+  invitationId: string;
+  name: string;
+  salutation?: string;
+  phone?: string | null;
+  email?: string | null;
+  groupId?: string | null;
+  paxLimit?: number;
+  code?: string;
+}
+
+export interface SubmitRsvpInput {
+  invitationId: string;
+  code: string;
+  status: Exclude<RsvpStatus, 'pending'>;
+  pax: number;
+  note?: string | null;
+}
+
+export interface SubmitWishInput {
+  invitationId: string;
+  name: string;
+  message: string;
+  guestCode?: string | null;
+}
+
+export interface InvitationRepository {
+  list(actor: RepoActor): Promise<InvitationDTO[]>;
+  get(actor: RepoActor, id: string): Promise<InvitationDTO | null>;
+  getBySlug(actor: RepoActor, slug: string): Promise<InvitationDTO | null>;
+  create(actor: RepoActor, input: NewInvitationInput): Promise<InvitationDTO>;
+  updateTheme(actor: RepoActor, id: string, themeSlug: string): Promise<boolean>;
+  updateContent(actor: RepoActor, id: string, content: InvitationContent): Promise<boolean>;
+  updateSections(
+    actor: RepoActor,
+    id: string,
+    sections: { sectionOrder: string[]; sectionVisible: Record<string, boolean> },
+  ): Promise<boolean>;
+  remove(actor: RepoActor, id: string): Promise<boolean>;
+  /** Publik: padanan RPC `public_invitation(slug)`. Hanya status trial/active. */
+  getPublic(slug: string): Promise<PublicInvitationDTO | null>;
+}
+
+export interface GuestRepository {
+  list(actor: RepoActor, invitationId: string): Promise<GuestDTO[]>;
+  count(invitationId: string): Promise<number>;
+  add(actor: RepoActor, input: NewGuestInput): Promise<GuestDTO>;
+  remove(actor: RepoActor, guestId: string): Promise<boolean>;
+  /** Publik: padanan RPC `get_guest_by_code`. */
+  getByCode(invitationId: string, code: string): Promise<GuestDTO | null>;
+  /** Publik: padanan RPC `submit_rsvp`. `null` = kode tidak ditemukan. */
+  submitRsvp(input: SubmitRsvpInput): Promise<GuestDTO | null>;
+  /** Publik: catat kunjungan (non-blocking). */
+  trackOpen(slug: string, code?: string): Promise<void>;
+}
+
+export interface WishRepository {
+  listApproved(invitationId: string, limit?: number): Promise<WishDTO[]>;
+  listAll(actor: RepoActor, invitationId: string): Promise<WishDTO[]>;
+  /** Publik: padanan RPC `submit_wish`. */
+  create(input: SubmitWishInput): Promise<WishDTO>;
+  moderate(actor: RepoActor, wishId: string, isApproved: boolean): Promise<boolean>;
+}
+
+export interface PlanRepository {
+  listActive(): Promise<PlanRecord[]>;
+  get(tier: PlanTier): Promise<PlanRecord | null>;
+}
+
+export interface ProfileRepository {
+  get(id: string): Promise<ProfileDTO | null>;
+  listByReseller(resellerId: string): Promise<ProfileDTO[]>;
+}
+
+export interface ThemeRepository {
+  listPublished(): Promise<ThemeRecord[]>;
+  get(slug: string): Promise<ThemeRecord | null>;
+}
+
+export interface Repositories {
+  invitations: InvitationRepository;
+  guests: GuestRepository;
+  wishes: WishRepository;
+  plans: PlanRepository;
+  profiles: ProfileRepository;
+  themes: ThemeRepository;
+}
+
+export interface AuthUserRecord {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  resellerId: string | null;
+}
+
+/** Error bertipe untuk kegagalan yang bisa ditampilkan ke pengguna. */
+export class RepositoryError extends Error {
+  constructor(
+    message: string,
+    readonly code:
+      | 'not_found'
+      | 'forbidden'
+      | 'duplicate'
+      | 'invalid'
+      | 'limit_reached'
+      | 'unauthenticated'
+      | 'unknown',
+  ) {
+    super(message);
+    this.name = 'RepositoryError';
+  }
+}
