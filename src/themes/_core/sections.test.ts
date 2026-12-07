@@ -75,12 +75,14 @@ describe('resolveSections', () => {
     expect(bodySections(resolved).map((section) => section.key)).toEqual(['hero']);
   });
 
+  // Impor seluruh _shared berat (~2 detik); beri timeout lebih longgar agar
+  // tidak flaky saat mesin sedang sibuk (build/e2e paralel).
   it('setiap SectionKey punya fallback di _shared', async () => {
     const { sharedSections } = await import('@/themes/_shared');
     for (const key of SECTION_KEYS) {
       expect(sharedSections[key], `section ${key} belum ada di _shared`).toBeTruthy();
     }
-  });
+  }, 20_000);
 
   it('tema tanpa section apa pun tetap merender semua section via _shared', () => {
     const resolved = resolveSections({
