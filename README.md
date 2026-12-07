@@ -160,3 +160,13 @@ Uji: `tests/e2e/dashboard.spec.ts` (akses antar tenant 404, preview hanya pemili
 - **Pengaturan**: slug unik dengan peringatan link lama mati, bahasa EN hanya Eksklusif+, noindex default, zona waktu WIB/WITA/WIT (menulis ke semua acara), duplikat undangan, hapus wajib mengetik slug.
 
 Dokumentasi aset: `docs/ASET-MUSIK.md` (MP3 pustaka) dan `docs/ASET-TEMA.md`.
+
+## Katalog, demo & harga (Fase 7)
+
+| URL | Isi |
+|---|---|
+| `/design` | Katalog tema: hero unggulan, filter kategori/paket/warna, "Coba langsung", "Info desain", CTA desain custom (WhatsApp) |
+| `/design/coba/{slug}` | Demo tema dengan data contoh Laras & Bima + tombol "Gunakan desain ini" (membuat undangan baru bertema itu) |
+| `/pricelist` | Harga & fitur paket, dibaca dari tabel `plans` |
+
+`NEXT_PUBLIC_WA_ADMIN` (opsional, format 08xx/62xx) dipakai untuk tombol konsultasi desain; tanpa env, `wa.me` membuka pemilih kontak.

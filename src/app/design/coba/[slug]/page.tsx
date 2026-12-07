@@ -1,0 +1,94 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { UseThemeButton } from '@/components/marketing/UseThemeButton';
+import { getSessionUser } from '@/lib/auth/session';
+import { contentSchema } from '@/lib/zod-schemas/content';
+import { MOCK_RAW_CONTENT_A } from '@/lib/repositories/mock/data';
+import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
+import { getThemeManifest, hasTheme } from '@/themes/_core/registry';
+import type { PublicInvitationDTO } from '@/types/dto';
+
+const SECTION_ORDER = [
+  'cover',
+  'hero',
+  'quote',
+  'couple',
+  'countdown',
+  'events',
+  'location',
+  'story',
+  'gallery',
+  'rsvp',
+  'wishes',
+  'gift',
+  'dresscode',
+  'closing',
+];
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  if (!hasTheme(slug)) return { title: 'Desain tidak ditemukan' };
+  const manifest = getThemeManifest(slug);
+  return {
+    title: `Demo ${manifest.name}`,
+    description: `Coba desain undangan ${manifest.name} dengan data contoh Laras & Bima.`,
+    robots: { index: false, follow: true },
+  };
+}
+
+export default async function ThemeDemoPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (!hasTheme(slug)) notFound();
+  const manifest = getThemeManifest(slug);
+  const session = await getSessionUser();
+
+  const demo: PublicInvitationDTO = {
+    id: '99999999-9999-4999-8999-999999999999',
+    slug: 'demo',
+    themeSlug: manifest.slug,
+    plan: manifest.tier,
+    status: 'trial',
+    lang: 'id',
+    content: contentSchema.parse(MOCK_RAW_CONTENT_A),
+    design: {},
+    sectionOrder: SECTION_ORDER,
+    sectionVisible: { video: false, livestream: false },
+    music: {},
+    isIndexable: false,
+  };
+
+  const meta = demo.content.couple;
+
+  return (
+    <div className="min-h-dvh bg-[#1b1418]">
+      <div className="relative z-[60] flex flex-wrap items-center justify-between gap-2 bg-black/90 px-4 py-2 text-white">
+        <div className="min-w-0">
+          <p className="text-[0.6rem] tracking-[0.2em] text-white/60 uppercase">Demo desain</p>
+          <p className="truncate text-sm font-semibold">
+            {manifest.name} · {meta.bride.name} &amp; {meta.groom.name}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link href="/design" className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold">
+            Katalog
+          </Link>
+          <UseThemeButton
+            themeSlug={manifest.slug}
+            themeName={manifest.name}
+            isLoggedIn={Boolean(session)}
+            loginHref={`/login?next=${encodeURIComponent(`/design/coba/${manifest.slug}`)}`}
+          />
+        </div>
+      </div>
+
+      <div className="mx-auto w-full max-w-[480px] bg-[var(--c-bg)]">
+        <ThemeRenderer invitation={demo} />
+      </div>
+    </div>
+  );
+}

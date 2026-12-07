@@ -12,7 +12,7 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Uji: 193 unit; 115 e2e lulus (5 skip); build sukses.
 - Belum: berkas MP3 pustaka (`docs/ASET-MUSIK.md`), adapter Supabase Storage, halaman katalog publik.
 
-## Fase 6 — Manajemen tamu (commit menyusul)
+## Fase 6 — Manajemen tamu (commit 5fe7818)
 - Jadi:
   - Tabel tamu dengan search, filter status/grup, sort, paginasi 25/halaman, **virtualisasi** (render ~12 baris dari 1000).
   - Tambah/edit/hapus, aksi massal (hapus, pindah grup, salin link), export CSV (BOM, aman untuk Excel).
@@ -24,3 +24,12 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   - Kuota tamu per paket divalidasi ulang di server action (bukan hanya UI).
 - Uji: 211 unit; e2e `tests/e2e/guests.spec.ts` 7 lulus (desktop) & 6 lulus + 1 skip (mobile), termasuk impor 1000 tamu dan penolakan kuota Basic (50).
 - Belum: QR check-in/scan (Fase 11), export PDF, pengiriman WhatsApp otomatis (tetap buka wa.me), deduplikasi berdasarkan nomor telepon (saat ini nama).
+
+## Fase 7 — Katalog, demo tema, pricelist (commit menyusul)
+- Jadi:
+  - Beranda marketing baru: hero, 3 tema pilihan, fitur, CTA desain custom (WA), tautan katalog & harga.
+  - `/design`: hero tema unggulan, grid kartu (sampul gradien dari palet, badge, judul, deskripsi), filter kategori/paket/warna, tombol **Coba langsung** & **Info desain** (detail pembuka, jumlah section, palet), bagian **desain custom** dengan tombol WhatsApp.
+  - `/design/coba/[slug]`: demo penuh dengan data contoh Laras & Bima, banner "Gunakan desain ini" → dialog nama mempelai + slug (cek ketersediaan) → undangan baru memakai tema tersebut (login diarahkan kembali ke demo). Slug tak dikenal → 404. Halaman noindex.
+  - `/pricelist`: harga & fitur dibaca dari tabel `plans` (rupiah, harga coret, kuota galeri/tamu, fitur per paket).
+- Uji: 211 unit; 138 e2e lulus (6 skip) termasuk `tests/e2e/marketing.spec.ts` (filter katalog, demo, buat undangan dari demo, pricelist) di desktop + mobile.
+- Belum: 21 tema premium lain (Fase 8+), halaman detail desain terpisah, gambar sampul tema asli (masih gradien palet; daftar aset di `docs/ASET-TEMA.md`), checkout pembayaran (Fase 9).
