@@ -41,11 +41,26 @@ export async function generateMetadata({
   };
 }
 
-export default async function ThemeDemoPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ThemeDemoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ varian?: string; mockup?: string }>;
+}) {
   const { slug } = await params;
   if (!hasTheme(slug)) notFound();
   const manifest = getThemeManifest(slug);
   const session = await getSessionUser();
+  const query = await searchParams;
+
+  // Varian warna (docs/12 §3) — id divalidasi terhadap manifest, bukan input bebas.
+  const colorway =
+    query.varian && manifest.colorways?.find((item) => item.id === query.varian)
+      ? query.varian
+      : undefined;
+  // Mode mockup: tanpa bar demo agar tangkapan layar bersih (docs/12 §5).
+  const mockupMode = query.mockup === '1';
 
   const demo: PublicInvitationDTO = {
     id: '99999999-9999-4999-8999-999999999999',
@@ -55,7 +70,7 @@ export default async function ThemeDemoPage({ params }: { params: Promise<{ slug
     status: 'trial',
     lang: 'id',
     content: contentSchema.parse(MOCK_RAW_CONTENT_A),
-    design: {},
+    design: colorway ? { colorwayId: colorway } : {},
     sectionOrder: SECTION_ORDER,
     sectionVisible: { video: false, livestream: false },
     music: {},
@@ -66,25 +81,30 @@ export default async function ThemeDemoPage({ params }: { params: Promise<{ slug
 
   return (
     <div className="min-h-dvh bg-[#1b1418]">
-      <div className="relative z-[60] flex flex-wrap items-center justify-between gap-2 bg-black/90 px-4 py-2 text-white">
-        <div className="min-w-0">
-          <p className="text-[0.6rem] tracking-[0.2em] text-white/60 uppercase">Demo desain</p>
-          <p className="truncate text-sm font-semibold">
-            {manifest.name} · {meta.bride.name} &amp; {meta.groom.name}
-          </p>
+      {mockupMode ? null : (
+        <div className="relative z-[60] flex flex-wrap items-center justify-between gap-2 bg-black/90 px-4 py-2 text-white">
+          <div className="min-w-0">
+            <p className="text-[0.6rem] tracking-[0.2em] text-white/60 uppercase">Demo desain</p>
+            <p className="truncate text-sm font-semibold">
+              {manifest.name} · {meta.bride.name} &amp; {meta.groom.name}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/design"
+              className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold"
+            >
+              Katalog
+            </Link>
+            <UseThemeButton
+              themeSlug={manifest.slug}
+              themeName={manifest.name}
+              isLoggedIn={Boolean(session)}
+              loginHref={`/login?next=${encodeURIComponent(`/design/coba/${manifest.slug}`)}`}
+            />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Link href="/design" className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold">
-            Katalog
-          </Link>
-          <UseThemeButton
-            themeSlug={manifest.slug}
-            themeName={manifest.name}
-            isLoggedIn={Boolean(session)}
-            loginHref={`/login?next=${encodeURIComponent(`/design/coba/${manifest.slug}`)}`}
-          />
-        </div>
-      </div>
+      )}
 
       <div className="mx-auto w-full max-w-[480px] bg-[var(--c-bg)]">
         <ThemeRenderer invitation={demo} />

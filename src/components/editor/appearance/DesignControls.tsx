@@ -6,7 +6,10 @@ import { Labeled, Select } from '@/components/editor/fields';
 import { fontOptionsForRole, type FontRole } from '@/lib/theme-options';
 import { cn } from '@/lib/utils';
 import { useDraftStore } from '@/stores/draft-store';
-import type { MotionIntensity, ThemeTokens } from '@/themes/_core/contract';
+import { applyColorway, colorwaySwatches } from '@/themes/_core/tokens';
+import { SECTION_LABEL, presetsFor } from '@/themes/_core/layouts';
+import type { MotionIntensity, ThemeManifest } from '@/themes/_core/contract';
+import type { SectionKey } from '@/types/section-data';
 
 const COLOR_KEYS = ['primary', 'accent', 'bg', 'surface', 'text', 'muted'] as const;
 const COLOR_LABEL: Record<(typeof COLOR_KEYS)[number], string> = {
@@ -24,10 +27,17 @@ const MOTIONS: Array<{ value: MotionIntensity; label: string; hint: string }> = 
   { value: 'high', label: 'Tinggi', hint: 'Partikel & 3D' },
 ];
 
-export function DesignControls({ tokens }: { tokens: ThemeTokens }) {
+export function DesignControls({ manifest }: { manifest: ThemeManifest }) {
   const draft = useDraftStore((state) => state.draft);
   const setDesign = useDraftStore((state) => state.setDesign);
   if (!draft) return null;
+
+  // Varian warna menjadi dasar; override manual warna/font di bawah tetap menang.
+  const tokens = applyColorway(manifest.defaultTokens, manifest.colorways, draft.design.colorwayId);
+  const activeColorway = draft.design.colorwayId ?? manifest.colorways?.[0]?.id;
+  const layoutSections = (Object.keys(manifest.layouts ?? {}) as SectionKey[]).filter(
+    (section) => presetsFor(manifest, section).length > 0,
+  );
 
   const colors = {
     primary: draft.design.colors?.primary ?? tokens.colors.primary,
@@ -54,6 +64,45 @@ export function DesignControls({ tokens }: { tokens: ThemeTokens }) {
 
   return (
     <div className="space-y-4" data-testid="design-controls">
+      <div className="space-y-2" data-testid="colorway-picker">
+        <h2 className="text-sm font-semibold">Varian warna</h2>
+        <p className="text-muted text-xs">
+          Satu keluarga tema, banyak suasana. Konten undangan tidak berubah saat varian ditukar.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {(manifest.colorways ?? []).map((colorway) => {
+            const active = activeColorway === colorway.id;
+            return (
+              <button
+                key={colorway.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`colorway-${colorway.id}`}
+                onClick={() => setDesign((design) => ({ ...design, colorwayId: colorway.id }))}
+                className={cn(
+                  'flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs',
+                  active ? 'border-[#e11d48] bg-[#e11d48]/5' : 'border-black/10 bg-white',
+                )}
+              >
+                <span className="flex items-center gap-1">
+                  {colorwaySwatches(colorway)
+                    .slice(0, 3)
+                    .map((color) => (
+                      <span
+                        key={color}
+                        aria-hidden="true"
+                        className="size-3 rounded-full border border-black/10"
+                        style={{ backgroundColor: color }}
+                      />
+                    ))}
+                </span>
+                <span className="font-medium">{colorway.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Warna</h2>
@@ -161,6 +210,49 @@ export function DesignControls({ tokens }: { tokens: ThemeTokens }) {
           Pengguna dengan preferensi <em>reduced motion</em> selalu mendapat animasi rendah.
         </p>
       </div>
+
+      {layoutSections.length > 0 ? (
+        <div className="space-y-3" data-testid="layout-picker">
+          <div>
+            <h2 className="text-sm font-semibold">Tata letak per section</h2>
+            <p className="text-muted text-xs">
+              Setiap section punya beberapa preset. Hanya preset yang didukung tema ini yang tampil;
+              konten tetap sama.
+            </p>
+          </div>
+          {layoutSections.map((section) => {
+            const presets = presetsFor(manifest, section);
+            const selected = draft.design.layouts?.[section] ?? presets[0]?.id ?? '';
+            return (
+              <Labeled
+                key={section}
+                label={SECTION_LABEL[section] ?? section}
+                htmlFor={`layout-${section}`}
+                hint={presets.find((preset) => preset.id === selected)?.hint}
+              >
+                <Select
+                  id={`layout-${section}`}
+                  data-testid={`layout-${section}`}
+                  value={selected}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDesign((design) => ({
+                      ...design,
+                      layouts: { ...design.layouts, [section]: value },
+                    }));
+                  }}
+                >
+                  {presets.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </Select>
+              </Labeled>
+            );
+          })}
+        </div>
+      ) : null}
 
       <button
         type="button"

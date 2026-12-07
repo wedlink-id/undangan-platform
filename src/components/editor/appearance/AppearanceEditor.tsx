@@ -10,7 +10,7 @@ import { PreviewPanel } from '@/components/preview/PreviewPanel';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import type { InvitationDTO, PlanFeatures, PlanTier, ThemeRecord } from '@/types/dto';
-import type { ThemeTokens } from '@/themes/_core/contract';
+import type { ThemeManifest } from '@/themes/_core/contract';
 
 type Tab = 'tema' | 'desain' | 'urutan' | 'musik';
 
@@ -24,13 +24,13 @@ const TABS: Array<{ key: Tab; label: string }> = [
 export function AppearanceEditor({
   invitation,
   themes,
-  tokens,
+  manifest,
   plan,
   features,
 }: {
   invitation: InvitationDTO;
   themes: ThemeRecord[];
-  tokens: ThemeTokens;
+  manifest: ThemeManifest;
   plan: PlanTier;
   features: PlanFeatures;
 }) {
@@ -81,7 +81,7 @@ export function AppearanceEditor({
             />
           ) : null}
 
-          {tab === 'desain' ? <DesignControls tokens={tokens} /> : null}
+          {tab === 'desain' ? <DesignControls manifest={manifest} /> : null}
 
           {tab === 'urutan' ? (
             <SectionSortable

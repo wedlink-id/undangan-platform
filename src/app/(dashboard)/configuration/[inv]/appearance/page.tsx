@@ -15,14 +15,14 @@ export default async function AppearancePage({ params }: { params: Promise<{ inv
     repositories.themes.listPublished(),
     repositories.plans.get(invitation.plan),
   ]);
-  const tokens = getThemeManifest(invitation.themeSlug).defaultTokens;
+  const manifest = getThemeManifest(invitation.themeSlug);
 
   return (
     <DraftProvider invitation={invitation}>
       <AppearanceEditor
         invitation={invitation}
         themes={themes}
-        tokens={tokens}
+        manifest={manifest}
         plan={invitation.plan}
         features={plan?.features ?? {}}
       />

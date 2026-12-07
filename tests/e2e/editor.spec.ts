@@ -196,6 +196,57 @@ test.describe.serial('Editor konten, tampilan, pengaturan', () => {
     });
   });
 
+  test('varian warna & preset tata letak tidak mengubah konten', async ({ page }, testInfo) => {
+    await login(page);
+    await page.goto(`/configuration/${invitationId}/appearance`);
+    await page.getByTestId('appearance-tab-desain').click();
+    await expect(page.getByTestId('colorway-picker')).toBeVisible();
+
+    // Varian warna: Mono → Sage (tema minimal-mono dipasang di tes sebelumnya).
+    await page.getByTestId('colorway-sage').click();
+    await expect(page.getByTestId('colorway-sage')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('save-indicator')).toHaveAttribute('data-status', 'saved', {
+      timeout: 15_000,
+    });
+
+    if (testInfo.project.name !== 'mobile-390') {
+      const frame = page.frameLocator('[data-testid="preview-frame"]');
+      const root = frame.getByTestId('theme-root');
+      // Token varian benar-benar sampai ke iframe preview.
+      await expect(root).toHaveAttribute('style', /f4f6f2/i, { timeout: 20_000 });
+
+      // Preset tata letak hero diganti → atribut data-layout berubah, konten tetap.
+      await page.getByTestId('layout-hero').selectOption('hero-split');
+      await expect(page.getByTestId('save-indicator')).toHaveAttribute('data-status', 'saved', {
+        timeout: 15_000,
+      });
+      await expect(frame.locator('[data-section="hero"]')).toHaveAttribute(
+        'data-layout',
+        'hero-split',
+        { timeout: 20_000 },
+      );
+      await expect(root).toContainText('Sekar Melati');
+    }
+
+    // Reload: varian & tata letak tersimpan, konten mempelai masih utuh.
+    await page.reload();
+    await page.getByTestId('appearance-tab-desain').click();
+    await expect(page.getByTestId('colorway-sage')).toHaveAttribute('aria-pressed', 'true', {
+      timeout: 15_000,
+    });
+
+    await page.goto(`/configuration/${invitationId}/content`);
+    await expect(page.locator('#bride-name')).toHaveValue('Sekar Melati');
+
+    // Kembalikan ke varian default supaya tes berikutnya tidak terpengaruh.
+    await page.goto(`/configuration/${invitationId}/appearance`);
+    await page.getByTestId('appearance-tab-desain').click();
+    await page.getByTestId('colorway-mono').click();
+    await expect(page.getByTestId('save-indicator')).toHaveAttribute('data-status', 'saved', {
+      timeout: 15_000,
+    });
+  });
+
   test('urutan & visibilitas section tersimpan', async ({ page }) => {
     await login(page);
     await page.goto(`/configuration/${invitationId}/appearance`);
