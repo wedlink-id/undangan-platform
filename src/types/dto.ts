@@ -67,11 +67,16 @@ export interface GuestDTO {
   groupId: string | null;
   name: string;
   salutation: string;
+  phone: string | null;
+  email: string | null;
   code: string;
   paxLimit: number;
   rsvpStatus: RsvpStatus;
   rsvpPax: number | null;
   contentOverride: ContentOverride;
+  /** Kunjungan pertama link personal (null = belum pernah dibuka). */
+  openedAt: string | null;
+  openCount: number;
 }
 
 export interface GuestGroupDTO {

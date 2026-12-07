@@ -18,6 +18,8 @@ import {
   wishRowSchema,
 } from '@/lib/repositories/supabase/rows';
 import { contentSchema } from '@/lib/zod-schemas/content';
+import { guestGroupRowSchema, toGuestGroupDTO } from '@/lib/repositories/supabase/rows';
+import { slugify } from '@/lib/utils';
 import { findBlockedWord } from '@/lib/moderation/filter';
 
 function toRepositoryError(error: { message?: string; code?: string } | null): RepositoryError {
@@ -395,6 +397,81 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (!data) throw new RepositoryError('Gagal menambah tamu.', 'unknown');
         return toGuestDTO(guestRowSchema.parse(data));
       },
+      async addMany(_actor, inputs) {
+        if (inputs.length === 0) return [];
+        const { data, error } = await client
+          .from('guests')
+          .insert(
+            inputs.map((input) => ({
+              invitation_id: input.invitationId,
+              name: input.name,
+              salutation: input.salutation ?? '',
+              phone: input.phone ?? null,
+              email: input.email ?? null,
+              group_id: input.groupId ?? null,
+              pax_limit: input.paxLimit ?? 2,
+              code: input.code ?? crypto.randomUUID().slice(0, 8),
+            })),
+          )
+          .select('*');
+        if (error) throw toRepositoryError(error);
+        return guestRowSchema
+          .array()
+          .parse(data ?? [])
+          .map(toGuestDTO);
+      },
+      async update(_actor, guestId, patch) {
+        const update: Record<string, unknown> = {};
+        if (patch.name !== undefined) update.name = patch.name;
+        if (patch.salutation !== undefined) update.salutation = patch.salutation;
+        if (patch.phone !== undefined) update.phone = patch.phone;
+        if (patch.email !== undefined) update.email = patch.email;
+        if (patch.groupId !== undefined) update.group_id = patch.groupId;
+        if (patch.paxLimit !== undefined) update.pax_limit = patch.paxLimit;
+        const { data, error } = await client
+          .from('guests')
+          .update(update)
+          .eq('id', guestId)
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) throw new RepositoryError('Tamu tidak ditemukan.', 'not_found');
+        return toGuestDTO(guestRowSchema.parse(data));
+      },
+      async regenerateCodes(_actor, invitationId, opts) {
+        const { data, error } = await client
+          .from('guests')
+          .select('*')
+          .eq('invitation_id', invitationId);
+        if (error) throw toRepositoryError(error);
+        const rows = guestRowSchema.array().parse(data ?? []);
+        const used = new Set(rows.map((row) => row.code));
+        const targets = rows.filter(
+          (row) => !opts.guestIds || opts.guestIds.length === 0 || opts.guestIds.includes(row.id),
+        );
+        let changed = 0;
+        for (const row of targets) {
+          used.delete(row.code);
+          let code = opts.useNameSlug
+            ? slugify(row.name).slice(0, 40) || crypto.randomUUID().slice(0, 8)
+            : crypto.randomUUID().slice(0, 8);
+          let attempt = 2;
+          while (used.has(code)) {
+            code = opts.useNameSlug
+              ? `${slugify(row.name).slice(0, 34)}-${attempt}`
+              : crypto.randomUUID().slice(0, 8);
+            attempt += 1;
+          }
+          const { error: updateError } = await client
+            .from('guests')
+            .update({ code })
+            .eq('id', row.id);
+          if (updateError) throw toRepositoryError(updateError);
+          used.add(code);
+          changed += 1;
+        }
+        return changed;
+      },
       async remove(_actor, guestId) {
         const { data, error } = await client.from('guests').delete().eq('id', guestId).select('id');
         if (error) throw toRepositoryError(error);
@@ -420,6 +497,56 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           p_code: code ?? null,
           p_ua: null,
         });
+      },
+    },
+
+    guestGroups: {
+      async listGroups(_actor, invitationId) {
+        const { data, error } = await client
+          .from('guest_groups')
+          .select('*')
+          .eq('invitation_id', invitationId)
+          .order('name', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return guestGroupRowSchema
+          .array()
+          .parse(data ?? [])
+          .map(toGuestGroupDTO);
+      },
+      async createGroup(_actor, input) {
+        const { data, error } = await client
+          .from('guest_groups')
+          .insert({
+            invitation_id: input.invitationId,
+            name: input.name,
+            content_override: input.contentOverride ?? {},
+          })
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) throw new RepositoryError('Gagal membuat grup.', 'unknown');
+        return toGuestGroupDTO(guestGroupRowSchema.parse(data));
+      },
+      async updateGroup(_actor, groupId, patch) {
+        const update: Record<string, unknown> = {};
+        if (patch.name !== undefined) update.name = patch.name;
+        if (patch.contentOverride !== undefined) update.content_override = patch.contentOverride;
+        const { data, error } = await client
+          .from('guest_groups')
+          .update(update)
+          .eq('id', groupId)
+          .select('id');
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).length > 0;
+      },
+      async removeGroup(_actor, groupId) {
+        const { data, error } = await client
+          .from('guest_groups')
+          .delete()
+          .eq('id', groupId)
+          .select('id');
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).length > 0;
       },
     },
 

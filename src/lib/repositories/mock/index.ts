@@ -1,6 +1,7 @@
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import type {
   GuestDTO,
+  GuestGroupDTO,
   InvitationDTO,
   PlanRecord,
   ProfileDTO,
@@ -15,6 +16,7 @@ import { contentSchema } from '@/lib/zod-schemas/content';
 import { slugify } from '@/lib/utils';
 import { findBlockedWord } from '@/lib/moderation/filter';
 import {
+  MOCK_GROUPS,
   MOCK_GUESTS,
   MOCK_PLANS,
   MOCK_PROFILES,
@@ -68,6 +70,7 @@ export function createMockRepositories(): Repositories {
     contentSchema.parse(MOCK_RAW_CONTENT_B),
   );
   const guests: GuestDTO[] = clone(MOCK_GUESTS as GuestDTO[]);
+  const guestGroups: GuestGroupDTO[] = clone(MOCK_GROUPS as GuestGroupDTO[]);
   const wishes: WishDTO[] = clone(MOCK_WISHES as WishDTO[]);
   const views: Array<{ invitationId: string; guestId: string | null; ua: string | null }> = [];
   const blockedWords = new Set<string>(MOCK_BLOCKED_WORDS);
@@ -341,14 +344,103 @@ export function createMockRepositories(): Repositories {
           groupId: input.groupId ?? null,
           name: input.name.trim(),
           salutation: input.salutation ?? '',
+          phone: input.phone ?? null,
+          email: input.email ?? null,
           code,
           paxLimit: input.paxLimit ?? 2,
           rsvpStatus: 'pending',
           rsvpPax: null,
           contentOverride: {},
+          openedAt: null,
+          openCount: 0,
         };
         guests.push(guest);
         return clone(guest);
+      },
+      async addMany(actor, inputs) {
+        if (inputs.length === 0) return [];
+        assertInvitationAccess(actor, inputs[0]!.invitationId);
+        const invitationId = inputs[0]!.invitationId;
+        const created: GuestDTO[] = [];
+        const seenNames = new Set(
+          guests
+            .filter((g) => g.invitationId === invitationId)
+            .map((g) => g.name.trim().toLowerCase()),
+        );
+        const seenCodes = new Set(
+          guests.filter((g) => g.invitationId === invitationId).map((g) => g.code),
+        );
+        for (const input of inputs) {
+          const name = input.name.trim();
+          const key = name.toLowerCase();
+          if (seenNames.has(key)) {
+            throw new RepositoryError(`Tamu "${name}" sudah ada.`, 'duplicate');
+          }
+          let code = input.code ?? randomCode(name);
+          while (seenCodes.has(code)) code = randomCode(name);
+          seenNames.add(key);
+          seenCodes.add(code);
+          const guest: GuestDTO = {
+            id: crypto.randomUUID(),
+            invitationId,
+            groupId: input.groupId ?? null,
+            name,
+            salutation: input.salutation ?? '',
+            phone: input.phone ?? null,
+            email: input.email ?? null,
+            code,
+            paxLimit: input.paxLimit ?? 2,
+            rsvpStatus: 'pending',
+            rsvpPax: null,
+            contentOverride: {},
+            openedAt: null,
+            openCount: 0,
+          };
+          guests.push(guest);
+          created.push(clone(guest));
+        }
+        return created;
+      },
+      async update(actor, guestId, patch) {
+        const guest = guests.find((g) => g.id === guestId);
+        if (!guest) throw new RepositoryError('Tamu tidak ditemukan.', 'not_found');
+        assertInvitationAccess(actor, guest.invitationId);
+        if (patch.name !== undefined) guest.name = patch.name.trim();
+        if (patch.salutation !== undefined) guest.salutation = patch.salutation;
+        if (patch.phone !== undefined) guest.phone = patch.phone;
+        if (patch.email !== undefined) guest.email = patch.email;
+        if (patch.groupId !== undefined) guest.groupId = patch.groupId;
+        if (patch.paxLimit !== undefined) guest.paxLimit = patch.paxLimit;
+        return clone(guest);
+      },
+      async regenerateCodes(actor, invitationId, opts) {
+        assertInvitationAccess(actor, invitationId);
+        const targets = guests.filter(
+          (g) =>
+            g.invitationId === invitationId &&
+            (!opts.guestIds || opts.guestIds.length === 0 || opts.guestIds.includes(g.id)),
+        );
+        const used = new Set(
+          guests.filter((g) => g.invitationId === invitationId).map((g) => g.code),
+        );
+        let changed = 0;
+        for (const guest of targets) {
+          used.delete(guest.code);
+          let code = opts.useNameSlug
+            ? slugify(guest.name).slice(0, 40) || randomCode(guest.name)
+            : randomCode(guest.name);
+          let attempt = 2;
+          while (used.has(code)) {
+            code = opts.useNameSlug
+              ? `${slugify(guest.name).slice(0, 34)}-${attempt}`
+              : randomCode(guest.name);
+            attempt += 1;
+          }
+          guest.code = code;
+          used.add(code);
+          changed += 1;
+        }
+        return changed;
       },
       async remove(actor, guestId) {
         const guest = guests.find((g) => g.id === guestId);
@@ -389,6 +481,59 @@ export function createMockRepositories(): Repositories {
             )
           : undefined;
         views.push({ invitationId: invitation.id, guestId: guest?.id ?? null, ua: null });
+        if (guest) {
+          guest.openCount += 1;
+          guest.openedAt ??= new Date().toISOString();
+        }
+      },
+    },
+
+    guestGroups: {
+      async listGroups(actor, invitationId) {
+        assertInvitationAccess(actor, invitationId);
+        return clone(guestGroups.filter((group) => group.invitationId === invitationId));
+      },
+      async createGroup(actor, input) {
+        assertInvitationAccess(actor, input.invitationId);
+        const name = input.name.trim();
+        if (name.length < 1 || name.length > 60) {
+          throw new RepositoryError('Nama grup harus 1–60 karakter.', 'invalid');
+        }
+        if (
+          guestGroups.some(
+            (group) =>
+              group.invitationId === input.invitationId &&
+              group.name.toLowerCase() === name.toLowerCase(),
+          )
+        ) {
+          throw new RepositoryError('Nama grup sudah dipakai.', 'duplicate');
+        }
+        const group: GuestGroupDTO = {
+          id: crypto.randomUUID(),
+          invitationId: input.invitationId,
+          name,
+          contentOverride: input.contentOverride ?? {},
+        };
+        guestGroups.push(group);
+        return clone(group);
+      },
+      async updateGroup(actor, groupId, patch) {
+        const group = guestGroups.find((item) => item.id === groupId);
+        if (!group) return false;
+        assertInvitationAccess(actor, group.invitationId);
+        if (patch.name !== undefined) group.name = patch.name.trim();
+        if (patch.contentOverride !== undefined) group.contentOverride = patch.contentOverride;
+        return true;
+      },
+      async removeGroup(actor, groupId) {
+        const group = guestGroups.find((item) => item.id === groupId);
+        if (!group) return false;
+        assertInvitationAccess(actor, group.invitationId);
+        guestGroups.splice(guestGroups.indexOf(group), 1);
+        for (const guest of guests) {
+          if (guest.groupId === groupId) guest.groupId = null;
+        }
+        return true;
       },
     },
 

@@ -53,11 +53,15 @@ function demoGuest(invitationId: string, name: string): GuestDTO {
     groupId: null,
     name,
     salutation: 'Bapak/Ibu',
+    phone: '081200000001',
+    email: null,
     code: 'budi-x5',
     paxLimit: 2,
     rsvpStatus: 'pending',
     rsvpPax: null,
     contentOverride: {},
+    openedAt: null,
+    openCount: 0,
   };
 }
 

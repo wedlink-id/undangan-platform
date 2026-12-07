@@ -15,6 +15,8 @@ import type {
 import type { InvitationContent } from '@/types/section-data';
 import type { InvitationDesign } from '@/types/dto';
 import type { MusicConfig } from '@/types/dto';
+import type { ContentOverride } from '@/types/section-data';
+import type { GuestGroupDTO } from '@/types/dto';
 
 /**
  * Lapisan repository — satu-satunya pintu data untuk UI.
@@ -126,10 +128,42 @@ export interface InvitationRepository {
   getPublic(slug: string): Promise<PublicInvitationDTO | null>;
 }
 
+export interface GuestUpdateInput {
+  name?: string;
+  salutation?: string;
+  phone?: string | null;
+  email?: string | null;
+  groupId?: string | null;
+  paxLimit?: number;
+}
+
+export interface GuestGroupRepository {
+  listGroups(actor: RepoActor, invitationId: string): Promise<GuestGroupDTO[]>;
+  createGroup(
+    actor: RepoActor,
+    input: { invitationId: string; name: string; contentOverride?: ContentOverride },
+  ): Promise<GuestGroupDTO>;
+  updateGroup(
+    actor: RepoActor,
+    groupId: string,
+    patch: { name?: string; contentOverride?: ContentOverride },
+  ): Promise<boolean>;
+  removeGroup(actor: RepoActor, groupId: string): Promise<boolean>;
+}
+
 export interface GuestRepository {
   list(actor: RepoActor, invitationId: string): Promise<GuestDTO[]>;
   count(invitationId: string): Promise<number>;
   add(actor: RepoActor, input: NewGuestInput): Promise<GuestDTO>;
+  /** Tambah banyak tamu sekaligus (impor). Gagal total bila ada kode/duplikat. */
+  addMany(actor: RepoActor, inputs: NewGuestInput[]): Promise<GuestDTO[]>;
+  update(actor: RepoActor, guestId: string, patch: GuestUpdateInput): Promise<GuestDTO>;
+  /** Buat ulang kode tamu: acak 8 karakter atau slug nama (paket Luxury). */
+  regenerateCodes(
+    actor: RepoActor,
+    invitationId: string,
+    opts: { guestIds?: string[]; useNameSlug: boolean },
+  ): Promise<number>;
   remove(actor: RepoActor, guestId: string): Promise<boolean>;
   /** Publik: padanan RPC `get_guest_by_code`. */
   getByCode(invitationId: string, code: string): Promise<GuestDTO | null>;
@@ -182,6 +216,7 @@ export interface Repositories {
   invitations: InvitationRepository;
   guests: GuestRepository;
   wishes: WishRepository;
+  guestGroups: GuestGroupRepository;
   moderation: ModerationRepository;
   plans: PlanRepository;
   profiles: ProfileRepository;

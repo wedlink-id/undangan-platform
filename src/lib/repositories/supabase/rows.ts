@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type {
   GuestDTO,
+  GuestGroupDTO,
   InvitationDTO,
   PlanRecord,
   ProfileDTO,
@@ -140,11 +141,15 @@ export const guestRowSchema = z.object({
   group_id: z.string().nullable().catch(null),
   name: z.string(),
   salutation: z.string().nullable().catch(null),
+  phone: z.string().nullable().catch(null),
+  email: z.string().nullable().catch(null),
   code: z.string(),
   pax_limit: z.number().int().catch(2),
   rsvp_status: rsvpStatusSchema.catch('pending'),
   rsvp_pax: z.number().int().nullable().catch(null),
   content_override: z.unknown().optional(),
+  opened_at: z.string().nullable().catch(null),
+  open_count: z.number().int().catch(0),
 });
 
 export type GuestRow = z.infer<typeof guestRowSchema>;
@@ -161,10 +166,14 @@ export function toGuestDTO(row: GuestRow): GuestDTO {
     groupId: row.group_id,
     name: row.name,
     salutation: row.salutation ?? '',
+    phone: row.phone ?? null,
+    email: row.email ?? null,
     code: row.code,
     paxLimit: row.pax_limit,
     rsvpStatus: row.rsvp_status,
     rsvpPax: row.rsvp_pax,
+    openedAt: row.opened_at ?? null,
+    openCount: row.open_count ?? 0,
     contentOverride: override,
   };
 }
@@ -276,3 +285,28 @@ export function toThemeRecord(row: z.infer<typeof themeRowSchema>): ThemeRecord 
 }
 
 export const optionalSalutation = optionalText;
+
+/* -------------------------------------------------------------------------- */
+/* Grup tamu                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const guestGroupRowSchema = z.object({
+  id: z.string(),
+  invitation_id: z.string(),
+  name: z.string(),
+  content_override: z.unknown().optional(),
+});
+
+export type GuestGroupRow = z.infer<typeof guestGroupRowSchema>;
+
+export function toGuestGroupDTO(row: GuestGroupRow): GuestGroupDTO {
+  const parsed = contentOverrideSchema.safeParse(row.content_override ?? {});
+  return {
+    id: row.id,
+    invitationId: row.invitation_id,
+    name: row.name,
+    contentOverride: parsed.success
+      ? ((row.content_override ?? {}) as ContentOverride)
+      : ({} as ContentOverride),
+  };
+}
