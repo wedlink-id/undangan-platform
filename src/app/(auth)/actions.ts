@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createMockUser, verifyCredentials } from '@/lib/auth/mock-store';
+import { getRepositories } from '@/lib/repositories';
 import { clearSessionCookie, setSessionCookie } from '@/lib/auth/session';
 
 /**
@@ -105,6 +106,17 @@ export async function registerAction(
   if (!created.ok) {
     return { status: 'error', message: created.message };
   }
+
+  // Pastikan profil ada (produksi: trigger auth.users → profiles; mock: manual).
+  await getRepositories()
+    .profiles.ensureProfile({
+      id: created.user.id,
+      fullName: created.user.fullName,
+      email: created.user.email,
+      role: created.user.role,
+      resellerId: created.user.resellerId,
+    })
+    .catch(() => undefined);
 
   await setSessionCookie(created.user.id);
   redirect(safeNext(formData.get('next')?.toString()));

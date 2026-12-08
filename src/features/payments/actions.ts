@@ -10,6 +10,8 @@ import { quoteOrder } from '@/lib/payments/pricing';
 import { buildProofKey, validateProofFile, type ProofExtension } from '@/lib/payments/proof';
 import { getStorage } from '@/lib/storage';
 import { rateLimit } from '@/lib/rate-limit';
+import { sendOrderDecisionEmail } from '@/lib/email';
+import { env } from '@/lib/env';
 
 /**
  * Server action pembayaran manual (Fase 8A).
@@ -225,6 +227,31 @@ async function reviewOrder(
             : 'Tidak bisa memproses order ini.',
       };
     }
+    // Notifikasi email hanya saat status benar-benar berubah (idempoten).
+    if (!result.alreadyApplied) {
+      const order = await repositories.orders.get(actor, parsed.data.orderId).catch(() => null);
+      const owner = order ? await repositories.profiles.get(order.ownerId).catch(() => null) : null;
+      if (order && owner) {
+        const email = await sendOrderDecisionEmail({
+          to: owner.email,
+          name: owner.fullName,
+          invitationSlug: order.invitationSlug,
+          tier: order.tier,
+          amount: order.amount,
+          decision: result.status,
+          note: parsed.data.note ?? null,
+          appUrl: env.NEXT_PUBLIC_APP_URL,
+        }).catch(() => null);
+        await repositories.adminActions
+          .log(actor, {
+            action: 'order.review',
+            target: order.invitationSlug,
+            detail: `${result.status}; email ${email?.provider ?? 'gagal'}`,
+          })
+          .catch(() => undefined);
+      }
+    }
+
     revalidatePath('/admin/pesanan');
     revalidatePath('/configuration');
     return {
