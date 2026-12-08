@@ -206,6 +206,9 @@ describe('repository mock — paket & tema', () => {
       'vintage-letter',
       'islami-geometric',
       'javanese-batik',
+      'bali-ornament',
+      'royal-gold',
+      'dark-moody',
     ]);
   });
 });

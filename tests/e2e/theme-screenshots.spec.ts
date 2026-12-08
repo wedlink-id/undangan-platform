@@ -15,6 +15,9 @@ const THEMES = [
   'vintage-letter',
   'islami-geometric',
   'javanese-batik',
+  'bali-ornament',
+  'royal-gold',
+  'dark-moody',
 ] as const;
 const OUT_DIR = path.join(process.cwd(), 'docs', 'screenshots');
 

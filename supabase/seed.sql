@@ -100,7 +100,16 @@ values
    'geometric-sacred', '{islami,geometris,emas,ayat,tenang}', '2026-03-06', true, '{pernikahan,khitan,aqiqah}'),
   ('javanese-batik', 'Javanese Batik', 'Gebyok berukir, gunungan wayang, batik parang-kawung.', '{adat}', 'eksklusif', '{baru}',
    '{#5a3a22,#c9a24b,#f3e6cf}', '/themes/javanese-batik/mockups/soga.webp', true, 6,
-   'javanese-heritage', '{adat,jawa,batik,gunungan,emas}', '2026-03-07', true, '{pernikahan}')
+   'javanese-heritage', '{adat,jawa,batik,gunungan,emas}', '2026-03-07', true, '{pernikahan}'),
+  ('bali-ornament', 'Bali Ornament', 'Gerbang candi bentar, ukiran karang bentulu, penjor berayun.', '{adat}', 'eksklusif', '{baru}',
+   '{#1f3d2b,#c9a24b,#fbf6e6}', '/themes/bali-ornament/mockups/gold-green.webp', true, 7,
+   'bali-temple', '{adat,bali,ukiran,penjor,emas}', '2026-03-08', true, '{pernikahan}'),
+  ('royal-gold', 'Royal Gold', 'Tirai beludru menyibak, lampu sorot, kilau emas menyapu nama.', '{luxury}', 'luxury', '{baru}',
+   '{#d4af37,#0e0e0e}', '/themes/royal-gold/mockups/gold-black.webp', true, 8,
+   'royal-stage', '{luxury,emas,tirai,elegan,panggung}', '2026-03-09', true, '{pernikahan,lainnya}'),
+  ('dark-moody', 'Dark Moody', 'Sinematik gelap: sorot melebar, film grain, judul kapital raksasa.', '{luxury}', 'premium', '{baru}',
+   '{#c8b27a,#0b0b0c}', '/themes/dark-moody/mockups/noir.webp', true, 9,
+   'cinematic-noir', '{gelap,sinematik,film,kontras,modern}', '2026-03-10', true, '{pernikahan,lainnya}')
 on conflict (slug) do nothing;
 
 -- --- Undangan contoh -------------------------------------------------------

@@ -34,13 +34,16 @@ function contrast(a: string, b: string): number {
 }
 
 describe('registry tema', () => {
-  it('enam tema terdaftar (M1 + Fase 10A)', () => {
+  it('sembilan tema terdaftar (M1 + Fase 10A + 10B)', () => {
     expect(THEME_SLUGS.sort()).toEqual([
+      'bali-ornament',
       'burgundy-vintage',
+      'dark-moody',
       'islami-geometric',
       'javanese-batik',
       'minimal-mono',
       'rose-garden',
+      'royal-gold',
       'vintage-letter',
     ]);
   });
@@ -49,8 +52,8 @@ describe('registry tema', () => {
     expect(normalizeThemeSlug('tidak-ada')).toBe(DEFAULT_THEME_SLUG);
     expect(normalizeThemeSlug(undefined)).toBe(DEFAULT_THEME_SLUG);
     expect(hasTheme('rose-garden')).toBe(true);
-    expect(hasTheme('royal-gold')).toBe(false);
-    expect(getThemeManifest('royal-gold').slug).toBe(DEFAULT_THEME_SLUG);
+    expect(hasTheme('belum-ada')).toBe(false);
+    expect(getThemeManifest('belum-ada').slug).toBe(DEFAULT_THEME_SLUG);
   });
 
   it.each(THEME_SLUGS)('manifest %s valid (kategori, tier, opening, kontras)', (slug) => {

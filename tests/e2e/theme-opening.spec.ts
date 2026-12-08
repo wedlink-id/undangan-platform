@@ -7,6 +7,9 @@ const THEMES = [
   { slug: 'vintage-letter', opening: 'envelope' },
   { slug: 'islami-geometric', opening: 'door' },
   { slug: 'javanese-batik', opening: 'door' },
+  { slug: 'bali-ornament', opening: 'gate' },
+  { slug: 'royal-gold', opening: 'curtain' },
+  { slug: 'dark-moody', opening: 'fade' },
 ] as const;
 
 const GUEST = 'Bapak Budi Santoso';
