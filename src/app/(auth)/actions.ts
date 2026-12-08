@@ -107,7 +107,7 @@ export async function registerAction(
   }
 
   await setSessionCookie(created.user.id);
-  redirect('/configuration');
+  redirect(safeNext(formData.get('next')?.toString()));
 }
 
 export async function logoutAction(): Promise<void> {

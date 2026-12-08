@@ -49,16 +49,17 @@ export function buildCatalogThemes(
 }
 
 /**
- * Bukti sosial katalog — HANYA dari data nyata (docs/12 §2.9). Selama jumlah
- * undangan aktif di bawah ambang wajar, fungsi mengembalikan `null` supaya UI
- * tidak menampilkan angka palsu.
+ * Bukti sosial katalog — HANYA dari angka nyata (docs/12 §2.9): jumlah undangan
+ * yang dibuat 30 hari terakhir, dijumlahkan dari `usage_count_30d` tiap tema
+ * (kolom yang diisi job harian, bukan angka karangan). Di bawah ambang wajar
+ * fungsi mengembalikan `null` supaya UI tidak menampilkan klaim kosong.
  */
-export const SOCIAL_PROOF_MIN = 25;
+export const SOCIAL_PROOF_MIN = 100;
 
-export function socialProofFrom(stats: {
-  activeInvitations: number;
-  guestCount: number;
-}): { invitations: number; guests: number } | null {
-  if (stats.activeInvitations < SOCIAL_PROOF_MIN) return null;
-  return { invitations: stats.activeInvitations, guests: stats.guestCount };
+export function socialProofFromUsage(
+  themes: CatalogTheme[],
+): { invitationsLast30d: number } | null {
+  const total = themes.reduce((sum, theme) => sum + Math.max(0, theme.usageCount30d), 0);
+  if (total < SOCIAL_PROOF_MIN) return null;
+  return { invitationsLast30d: total };
 }

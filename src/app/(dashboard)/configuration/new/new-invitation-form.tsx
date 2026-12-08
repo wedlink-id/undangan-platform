@@ -15,9 +15,18 @@ import type { ThemeRecord } from '@/types/dto';
 
 const INITIAL: CreateInvitationState = { status: 'idle' };
 
-export function NewInvitationForm({ themes }: { themes: ThemeRecord[] }) {
+export function NewInvitationForm({
+  themes,
+  initialThemeSlug,
+}: {
+  themes: ThemeRecord[];
+  initialThemeSlug?: string;
+}) {
   const [state, formAction, pending] = useActionState(createInvitationAction, INITIAL);
-  const [themeSlug, setThemeSlug] = useState(themes[0]?.slug ?? 'minimal-mono');
+  const preselected = themes.some((theme) => theme.slug === initialThemeSlug)
+    ? (initialThemeSlug as string)
+    : (themes[0]?.slug ?? 'minimal-mono');
+  const [themeSlug, setThemeSlug] = useState(preselected);
   const [brideName, setBrideName] = useState('');
   const [groomName, setGroomName] = useState('');
   const [slug, setSlug] = useState('');

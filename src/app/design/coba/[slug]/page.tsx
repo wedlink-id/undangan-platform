@@ -91,16 +91,26 @@ export default async function ThemeDemoPage({
           </div>
           <div className="flex items-center gap-2">
             <Link
+              href={`/design/${manifest.slug}`}
+              className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold"
+            >
+              Detail
+            </Link>
+            <Link
               href="/design"
               className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold"
             >
               Katalog
             </Link>
+            {/* Tamu yang belum masuk diarahkan ke daftar/masuk dulu, lalu
+                kembali ke pembuatan undangan dengan tema ini terpilih. */}
             <UseThemeButton
               themeSlug={manifest.slug}
               themeName={manifest.name}
               isLoggedIn={Boolean(session)}
-              loginHref={`/login?next=${encodeURIComponent(`/design/coba/${manifest.slug}`)}`}
+              loginHref={`/login?next=${encodeURIComponent(
+                `/configuration/new?theme=${manifest.slug}`,
+              )}`}
             />
           </div>
         </div>

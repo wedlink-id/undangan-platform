@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCatalogRows, newReleaseThemes, topThemes } from '@/lib/catalog/rows';
-import { buildCatalogThemes, SOCIAL_PROOF_MIN, socialProofFrom } from '@/lib/catalog/data';
+import { buildCatalogThemes, SOCIAL_PROOF_MIN, socialProofFromUsage } from '@/lib/catalog/data';
 import type { CatalogTheme } from '@/lib/catalog/types';
 import type { ThemeRecord } from '@/types/dto';
 
@@ -170,15 +170,21 @@ describe('buildCatalogThemes', () => {
   });
 });
 
-describe('socialProofFrom', () => {
-  it('tidak menampilkan bukti sosial saat data belum cukup', () => {
-    expect(socialProofFrom({ activeInvitations: SOCIAL_PROOF_MIN - 1, guestCount: 40 })).toBeNull();
+describe('socialProofFromUsage', () => {
+  it('tidak menampilkan bukti sosial saat pemakaian belum cukup', () => {
+    expect(
+      socialProofFromUsage([theme({ usageCount30d: 12 }), theme({ slug: 'b', usageCount30d: 8 })]),
+    ).toBeNull();
   });
 
-  it('menampilkan angka nyata saat ambang tercapai', () => {
-    expect(socialProofFrom({ activeInvitations: SOCIAL_PROOF_MIN, guestCount: 420 })).toEqual({
-      invitations: SOCIAL_PROOF_MIN,
-      guests: 420,
-    });
+  it('menjumlahkan pemakaian nyata dan tampil saat ambang tercapai', () => {
+    expect(
+      socialProofFromUsage([theme({ usageCount30d: 60 }), theme({ slug: 'b', usageCount30d: 45 })]),
+    ).toEqual({ invitationsLast30d: 105 });
+  });
+
+  it('mengabaikan angka negatif', () => {
+    expect(socialProofFromUsage([theme({ usageCount30d: -5 })])).toBeNull();
+    expect(SOCIAL_PROOF_MIN).toBeGreaterThan(0);
   });
 });

@@ -197,11 +197,11 @@
     "consultCta": "Discuss a custom design",
     "consultDismiss": "Dismiss consultation banner",
     "whatsappCta": "Ask us",
-    "proofInvitations": "{count} active invitations",
-    "proofGuests": "{count} guests invited",
+    "proofInvitations": "{count} invitations created in the last 30 days",
     "backToCatalog": "Back to catalogue",
     "imageAlt": "{name} design mockup",
     "opening": "Opening",
-    "sections": "Sections"
+    "sections": "Sections",
+    "detailLink": "View details"
   }
 }

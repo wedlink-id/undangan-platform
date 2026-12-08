@@ -6,8 +6,13 @@ import { getRepositories } from '@/lib/repositories';
 
 export const metadata: Metadata = { title: 'Buat undangan', robots: { index: false } };
 
-export default async function NewInvitationPage() {
+export default async function NewInvitationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ theme?: string }>;
+}) {
   await requireSession('/configuration/new');
+  const { theme } = await searchParams;
   const themes = await getRepositories().themes.listPublished();
 
   return (
@@ -28,7 +33,7 @@ export default async function NewInvitationPage() {
         {themes.length === 0 ? (
           <p className="text-muted text-sm">Belum ada tema terbit. Hubungi admin.</p>
         ) : (
-          <NewInvitationForm themes={themes} />
+          <NewInvitationForm themes={themes} initialThemeSlug={theme} />
         )}
       </div>
     </div>

@@ -197,11 +197,11 @@
     "consultCta": "Konsultasi desain custom",
     "consultDismiss": "Tutup banner konsultasi",
     "whatsappCta": "Tanya kami",
-    "proofInvitations": "{count} undangan aktif",
-    "proofGuests": "{count} tamu diundang",
+    "proofInvitations": "{count} undangan dibuat 30 hari terakhir",
     "backToCatalog": "Kembali ke katalog",
     "imageAlt": "Mockup desain {name}",
     "opening": "Pembuka",
-    "sections": "Bagian"
+    "sections": "Bagian",
+    "detailLink": "Lihat detail"
   }
 }

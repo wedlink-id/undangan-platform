@@ -24,7 +24,8 @@ export function middleware(request: NextRequest): NextResponse {
   if (isProtected && !hasSession) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
-    url.search = `?next=${encodeURIComponent(pathname)}`;
+    // Query ikut dibawa supaya pilihan tema (?theme=) tidak hilang saat login.
+    url.search = `?next=${encodeURIComponent(`${pathname}${request.nextUrl.search}`)}`;
     return NextResponse.redirect(url);
   }
 

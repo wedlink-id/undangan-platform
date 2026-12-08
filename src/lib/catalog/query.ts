@@ -105,6 +105,7 @@ export function themeMatchesQuery(theme: CatalogTheme, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
   const haystack = [
+    theme.slug,
     theme.name,
     theme.description,
     ...theme.tags,

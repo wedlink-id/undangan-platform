@@ -53,7 +53,7 @@ export function LoginForm({ next }: { next?: string }) {
       <p className="text-muted text-center text-sm">
         Belum punya akun?{' '}
         <Link
-          href="/register"
+          href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'}
           className="text-primary font-semibold underline-offset-4 hover:underline"
         >
           Daftar

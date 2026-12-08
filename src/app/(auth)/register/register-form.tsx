@@ -9,12 +9,13 @@ import { Field, Input } from '@/components/ui/input';
 
 const initialState: AuthFormState = { status: 'idle' };
 
-export function RegisterForm() {
+export function RegisterForm({ next }: { next?: string }) {
   const [state, formAction, isPending] = useActionState(registerAction, initialState);
 
   return (
     <Card className="space-y-4">
       <form action={formAction} className="space-y-4" noValidate>
+        <input type="hidden" name="next" value={next ?? ''} />
         <Field label="Nama lengkap" htmlFor="fullName" error={state.fieldErrors?.fullName}>
           <Input
             id="fullName"

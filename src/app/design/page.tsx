@@ -1,48 +1,44 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { DesignCatalog, type CatalogTheme } from '@/components/marketing/DesignCatalog';
-import { THEME_MANIFESTS } from '@/themes/_core/registry';
+import { CatalogBrowser } from '@/components/catalog/CatalogBrowser';
+import { FloatingConsult } from '@/components/catalog/FloatingConsult';
+import { SocialProofToast } from '@/components/catalog/SocialProofToast';
+import { buildCatalogThemes, socialProofFromUsage } from '@/lib/catalog/data';
+import { parseCatalogSearch } from '@/lib/catalog/query';
+import { buildCatalogRows } from '@/lib/catalog/rows';
 import { DESIGN_CUSTOM_WA } from '@/lib/contact';
+import { getTranslator } from '@/lib/i18n';
+import { getRepositories } from '@/lib/repositories';
 
 export const metadata: Metadata = {
-  title: 'Katalog desain undangan',
+  title: 'Desain undangan pernikahan digital — 12 keluarga tema',
   description:
-    'Pilih desain undangan pernikahan digital dengan animasi lengkap: adat, floral, islami, minimalis, luxury, dan vintage.',
+    'Katalog desain undangan pernikahan digital: 12 keluarga tema, 37 template beranimasi penuh, mobile-first. Cari berdasarkan gaya, warna, dan paket, lalu coba langsung.',
+  alternates: { canonical: '/design' },
+  openGraph: {
+    title: 'Katalog desain undangan digital',
+    description:
+      'Pilih dari 12 keluarga tema dan 37 template beranimasi. Filter gaya, warna, dan paket; coba demo penuh sebelum memilih.',
+    type: 'website',
+  },
 };
 
-function toCatalogThemes(): CatalogTheme[] {
-  return Object.values(THEME_MANIFESTS).map((manifest) => {
-    const mockupOf = (id: string) =>
-      manifest.mockups?.find((mockup) => mockup.colorwayId === id)?.images[0] ??
-      manifest.previewImage;
-    return {
-      slug: manifest.slug,
-      name: manifest.name,
-      description: manifest.description,
-      category: manifest.category,
-      tier: manifest.tier,
-      badges: manifest.badges ?? [],
-      palette: manifest.palette,
-      opening: manifest.opening,
-      supports: manifest.supports,
-      previewImage: manifest.previewImage,
-      // Titik warna varian memakai mockup asli (docs/12 §2.7).
-      variants: (manifest.colorways ?? []).map((colorway) => ({
-        id: colorway.id,
-        name: colorway.name,
-        swatches: colorway.swatches,
-        image: mockupOf(colorway.id),
-      })),
-    };
-  });
-}
+const t = getTranslator('id');
 
-export default function DesignCatalogPage() {
-  const themes = toCatalogThemes();
-  const featured = themes[1] ?? themes[0];
+export default async function DesignCatalogPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const filters = parseCatalogSearch(await searchParams);
+  const repositories = getRepositories();
+  const records = await repositories.themes.listPublished();
+  const themes = buildCatalogThemes(records);
+  const rows = buildCatalogRows(themes);
+  const socialProof = socialProofFromUsage(themes);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/" className="font-script text-primary text-2xl">
           Undangan Digital
@@ -63,63 +59,34 @@ export default function DesignCatalogPage() {
         </nav>
       </header>
 
-      {featured ? (
-        <section
-          className="relative mt-5 overflow-hidden rounded-[32px] bg-[#1b1418] p-6 text-white sm:p-10"
-          style={{
-            backgroundImage: `linear-gradient(120deg, ${featured.palette[0] ?? '#e11d48'}d9 0%, ${
-              featured.palette[1] ?? '#fb7185'
-            }66 100%), url(${featured.previewImage})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-        >
-          <p className="text-[0.65rem] tracking-[0.3em] uppercase opacity-80">Tema unggulan</p>
-          <h1 className="font-display mt-2 max-w-xl text-3xl leading-tight sm:text-4xl">
-            {featured.name}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm opacity-90">{featured.description}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href={`/design/coba/${featured.slug}`}
-              className="rounded-2xl bg-white px-5 py-2.5 text-sm font-semibold text-[#e11d48]"
-            >
-              Coba langsung
-            </Link>
-            <Link
-              href="/pricelist"
-              className="rounded-2xl bg-white/15 px-5 py-2.5 text-sm font-semibold"
-            >
-              Lihat paket
-            </Link>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="mt-8 space-y-3">
-        <h2 className="font-display text-2xl">Semua desain</h2>
-        <p className="text-muted max-w-2xl text-sm">
-          Semua tema penuh animasi, mobile-first, dan bisa diganti kapan saja tanpa kehilangan
-          konten. Filter berdasarkan kategori, paket, atau warna.
-        </p>
-        <DesignCatalog themes={themes} />
+      <section className="mt-6 max-w-2xl">
+        <h1 className="font-display text-3xl leading-tight sm:text-4xl">
+          {t('catalog.title')}{' '}
+          <span className="font-script text-primary">{t('catalog.titleAccent')}</span>
+        </h1>
+        <p className="text-muted mt-2 text-sm">{t('catalog.intro')}</p>
       </section>
 
-      <section id="custom" className="mt-10 rounded-[28px] bg-[#f6f1f3] p-6">
-        <h2 className="font-display text-xl">Ingin desain custom?</h2>
-        <p className="text-muted mt-1 max-w-xl text-sm">
-          Tim kami bisa membuat tema eksklusif sesuai adat, warna, dan cerita Anda — termasuk
-          ilustrasi khusus, opening animasi, dan font pilihan.
-        </p>
+      <div className="mt-6">
+        <CatalogBrowser themes={themes} rows={rows} initialFilters={filters} />
+      </div>
+
+      <section id="custom" className="mt-12 rounded-[24px] bg-[#f6f1f3] p-6">
+        <h2 className="font-display text-xl">{t('catalog.consultTitle')}</h2>
+        <p className="text-muted mt-1 max-w-xl text-sm">{t('catalog.consultBody')}</p>
         <a
           href={DESIGN_CUSTOM_WA}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 inline-flex rounded-2xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white"
+          data-testid="catalog-whatsapp"
+          className="mt-3 inline-flex rounded-2xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white"
         >
-          Konsultasi via WhatsApp
+          {t('catalog.whatsappCta')}
         </a>
       </section>
+
+      <FloatingConsult waHref={DESIGN_CUSTOM_WA} />
+      <SocialProofToast stats={socialProof} />
     </main>
   );
 }
