@@ -141,6 +141,7 @@ function Hero({ data, invitation, layout, tokens }: SectionProps<'hero'>) {
           <Photo
             src={data.photo}
             alt={t('hero.photoAlt')}
+            art="scene"
             aspect="h-full"
             rounded="rounded-none"
             monogram={(couple?.bride.name || 'L').slice(0, 1)}
@@ -165,6 +166,7 @@ function Hero({ data, invitation, layout, tokens }: SectionProps<'hero'>) {
               <Photo
                 src={data.photo}
                 alt={t('hero.photoAlt')}
+                art="scene"
                 aspect="aspect-square"
                 rounded="rounded-none"
                 monogram={(couple?.bride.name || 'L').slice(0, 1)}
@@ -256,7 +258,13 @@ function Gallery({ data, layout }: SectionProps<'gallery'>) {
             }
           >
             <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--c-accent)]/30">
-              <Photo src={item.url} alt={item.alt} aspect="aspect-[4/5]" rounded="rounded-none" />
+              <Photo
+                src={item.url}
+                alt={item.alt}
+                aspect="aspect-[4/5]"
+                rounded="rounded-none"
+                art="gallery"
+              />
             </div>
           </Reveal>
         ))}

@@ -14,6 +14,7 @@ import type {
 import { approvalEffect, canSubmitProof, decideReview } from '@/lib/payments/orders';
 import type { InvitationContent } from '@/types/section-data';
 import type { InvitationDesign } from '@/types/dto';
+import { withDemoPhotos } from '@/lib/demo/photos';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { slugify } from '@/lib/utils';
 import { findBlockedWord } from '@/lib/moderation/filter';
@@ -68,8 +69,8 @@ export function createMockRepositories(): Repositories {
   const plans: PlanRecord[] = clone(MOCK_PLANS as PlanRecord[]);
   const themes: ThemeRecord[] = clone(MOCK_THEMES as ThemeRecord[]);
   const invitations: InvitationDTO[] = buildInvitationDTOs(
-    contentSchema.parse(MOCK_RAW_CONTENT_A),
-    contentSchema.parse(MOCK_RAW_CONTENT_B),
+    withDemoPhotos(contentSchema.parse(MOCK_RAW_CONTENT_A)),
+    withDemoPhotos(contentSchema.parse(MOCK_RAW_CONTENT_B)),
   );
   const guests: GuestDTO[] = clone(MOCK_GUESTS as GuestDTO[]);
   const guestGroups: GuestGroupDTO[] = clone(MOCK_GROUPS as GuestGroupDTO[]);

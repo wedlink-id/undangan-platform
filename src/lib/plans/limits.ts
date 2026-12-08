@@ -26,7 +26,11 @@ export function checkGuestLimit(
       ok: false,
       code: 'guest_limit',
       limit: plan.guestLimit,
-      message: `Paket ${plan.name} membatasi ${plan.guestLimit} tamu. Upgrade paket untuk menambah tamu lagi.`,
+      // guestLimit 0 = paket tanpa link nama tamu (docs/13 §1).
+      message:
+        plan.guestLimit === 0
+          ? `Paket ${plan.name} tidak termasuk link nama tamu. Upgrade ke Premium untuk menambahkan tamu.`
+          : `Paket ${plan.name} membatasi ${plan.guestLimit} tamu. Upgrade paket untuk menambah tamu lagi.`,
     };
   }
   return { ok: true, remaining: remainingOf(plan.guestLimit, currentCount + adding) };

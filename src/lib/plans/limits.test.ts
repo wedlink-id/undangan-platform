@@ -47,6 +47,17 @@ describe('checkGuestLimit', () => {
     expect(checkGuestLimit(basic, 49).ok).toBe(true);
   });
 
+  it('guestLimit 0 berarti tanpa link nama tamu (pesan khusus)', () => {
+    const noGuestLink: PlanRecord = { ...basic, guestLimit: 0 };
+    const result = checkGuestLimit(noGuestLink, 0);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.limit).toBe(0);
+      expect(result.message).toContain('tidak termasuk link nama tamu');
+      expect(result.message).toContain('Premium');
+    }
+  });
+
   it('null = tanpa batas', () => {
     const result = checkGuestLimit(eksklusif, 5000);
     expect(result.ok).toBe(true);

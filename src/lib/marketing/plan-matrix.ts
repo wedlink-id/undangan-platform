@@ -194,7 +194,10 @@ export const TIER_LABEL: Record<PlanTier, string> = {
   luxury: 'Luxury',
 };
 
-/** Tier yang direkomendasikan (docs/14 §2.10). */
+/**
+ * Tier yang ditandai "Rekomendasi" (pilihan redaksi, bukan klaim pemakaian —
+ * angka pemakaian hanya boleh dari data nyata).
+ */
 export const RECOMMENDED_TIER: PlanTier = 'eksklusif';
 
 /**

@@ -192,7 +192,9 @@ describe('repository mock — paket & tema', () => {
     const repo = createMockRepositories();
     const plans = await repo.plans.listActive();
     expect(plans.map((p) => p.tier)).toEqual(['basic', 'premium', 'eksklusif', 'luxury']);
-    expect(plans[0]?.guestLimit).toBe(50);
+    // docs/13 §1: Basic tanpa link nama tamu, Premium 100, lainnya tanpa batas.
+    expect(plans[0]?.guestLimit).toBe(0);
+    expect(plans[1]?.guestLimit).toBe(100);
     expect(await repo.plans.get('luxury')).toMatchObject({ galleryLimit: 20, guestLimit: null });
   });
 

@@ -43,7 +43,9 @@ function theme(patch: Partial<CatalogTheme> = {}): CatalogTheme {
     usageCount30d: 0,
     sortOrder: 1,
     previewImage: '/p.webp',
-    variants: [{ id: 'a', name: 'A', swatches: ['#111111'], image: '/a.webp' }],
+    variants: [
+      { id: 'a', name: 'A', swatches: ['#111111'], image: '/a.webp', heroImage: '/hero.webp' },
+    ],
     opening: 'fade',
     supports: ['cover'],
     ...patch,
@@ -100,6 +102,12 @@ describe('fitur per paket', () => {
     expect(lines).toContain('Galeri 2 foto');
     expect(lines).toContain('Hingga 50 tamu');
     expect(lines).toContain('Amplop digital');
+  });
+
+  it('guestLimit 0 ditulis "Tanpa link nama tamu" (docs/13 §1)', () => {
+    const lines = planFeatureLines(plan({ guestLimit: 0 }));
+    expect(lines).toContain('Tanpa link nama tamu');
+    expect(planHighlights(plan({ guestLimit: 0 }))[0]).toBe('Tanpa link nama tamu');
   });
 
   it('tamu tanpa batas saat guestLimit null', () => {

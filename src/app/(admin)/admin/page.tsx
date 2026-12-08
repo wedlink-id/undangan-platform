@@ -62,7 +62,9 @@ export default async function AdminPage() {
                     ) : null}
                   </td>
                   <td className="py-2 pr-3">{plan.galleryLimit}</td>
-                  <td className="py-2 pr-3">{plan.guestLimit ?? 'Tanpa batas'}</td>
+                  <td className="py-2 pr-3">
+                    {plan.guestLimit === 0 ? 'Tanpa link tamu' : (plan.guestLimit ?? 'Tanpa batas')}
+                  </td>
                 </tr>
               ))}
             </tbody>

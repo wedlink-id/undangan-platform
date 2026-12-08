@@ -140,6 +140,7 @@ function Hero({ data, invitation, layout, tokens }: SectionProps<'hero'>) {
             <Photo
               src={data.photo}
               alt={t('hero.photoAlt')}
+              art="scene"
               aspect="aspect-[4/5]"
               rounded="rounded-none"
               monogram={(couple?.bride.name || 'L').slice(0, 1)}
@@ -160,6 +161,7 @@ function Hero({ data, invitation, layout, tokens }: SectionProps<'hero'>) {
         <Photo
           src={data.photo}
           alt={t('hero.photoAlt')}
+          art="scene"
           aspect="h-full"
           rounded="rounded-none"
           monogram={(couple?.bride.name || 'L').slice(0, 1)}

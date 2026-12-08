@@ -78,7 +78,8 @@ export const MOCK_PLANS: ReadonlyArray<PlanRecord> = [
     price: 50000,
     priceBefore: 75000,
     galleryLimit: 2,
-    guestLimit: 50,
+    // 0 = paket Basic tidak menyertakan link nama tamu (docs/13 §1).
+    guestLimit: 0,
     features: { gift: false, story: false },
     isActive: true,
     sortOrder: 1,

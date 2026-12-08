@@ -139,7 +139,7 @@ test.describe.serial('Manajemen tamu', () => {
     await page.getByTestId('guest-tab-impor').click();
 
     const rows = ['nama,sapaan,telepon,grup,jumlah'];
-    for (let index = 0; index < 51; index += 1) {
+    for (let index = 0; index < 3; index += 1) {
       rows.push(`Tamu ${index},Bapak,,,2`);
     }
     await page.getByTestId('import-file').setInputFiles({
@@ -147,9 +147,12 @@ test.describe.serial('Manajemen tamu', () => {
       mimeType: 'text/csv',
       buffer: Buffer.from(rows.join('\n')),
     });
-    await expect(page.getByTestId('import-preview')).toContainText('51 siap diimpor');
+    await expect(page.getByTestId('import-preview')).toContainText('3 siap diimpor');
     await page.getByTestId('confirm-import').click();
-    await expect(page.getByText(/membatasi 50 tamu/i)).toBeVisible({ timeout: 20_000 });
+    // Basic tidak menyertakan link nama tamu (docs/13 §1).
+    await expect(page.getByText(/tidak termasuk link nama tamu/i)).toBeVisible({
+      timeout: 20_000,
+    });
   });
 
   test('1000 tamu: impor & tabel ter-virtualisasi', async ({ page }, testInfo) => {

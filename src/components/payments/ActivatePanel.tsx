@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Alert, Badge, Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { guestQuotaLabel } from '@/lib/plans/quota-label';
 import { PAYMENT_SETTINGS, formatRupiah, planRank, quoteOrder } from '@/lib/payments/pricing';
 import {
   ORDER_STATUS_LABEL,
@@ -239,8 +240,7 @@ export function ActivatePanel({ invitation, plans, orders }: ActivatePanelProps)
                       {disabled ? <Badge tone="muted">Tidak tersedia</Badge> : null}
                     </span>
                     <span className="text-muted mt-1 block text-xs">
-                      Galeri {plan.galleryLimit} · Tamu{' '}
-                      {plan.guestLimit === null ? 'tanpa batas' : plan.guestLimit}
+                      Galeri {plan.galleryLimit} · Tamu {guestQuotaLabel(plan.guestLimit)}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">

@@ -9,10 +9,13 @@ import type { MarqueeItem } from '@/components/marketing/home/MarqueeSection';
  * dan sudah ada di katalog; tidak ada angka atau nama klien yang dikarang.
  */
 export function toHeroMockup(theme: CatalogTheme): HeroMockup {
+  const variant = theme.variants[0];
   return {
     slug: theme.slug,
     name: theme.name,
-    image: theme.variants[0]?.image ?? theme.previewImage,
+    image: variant?.heroImage ?? theme.previewImage,
+    variant: variant?.name ?? '',
+    variantId: variant?.id ?? '',
   };
 }
 

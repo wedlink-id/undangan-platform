@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Papa from 'papaparse';
 import { importGuestsAction } from '@/features/guests/manage-actions';
+import { guestQuotaLabel } from '@/lib/plans/quota-label';
 import { buildImportPreview, type ImportPreview } from '@/lib/guests/import';
 import { Alert, Card } from '@/components/ui/card';
 import type { GuestDTO, InvitationDTO, PlanRecord } from '@/types/dto';
@@ -89,7 +90,7 @@ export function ImportGuests({
         <h2 className="text-sm font-semibold">Impor tamu (CSV / XLSX)</h2>
         <p className="text-muted text-xs">
           Kolom: nama, sapaan, telepon, grup, jumlah. Duplikat & baris tidak valid tidak akan
-          diimpor. Kuota paket {plan.guestLimit ?? 'tanpa batas'} (saat ini {existing.length} tamu).
+          diimpor. Kuota paket {guestQuotaLabel(plan.guestLimit)} (saat ini {existing.length} tamu).
         </p>
       </div>
 

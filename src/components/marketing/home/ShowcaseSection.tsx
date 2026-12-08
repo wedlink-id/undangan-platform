@@ -38,14 +38,17 @@ export function ShowcaseSection({ items }: { items: ShowcaseItem[] }) {
           data-testid="showcase-slider"
         >
           {items.map((item) => (
-            <li key={item.slug} className="w-[13.5rem] min-w-[13.5rem] shrink-0 snap-start">
+            <li
+              key={item.slug}
+              className="w-[16rem] min-w-[16rem] shrink-0 snap-start sm:w-[18rem] sm:min-w-[18rem]"
+            >
               <article className="flex h-full flex-col overflow-hidden rounded-[22px] border border-black/5 bg-white shadow-[0_18px_44px_-34px_rgba(0,0,0,0.55)]">
-                <div className="relative aspect-[3/4] bg-[#f5f2f1]">
+                <div className="relative aspect-[4/5] bg-[#f5f2f1]">
                   <Image
                     src={item.image}
                     alt={`Pratinjau tema ${item.name}`}
                     fill
-                    sizes="216px"
+                    sizes="(max-width: 640px) 256px, 288px"
                     loading="lazy"
                     className="object-cover"
                   />

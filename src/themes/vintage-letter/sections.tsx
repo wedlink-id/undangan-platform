@@ -154,6 +154,7 @@ function Hero({ data, invitation, tokens, layout }: SectionProps<'hero'>) {
       <Photo
         src={data.photo}
         alt={t('hero.photoAlt')}
+        art="scene"
         aspect={preset === 'hero-split' ? 'aspect-[4/5]' : 'aspect-[3/4]'}
         rounded="rounded-none"
         monogram={(couple?.bride.name || 'L').slice(0, 1)}
@@ -286,7 +287,13 @@ function Gallery({ data, layout }: SectionProps<'gallery'>) {
             <Reveal key={`${item.url}-${index}`} delay={index * 0.04}>
               <div className="relative">
                 <PhotoCorners />
-                <Photo src={item.url} alt={item.alt} aspect="aspect-[4/5]" rounded="rounded-none" />
+                <Photo
+                  src={item.url}
+                  alt={item.alt}
+                  aspect="aspect-[4/5]"
+                  rounded="rounded-none"
+                  art="gallery"
+                />
               </div>
             </Reveal>
           ))}
@@ -297,7 +304,13 @@ function Gallery({ data, layout }: SectionProps<'gallery'>) {
             <li key={`${item.url}-${index}`} className="w-48 shrink-0 snap-center">
               <div className="relative">
                 <PhotoCorners />
-                <Photo src={item.url} alt={item.alt} aspect="aspect-[4/5]" rounded="rounded-none" />
+                <Photo
+                  src={item.url}
+                  alt={item.alt}
+                  aspect="aspect-[4/5]"
+                  rounded="rounded-none"
+                  art="gallery"
+                />
                 <p className="mt-2 text-center text-[0.6rem] tracking-[0.24em] uppercase opacity-60">
                   No. {String(index + 1).padStart(2, '0')}
                 </p>

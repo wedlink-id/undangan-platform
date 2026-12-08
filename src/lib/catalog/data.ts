@@ -23,6 +23,8 @@ export function buildCatalogThemes(
         image:
           manifest.mockups?.find((mockup) => mockup.colorwayId === colorway.id)?.images[0] ??
           manifest.previewImage,
+        // Pipa mockup juga menyimpan satu layar penuh (2x) untuk hero beranda.
+        heroImage: `/themes/${manifest.slug}/hero/${colorway.id}.webp`,
       }));
       return [
         {

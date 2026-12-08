@@ -95,7 +95,7 @@ export function SiteHeader() {
       <nav
         aria-label="Navigasi utama"
         data-testid="site-header"
-        className="mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-black/5 bg-white/95 px-3 py-2 shadow-[0_14px_34px_-26px_rgba(0,0,0,0.5)] backdrop-blur sm:gap-4 sm:px-5"
+        className="mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-white/60 bg-white/80 px-3 py-2 shadow-[0_14px_34px_-26px_rgba(0,0,0,0.5)] backdrop-blur-xl backdrop-saturate-150 sm:gap-4 sm:px-5"
       >
         <Link href="/" className="shrink-0" data-testid="site-logo">
           <BrandLogo />

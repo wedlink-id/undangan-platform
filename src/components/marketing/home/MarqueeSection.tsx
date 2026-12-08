@@ -36,7 +36,7 @@ export function MarqueeSection({ items }: { items: MarqueeItem[] }) {
             <li
               key={`${item.id}-${index}`}
               aria-hidden={index >= items.length ? true : undefined}
-              className="relative h-24 w-36 shrink-0 overflow-hidden rounded-2xl border border-black/5 bg-white sm:h-28 sm:w-44"
+              className="relative h-32 w-48 shrink-0 overflow-hidden rounded-2xl border border-black/5 bg-white sm:h-40 sm:w-60"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- marquee berisi 20+ thumbnail; next/image mahal di sini */}
               <img

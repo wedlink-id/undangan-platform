@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { HERO } from '@/lib/marketing/copy';
 import { cn } from '@/lib/utils';
 import { Parallax } from '@/components/marketing/Parallax';
@@ -10,33 +10,23 @@ import { Parallax } from '@/components/marketing/Parallax';
 export interface HeroMockup {
   slug: string;
   name: string;
+  /** Satu layar penuh hasil pipa mockup (2x), tajam di layar retina. */
   image: string;
+  variant: string;
+  variantId: string;
 }
 
 /**
- * Hero beranda (docs/14 §2.1): judul + aksen script, dua CTA, rotasi mockup
- * tema asli, dan tiga pilar bernomor. Rotasi hanya mengganti opacity (tanpa
- * layout shift) dan berhenti saat `prefers-reduced-motion`.
+ * Hero beranda (docs/14 §2.1): judul + aksen script, dua CTA, satu ponsel
+ * besar yang tajam (gambar 420×747 @2x, bukan kartu 3 HP yang mengecil),
+ * pemilih tema kecil, dan tiga pilar bernomor.
  */
 export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
-  const [index, setIndex] = useState(0);
-  const frames = mockups.slice(0, 4);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const active = mockups[activeIndex] ?? mockups[0];
+  if (!active) return null;
 
-  useEffect(() => {
-    if (frames.length < 2) return;
-    if (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % frames.length);
-    }, 4200);
-    return () => window.clearInterval(timer);
-  }, [frames.length]);
-
-  const active = frames[index] ?? frames[0];
+  const href = `/design/coba/${active.slug}${active.variantId ? `?varian=${active.variantId}` : ''}`;
 
   return (
     <section
@@ -47,7 +37,7 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -right-24 size-[22rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(225,29,72,0.16),transparent_65%)]"
       />
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-[1.02fr_0.98fr]">
         <div>
           <p className="text-primary text-[0.62rem] font-semibold tracking-[0.24em] uppercase">
             {HERO.eyebrow}
@@ -81,40 +71,8 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
             </Link>
           </div>
           <p className="text-muted mt-2 text-[0.7rem]">{HERO.note}</p>
-        </div>
 
-        <div className="relative">
-          <Parallax strength={14}>
-            <div className="relative mx-auto aspect-[4/5] w-full max-w-[19rem]">
-              {frames.map((mockup, frameIndex) => (
-                <Image
-                  key={mockup.slug}
-                  src={mockup.image}
-                  alt={`Mockup tema ${mockup.name}`}
-                  fill
-                  priority={frameIndex === 0}
-                  fetchPriority={frameIndex === 0 ? 'high' : 'auto'}
-                  // Ukuran kartu maksimal 19rem → cukup unduh varian 320px.
-                  sizes="(max-width: 640px) 304px, 320px"
-                  className={cn(
-                    'rounded-[28px] border border-black/5 object-cover shadow-[0_30px_60px_-40px_rgba(0,0,0,0.6)] transition-opacity duration-700',
-                    frameIndex === index ? 'opacity-100' : 'opacity-0',
-                  )}
-                />
-              ))}
-              {active ? (
-                <Link
-                  href={`/design/coba/${active.slug}`}
-                  data-testid="hero-mockup-link"
-                  className="absolute right-3 bottom-3 rounded-full bg-white/90 px-3 py-1.5 text-[0.68rem] font-semibold shadow"
-                >
-                  {active.name} · coba
-                </Link>
-              ) : null}
-            </div>
-          </Parallax>
-
-          <ul className="mt-5 grid gap-2 sm:grid-cols-3">
+          <ul className="mt-6 grid gap-2 sm:grid-cols-3">
             {HERO.pillars.map((pillar) => (
               <li key={pillar.number} className="rounded-2xl border border-black/5 bg-white/80 p-3">
                 <p className="text-primary font-display text-sm">{pillar.number}</p>
@@ -123,6 +81,62 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
               </li>
             ))}
           </ul>
+        </div>
+
+        <div className="relative">
+          <Parallax strength={12}>
+            <div className="relative mx-auto w-[15.5rem] sm:w-[17.5rem]">
+              {/* Bingkai ponsel: sudut membulat, bezel tipis, bayangan lembut. */}
+              <div className="relative rounded-[2.2rem] border border-black/10 bg-black/85 p-1.5 shadow-[0_36px_70px_-40px_rgba(0,0,0,0.65)]">
+                <div className="relative overflow-hidden rounded-[1.85rem] bg-[#f5f2f1]">
+                  <Image
+                    key={active.slug}
+                    src={active.image}
+                    alt={`Pratinjau tema ${active.name}`}
+                    width={420}
+                    height={747}
+                    priority
+                    fetchPriority="high"
+                    sizes="(max-width: 640px) 248px, 280px"
+                    className="h-auto w-full object-cover"
+                  />
+                </div>
+              </div>
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-10 -bottom-3 -z-10 h-6 rounded-full bg-black/20 blur-xl"
+              />
+            </div>
+          </Parallax>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+            {mockups.slice(0, 4).map((mockup, index) => (
+              <button
+                key={mockup.slug}
+                type="button"
+                data-testid={`hero-theme-switch-${mockup.slug}`}
+                aria-pressed={index === activeIndex}
+                onClick={() => setActiveIndex(index)}
+                className={cn(
+                  'rounded-full border px-2.5 py-1 text-[0.66rem] font-medium transition-colors',
+                  index === activeIndex
+                    ? 'border-black bg-black text-white'
+                    : 'border-black/10 bg-white text-black/60 hover:border-black/30',
+                )}
+              >
+                {mockup.name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-center">
+            <Link
+              href={href}
+              data-testid="hero-mockup-link"
+              className="text-primary text-[0.72rem] font-semibold underline underline-offset-4"
+            >
+              Lihat {active.name} · {active.variant}
+            </Link>
+          </p>
         </div>
       </div>
     </section>

@@ -63,7 +63,7 @@ on conflict (id) do nothing;
 -- --- Plans (harga contoh, bisa diubah dari admin) --------------------------
 insert into public.plans (tier, name, price, price_before, gallery_limit, guest_limit, features, sort_order)
 values
-  ('basic', 'Basic', 50000, 75000, 2, 50,
+  ('basic', 'Basic', 50000, 75000, 2, 0,
    '{"gift":false,"story":false,"bilingual":false,"customDomain":false,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false}',
    1),
   ('premium', 'Premium', 110000, 160000, 10, 100,

@@ -46,8 +46,9 @@ export const SHOWCASE = {
 } as const;
 
 export const FEATURED = {
-  title: 'Desain paling sering dipilih',
-  lead: 'Empat tema favorit bulan ini. Semua bisa diganti kapan saja tanpa menyusun ulang isi undangan.',
+  // Tanpa data pemakaian, judul tidak boleh mengklaim "paling sering dipilih".
+  title: 'Desain unggulan',
+  lead: 'Empat tema pilihan redaksi. Semua bisa diganti kapan saja tanpa menyusun ulang isi undangan.',
   tabs: [
     { id: 'semua', label: 'Semua' },
     { id: 'adat', label: 'Adat' },

@@ -19,7 +19,9 @@ function theme(patch: Partial<CatalogTheme> = {}): CatalogTheme {
     usageCount30d: 0,
     sortOrder: 1,
     previewImage: '/p.webp',
-    variants: [{ id: 'a', name: 'A', swatches: ['#111111'], image: '/a.webp' }],
+    variants: [
+      { id: 'a', name: 'A', swatches: ['#111111'], image: '/a.webp', heroImage: '/hero.webp' },
+    ],
     opening: 'fade',
     supports: ['cover'],
     ...patch,

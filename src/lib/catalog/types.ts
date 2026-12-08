@@ -6,7 +6,10 @@ export interface CatalogVariant {
   id: string;
   name: string;
   swatches: string[];
+  /** Kartu 3 HP untuk katalog. */
   image: string;
+  /** Satu layar penuh untuk hero beranda (dihasilkan pipa mockup, 2x). */
+  heroImage: string;
 }
 
 /**

@@ -43,6 +43,13 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Navbar mengambang (docs/14 §1): judul section tidak boleh tertutup. */
+  scroll-padding-top: 5.75rem;
+}
+
+/* Semua anchor/section boleh menerima fokus & lompatan gulir tanpa tertutup. */
+[id] {
+  scroll-margin-top: 5.75rem;
 }
 
 body {

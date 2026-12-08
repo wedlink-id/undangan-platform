@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getRepositories } from '@/lib/repositories';
+import { withDemoPhotos } from '@/lib/demo/photos';
 import { MOCK_RAW_CONTENT_A } from '@/lib/repositories/mock/data';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
@@ -22,7 +23,7 @@ function demoInvitation(themeSlug: string): PublicInvitationDTO {
     plan: 'premium',
     status: 'active',
     lang: 'id',
-    content: contentSchema.parse(MOCK_RAW_CONTENT_A),
+    content: withDemoPhotos(contentSchema.parse(MOCK_RAW_CONTENT_A)),
     design: {},
     sectionOrder: [
       'cover',

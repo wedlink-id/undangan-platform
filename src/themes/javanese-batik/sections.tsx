@@ -135,6 +135,7 @@ function Hero({ data, invitation, layout, tokens }: SectionProps<'hero'>) {
               <Photo
                 src={data.photo}
                 alt={t('hero.photoAlt')}
+                art="scene"
                 aspect="aspect-[3/4]"
                 rounded="rounded-none"
                 monogram={(couple?.bride.name || 'L').slice(0, 1)}
@@ -153,6 +154,7 @@ function Hero({ data, invitation, layout, tokens }: SectionProps<'hero'>) {
         <Photo
           src={data.photo}
           alt={t('hero.photoAlt')}
+          art="scene"
           aspect="h-full"
           rounded="rounded-none"
           monogram={(couple?.bride.name || 'L').slice(0, 1)}
@@ -268,7 +270,13 @@ function Gallery({ data, layout, tokens }: SectionProps<'gallery'>) {
         {data.map((item, index) => (
           <Reveal key={`${item.url}-${index}`} delay={index * 0.05}>
             <div className="relative overflow-hidden rounded-[var(--radius)] border border-[var(--c-accent)]/40">
-              <Photo src={item.url} alt={item.alt} aspect="aspect-[4/5]" rounded="rounded-none" />
+              <Photo
+                src={item.url}
+                alt={item.alt}
+                aspect="aspect-[4/5]"
+                rounded="rounded-none"
+                art="gallery"
+              />
               <BatikKawung
                 tokens={tokens}
                 opacity={0.08}

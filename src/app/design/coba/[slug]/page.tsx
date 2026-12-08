@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { UseThemeButton } from '@/components/marketing/UseThemeButton';
 import { getSessionUser } from '@/lib/auth/session';
+import { withDemoPhotos } from '@/lib/demo/photos';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { MOCK_RAW_CONTENT_A } from '@/lib/repositories/mock/data';
 import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
@@ -69,7 +70,7 @@ export default async function ThemeDemoPage({
     plan: manifest.tier,
     status: 'trial',
     lang: 'id',
-    content: contentSchema.parse(MOCK_RAW_CONTENT_A),
+    content: withDemoPhotos(contentSchema.parse(MOCK_RAW_CONTENT_A)),
     design: colorway ? { colorwayId: colorway } : {},
     sectionOrder: SECTION_ORDER,
     sectionVisible: { video: false, livestream: false },

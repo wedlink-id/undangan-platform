@@ -7,6 +7,7 @@ import {
   deleteGuestAction,
   regenerateCodesAction,
 } from '@/features/guests/manage-actions';
+import { guestQuotaLabel } from '@/lib/plans/quota-label';
 import { GuestFormDialog } from '@/components/guests/GuestFormDialog';
 import { ImportGuests } from '@/components/guests/ImportGuests';
 import { GroupsPanel } from '@/components/guests/GroupsPanel';
@@ -180,7 +181,7 @@ export function GuestManager({
           <h1 className="font-display text-2xl">Tamu</h1>
           <p className="text-muted text-sm" data-testid="guest-stats">
             {stats.total} tamu · {stats.opened} dibuka · {stats.attendingPax} hadir ·{' '}
-            {stats.pendingRsvp} belum RSVP · kuota paket {plan.guestLimit ?? 'tanpa batas'}
+            {stats.pendingRsvp} belum RSVP · kuota paket {guestQuotaLabel(plan.guestLimit)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

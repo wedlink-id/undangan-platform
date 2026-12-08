@@ -162,6 +162,7 @@ function Hero({ data, invitation, layout, tokens }: SectionProps<'hero'>) {
       <Photo
         src={data.photo}
         alt={t('hero.photoAlt')}
+        art="scene"
         aspect={preset === 'hero-arch' ? 'aspect-[3/4]' : 'aspect-[4/5]'}
         rounded={
           preset === 'hero-arch' ? 'rounded-t-[999px] rounded-b-[var(--radius)]' : 'rounded-none'
@@ -284,7 +285,13 @@ function Gallery({ data, layout }: SectionProps<'gallery'>) {
             }
           >
             <div className="relative border border-[var(--c-accent)]/45 p-1">
-              <Photo src={item.url} alt={item.alt} aspect="aspect-[4/5]" rounded="rounded-none" />
+              <Photo
+                src={item.url}
+                alt={item.alt}
+                aspect="aspect-[4/5]"
+                rounded="rounded-none"
+                art="gallery"
+              />
             </div>
           </li>
         ))}

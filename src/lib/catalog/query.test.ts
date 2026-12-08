@@ -26,7 +26,9 @@ function theme(patch: Partial<CatalogTheme> = {}): CatalogTheme {
     usageCount30d: 0,
     sortOrder: 1,
     previewImage: '/themes/tema-a/mockups/a.webp',
-    variants: [{ id: 'a', name: 'A', swatches: ['#111111'], image: '/a.webp' }],
+    variants: [
+      { id: 'a', name: 'A', swatches: ['#111111'], image: '/a.webp', heroImage: '/hero.webp' },
+    ],
     opening: 'fade',
     supports: ['cover'],
     ...patch,
@@ -48,7 +50,15 @@ const THEMES: CatalogTheme[] = [
     tags: ['adat', 'jawa', 'batik'],
     tier: 'eksklusif',
     palette: ['#5a3a22', '#c9a24b'],
-    variants: [{ id: 'soga', name: 'Soga', swatches: ['#5a3a22'], image: '/j.webp' }],
+    variants: [
+      {
+        id: 'soga',
+        name: 'Soga',
+        swatches: ['#5a3a22'],
+        image: '/j.webp',
+        heroImage: '/j-hero.webp',
+      },
+    ],
     flexible: false,
   }),
   theme({

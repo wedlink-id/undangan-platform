@@ -1,10 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { m } from 'motion/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { useReveal } from '@/themes/_core/motion/useReveal';
+import { DemoArt, type DemoArtVariant } from '@/themes/_shared/DemoArt';
 
 export function Section({
   id,
@@ -53,6 +52,16 @@ export function SectionTitle({
   );
 }
 
+/**
+ * Reveal saat masuk viewport untuk isi undangan.
+ *
+ * Memakai IntersectionObserver + transisi CSS, bukan animasi berbasis library:
+ * versi lama meninggalkan wrapper di opasitas ~0 saat halaman dibuka dari balik
+ * lapisan cover, sehingga foto dan section tidak pernah muncul. Versi ini:
+ *  - langsung menampilkan isi bila sudah terlihat saat mount,
+ *  - punya pengaman 1,2 dtk sehingga isi tidak mungkin tertinggal tersembunyi,
+ *  - menghormati `prefers-reduced-motion` (tanpa geser, durasi mendekati nol).
+ */
 export function Reveal({
   children,
   delay = 0,
@@ -64,24 +73,64 @@ export function Reveal({
   y?: number;
   className?: string;
 }) {
-  const reveal = useReveal({ delay, y });
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      setShown(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShown(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+    );
+    observer.observe(element);
+
+    // Pengaman: jangan biarkan isi undangan tersembunyi bila observer tidak
+    // pernah melapor (mis. bagian dirender di balik overlay cover).
+    const safety = window.setTimeout(() => setShown(true), 1200);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(safety);
+    };
+  }, []);
+
   return (
-    <m.div
-      initial={reveal.initial}
-      whileInView={reveal.whileInView}
-      viewport={reveal.viewport}
-      transition={reveal.transition}
-      className={className}
+    <div
+      ref={ref}
+      data-reveal={shown ? 'in' : 'out'}
+      style={shown && delay > 0 ? { transitionDelay: `${delay}ms` } : undefined}
+      className={cn(
+        'transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0',
+        shown ? 'translate-y-0 opacity-100' : 'opacity-0',
+        className,
+      )}
+      data-offset-y={y}
     >
       {children}
-    </m.div>
+    </div>
   );
 }
 
 /**
- * Foto dengan placeholder rapi (gradien + inisial) selama aset asli belum ada.
- * Tidak memakai next/image agar URL placeholder yang belum ada tidak
- * menghasilkan broken image; semuanya jatuh ke placeholder yang sama.
+ * Foto dengan pengganti seni prosedural bila aset asli belum ada
+ * (docs/ASET-DEMO.md): siluet pasangan, lengkung ornamen, dan monogram yang
+ * mewarisi token warna tema — bukan kotak abu-abu. Begitu foto asli tersedia di
+ * `public/demo/`, gambar itulah yang tampil.
  */
 export function Photo({
   src,
@@ -89,6 +138,7 @@ export function Photo({
   className,
   aspect = 'aspect-[3/4]',
   monogram,
+  art,
   rounded = 'rounded-[var(--radius)]',
 }: {
   src?: string;
@@ -96,31 +146,32 @@ export function Photo({
   className?: string;
   aspect?: string;
   monogram?: string;
+  /** Variasi seni pengganti; default diturunkan dari rasio bingkai. */
+  art?: DemoArtVariant;
   rounded?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const showPlaceholder = !src || failed;
+  const variant: DemoArtVariant = art ?? (aspect.includes('square') ? 'gallery' : 'portrait');
 
   return (
     <div
       className={cn(
-        'relative overflow-hidden bg-[linear-gradient(150deg,color-mix(in_oklab,var(--c-accent)_28%,var(--c-bg)),color-mix(in_oklab,var(--c-primary)_22%,var(--c-bg)))]',
+        'relative overflow-hidden bg-[color-mix(in_oklab,var(--c-accent)_16%,var(--c-bg))]',
         aspect,
         rounded,
         className,
       )}
     >
       {showPlaceholder ? (
-        <div className="absolute inset-0 grid place-items-center">
+        <>
+          <DemoArt variant={variant} monogram={monogram ?? alt.slice(0, 1).toUpperCase()} />
           <span
             aria-hidden="true"
-            className="font-script text-4xl opacity-45"
-            style={{ color: 'var(--c-text)' }}
-          >
-            {monogram ?? alt.slice(0, 1).toUpperCase()}
-          </span>
-          <span className="absolute inset-3 rounded-[calc(var(--radius)-6px)] border border-white/40" />
-        </div>
+            className="absolute inset-3 rounded-[calc(var(--radius)-6px)] border border-white/40"
+          />
+          <span className="sr-only">{alt}</span>
+        </>
       ) : (
         <Image
           src={src}

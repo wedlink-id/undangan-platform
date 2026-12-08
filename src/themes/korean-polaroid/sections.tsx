@@ -19,12 +19,14 @@ function PolaroidCard({
   alt,
   caption,
   tilt = -3,
+  art,
   className = '',
 }: {
   src?: string;
   alt: string;
   caption?: string;
   tilt?: number;
+  art?: 'portrait' | 'scene' | 'gallery';
   className?: string;
 }) {
   return (
@@ -32,7 +34,7 @@ function PolaroidCard({
       className={`relative bg-[var(--c-surface)] p-2.5 pb-7 shadow-[0_18px_36px_-24px_rgba(0,0,0,0.55)] motion-safe:transition-transform motion-safe:duration-500 motion-safe:hover:-translate-y-1 ${className}`}
       style={{ rotate: `${tilt}deg` }}
     >
-      <Photo src={src} alt={alt} aspect="aspect-[4/5]" rounded="rounded-none" />
+      <Photo src={src} alt={alt} aspect="aspect-[4/5]" art={art} rounded="rounded-none" />
       {caption ? (
         <figcaption className="font-script absolute inset-x-2 bottom-1.5 truncate text-center text-sm text-[var(--c-text)]/80">
           {caption}
@@ -152,7 +154,13 @@ function Hero({ data, invitation, layout }: SectionProps<'hero'>) {
       <Section id="hero" layout="hero-framed" className="px-6">
         <Reveal>
           <div className="mx-auto w-full max-w-[19rem]">
-            <PolaroidCard src={data.photo} alt={t('hero.photoAlt')} caption="our day" tilt={-2} />
+            <PolaroidCard
+              src={data.photo}
+              alt={t('hero.photoAlt')}
+              art="scene"
+              caption="our day"
+              tilt={-2}
+            />
             <div className="mt-5 text-center">{names}</div>
           </div>
         </Reveal>
@@ -166,7 +174,13 @@ function Hero({ data, invitation, layout }: SectionProps<'hero'>) {
         <div className="text-center">{names}</div>
       </Reveal>
       <div className="mt-6">
-        <PolaroidCard src={data.photo} alt={t('hero.photoAlt')} caption="studio · 2027" tilt={2} />
+        <PolaroidCard
+          src={data.photo}
+          alt={t('hero.photoAlt')}
+          art="scene"
+          caption="studio · 2027"
+          tilt={2}
+        />
       </div>
     </Section>
   );

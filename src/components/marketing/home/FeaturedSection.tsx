@@ -87,12 +87,12 @@ export function FeaturedSection({ themes }: { themes: FeaturedTheme[] }) {
           {visible.slice(0, 4).map((theme) => (
             <li key={theme.slug}>
               <article className="flex h-full flex-col overflow-hidden rounded-[22px] border border-black/5 bg-white shadow-[0_20px_44px_-36px_rgba(0,0,0,0.6)]">
-                <div className="relative aspect-[4/3] bg-[#f5f2f1]">
+                <div className="relative aspect-[5/4] bg-[#f5f2f1]">
                   <Image
                     src={theme.image}
                     alt={`Mockup tema ${theme.name}`}
                     fill
-                    sizes="(max-width: 640px) 88vw, (max-width: 1024px) 45vw, 280px"
+                    sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 300px"
                     loading="lazy"
                     className="object-cover"
                   />
