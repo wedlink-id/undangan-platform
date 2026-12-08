@@ -27,6 +27,16 @@ const KIND_TO_ORNAMENT: Record<string, OrnamentName> = {
   'crescent-star': 'crescent-star',
   carving: 'carving',
   'gebyok-carving': 'carving',
+  // Bali (Fase 10B)
+  'candi-bentar': 'candi-bentar',
+  'bali-carving': 'karang-bentulu',
+  'penjor-offering': 'penjor',
+  'kamboja-petal': 'kamboja',
+  // Royal & sinematik (Fase 10B)
+  'velvet-curtain': 'curtain',
+  'gold-frame': 'gold-frame',
+  spotlight: 'spotlight',
+  'film-strip': 'film-strip',
   // Kayu & gelap
   'wood-grain': 'wood-texture',
   'film-grain': 'grain',

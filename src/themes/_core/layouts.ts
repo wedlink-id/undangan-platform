@@ -39,6 +39,11 @@ export const LAYOUT_CATALOG: Partial<Record<SectionKey, LayoutPreset[]>> = {
     { id: 'hero-full', label: 'Foto penuh', hint: 'Foto menutup layar, nama menimpanya.' },
     { id: 'hero-framed', label: 'Terbingkai arch', hint: 'Foto dalam bingkai lengkung.' },
     { id: 'hero-split', label: 'Split teks | foto', hint: 'Teks di atas, foto di bawah.' },
+    {
+      id: 'hero-arch',
+      label: 'Gapura lengkung',
+      hint: 'Foto di dalam gapura bertepi ganda, nama di bawahnya.',
+    },
   ],
   couple: [
     { id: 'couple-side', label: 'Berdampingan', hint: 'Dua kolom kiri–kanan.' },
@@ -47,15 +52,30 @@ export const LAYOUT_CATALOG: Partial<Record<SectionKey, LayoutPreset[]>> = {
       label: 'Bertumpuk selang-seling',
       hint: 'Mempelai bergantian kiri–kanan.',
     },
+    {
+      id: 'couple-carousel',
+      label: 'Kartu geser',
+      hint: 'Satu kartu per mempelai, geser horizontal.',
+    },
   ],
   events: [
     { id: 'events-cards', label: 'Kartu bertumpuk', hint: 'Satu kartu per acara.' },
     { id: 'events-timeline', label: 'Garis waktu', hint: 'Garis vertikal dengan titik acara.' },
+    {
+      id: 'events-numbered',
+      label: 'Daftar bernomor',
+      hint: 'Nomor besar di tepi, rincian acara di kanan.',
+    },
   ],
   gallery: [
     { id: 'gallery-grid', label: 'Grid 2 kolom', hint: 'Rapi dan cepat dimuat.' },
     { id: 'gallery-masonry', label: 'Masonry', hint: 'Tinggi foto bervariasi.' },
     { id: 'gallery-carousel', label: 'Carousel', hint: 'Geser horizontal, satu per satu.' },
+    {
+      id: 'gallery-filmstrip',
+      label: 'Strip film',
+      hint: 'Satu baris bergaya rol film, geser horizontal.',
+    },
   ],
 };
 

@@ -176,3 +176,74 @@ body {
     transform: translate3d(-40px, -40px, 0);
   }
 }
+
+/* --- Opening khas Fase 10B (docs/19 §6-§8) ------------------------------- */
+/* Bali: dua menara candi bentar bergeser keluar. */
+@keyframes gate-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+@keyframes gate-right {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* Royal: tirai beludru menyibak ke samping (skala horizontal). */
+@keyframes curtain-left-open {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes curtain-right-open {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Dark-moody: sorot melebar dari titik tengah. */
+@keyframes spotlight-open {
+  from {
+    transform: scale(0.15);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* Royal: kilau emas menyapu judul — hanya transform, bukan background-position. */
+@keyframes gold-sweep-x {
+  0%,
+  55% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  85%,
+  100% {
+    transform: translate3d(420%, 0, 0);
+  }
+}
+
+/*
+ * Pause semua animasi tema saat tab tidak aktif (docs/06 §5).
+ * `animation-play-state` tidak diwariskan, jadi dijeda lewat selektor turunan
+ * yang dibatasi wrapper Decor bertanda data-tab-hidden.
+ */
+[data-tab-hidden='true'],
+[data-tab-hidden='true'] * {
+  animation-play-state: paused !important;
+}

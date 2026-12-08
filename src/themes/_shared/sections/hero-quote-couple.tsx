@@ -52,6 +52,33 @@ export function Hero({ data, invitation, layout }: SectionProps<'hero'>) {
     />
   );
 
+  if (preset === 'hero-arch') {
+    return (
+      <Section id="hero" layout="hero-arch" className="px-6">
+        <Reveal>
+          <div className="mx-auto w-full max-w-[21rem]">
+            <div className="relative rounded-t-[999px] rounded-b-[calc(var(--radius)+8px)] border border-[var(--c-accent)]/60 p-2">
+              <div className="overflow-hidden rounded-t-[999px] rounded-b-[calc(var(--radius)+4px)]">
+                <Photo
+                  src={data.photo}
+                  alt={t('hero.photoAlt')}
+                  aspect="aspect-[3/4]"
+                  rounded="rounded-none"
+                  monogram={(couple?.bride.name || 'L').slice(0, 1)}
+                />
+              </div>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-3 rounded-t-[999px] rounded-b-[var(--radius)] border border-dashed border-[var(--c-accent)]/35"
+              />
+            </div>
+            <div className="mt-5 text-center">{names}</div>
+          </div>
+        </Reveal>
+      </Section>
+    );
+  }
+
   if (preset === 'hero-split') {
     return (
       <Section id="hero" data-layout="hero-split" className="px-6">
@@ -159,13 +186,31 @@ function PersonCard({
   );
 }
 
-/** Couple dengan preset berdampingan (default) atau bertumpuk selang-seling. */
+/** Couple dengan preset berdampingan (default), bertumpuk selang-seling, atau kartu geser. */
 export function Couple({ data, invitation, layout }: SectionProps<'couple'>) {
   const { t } = useLanguage();
   const invitationCouple = invitation?.content.couple;
   const groom = invitationCouple?.groom ?? data.groom;
   const bride = invitationCouple?.bride ?? data.bride;
+  const carousel = layout === 'couple-carousel';
   const stacked = layout === 'couple-stacked';
+
+  if (carousel) {
+    return (
+      <Section id="couple" layout="couple-carousel">
+        <SectionTitle eyebrow={t('couple.eyebrow')} title={t('couple.title')} />
+        <ul className="flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto pb-2">
+          <li className="w-[82%] min-w-[82%] shrink-0 snap-center rounded-[calc(var(--radius)+6px)] border border-current/10 bg-[color-mix(in_oklab,var(--c-surface)_92%,transparent)] p-4">
+            <PersonCard person={bride} role={t('couple.brideLabel')} align="left" />
+          </li>
+          <li className="w-[82%] min-w-[82%] shrink-0 snap-center rounded-[calc(var(--radius)+6px)] border border-current/10 bg-[color-mix(in_oklab,var(--c-surface)_92%,transparent)] p-4">
+            <PersonCard person={groom} role={t('couple.groomLabel')} align="left" />
+          </li>
+        </ul>
+        <OrnamentDivider className="mt-6 opacity-50" />
+      </Section>
+    );
+  }
 
   return (
     <Section id="couple" data-layout={stacked ? 'couple-stacked' : 'couple-side'}>

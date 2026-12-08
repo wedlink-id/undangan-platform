@@ -64,6 +64,7 @@ export function Gallery({ data, invitation, isPreview, layout }: SectionProps<'g
   const preset = layout ?? 'gallery-grid';
   const masonry = preset === 'gallery-masonry';
   const carousel = preset === 'gallery-carousel';
+  const filmstrip = preset === 'gallery-filmstrip';
 
   const renderItem = (item: (typeof data)[number], index: number) => (
     <Reveal
@@ -75,7 +76,9 @@ export function Gallery({ data, invitation, isPreview, layout }: SectionProps<'g
           ? 'mb-2.5 break-inside-avoid'
           : carousel
             ? 'min-w-[78%] shrink-0 snap-center'
-            : undefined
+            : filmstrip
+              ? 'min-w-[58%] shrink-0 snap-center'
+              : undefined
       }
     >
       <button
@@ -94,7 +97,7 @@ export function Gallery({ data, invitation, isPreview, layout }: SectionProps<'g
                 : index % 3 === 1
                   ? 'aspect-square'
                   : 'aspect-[4/5]'
-              : carousel
+              : carousel || filmstrip
                 ? 'aspect-[4/5]'
                 : 'aspect-square'
           }
@@ -118,9 +121,21 @@ export function Gallery({ data, invitation, isPreview, layout }: SectionProps<'g
             ? 'columns-2 gap-2.5'
             : carousel
               ? 'flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-2'
-              : 'grid grid-cols-2 gap-2.5'
+              : filmstrip
+                ? 'relative flex snap-x snap-mandatory gap-4 overflow-x-auto border-y-4 border-double border-current/25 bg-[color-mix(in_oklab,var(--c-text)_8%,transparent)] px-3 py-3'
+                : 'grid grid-cols-2 gap-2.5'
         }
       >
+        {filmstrip
+          ? Array.from({ length: 8 }).map((_, index) => (
+              <span
+                key={`sprocket-${index}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 h-1.5 bg-[repeating-linear-gradient(90deg,var(--c-bg)_0_6px,transparent_6px_14px)] opacity-70"
+                style={index === 0 ? { top: 2 } : { bottom: 2 }}
+              />
+            ))
+          : null}
         {data.map(renderItem)}
       </div>
 

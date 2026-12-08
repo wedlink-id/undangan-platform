@@ -435,6 +435,271 @@ export function WaxSeal({ tokens, className, opacity = 0.95 }: OrnamentProps) {
   );
 }
 
+/** Gerbang candi bentar: dua menara terbelah dengan ukiran bertingkat (Bali). */
+export function CandiBentar({ tokens, className, opacity = 0.9 }: OrnamentProps) {
+  const tower = (dir: 1 | -1) => {
+    const flip = dir === 1 ? '' : ' scale(-1,1)';
+    return (
+      <g transform={`translate(${dir === 1 ? 0 : 200},0)${flip}`}>
+        <path
+          d="M34 190 L34 96 L44 84 L44 62 L52 50 L60 62 L60 84 L70 96 L70 190"
+          fill="none"
+          stroke={hex(tokens, 'primary')}
+          strokeWidth="2.4"
+        />
+        <path
+          d="M42 118 L62 118 M42 134 L62 134 M42 150 L62 150 M42 166 L62 166"
+          stroke={hex(tokens, 'accent')}
+          strokeWidth="1.2"
+        />
+        <path
+          d="M52 50 L52 34 L56 28 L60 34 L60 50"
+          fill="none"
+          stroke={hex(tokens, 'accent')}
+          strokeWidth="1.6"
+        />
+      </g>
+    );
+  };
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 200 200"
+      preserveAspectRatio="xMidYMax meet"
+      data-ornament="candi-bentar"
+      style={{ opacity }}
+    >
+      {tower(1)}
+      {tower(-1)}
+      <circle cx="100" cy="120" r="4" fill={hex(tokens, 'accent')} />
+    </svg>
+  );
+}
+
+/** Karang bentulu: sulur daun melengkung khas ukiran Bali. */
+export function KarangBentulu({ tokens, className, opacity = 0.55 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 200 120"
+      preserveAspectRatio="none"
+      data-ornament="karang-bentulu"
+      style={{ opacity }}
+    >
+      <g fill="none" stroke={hex(tokens, 'accent')} strokeWidth="1.6" strokeLinecap="round">
+        <path d="M6 108 C 40 96, 62 66, 78 34 C 88 16, 104 14, 116 28" />
+        <path d="M194 108 C 160 96, 138 66, 122 34 C 112 16, 96 14, 84 28" />
+        <path d="M40 92 C 30 78, 34 64, 48 58" />
+        <path d="M160 92 C 170 78, 166 64, 152 58" />
+      </g>
+      <g fill={hex(tokens, 'primary')} opacity="0.55">
+        <ellipse cx="70" cy="44" rx="10" ry="4" transform="rotate(-36 70 44)" />
+        <ellipse cx="130" cy="44" rx="10" ry="4" transform="rotate(36 130 44)" />
+        <circle cx="100" cy="104" r="3" />
+      </g>
+    </svg>
+  );
+}
+
+/** Penjor: bambu melengkung dengan janur dan hasil bumi (Bali). */
+export function Penjor({ tokens, className, opacity = 0.7 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 80 220"
+      preserveAspectRatio="xMidYMax meet"
+      data-ornament="penjor"
+      style={{ opacity }}
+    >
+      <path
+        d="M14 218 C 14 150, 20 96, 44 48 C 52 32, 62 24, 74 20"
+        fill="none"
+        stroke={hex(tokens, 'primary')}
+        strokeWidth="2.2"
+      />
+      {[
+        { x: 26, y: 168 },
+        { x: 30, y: 138 },
+        { x: 36, y: 108 },
+        { x: 44, y: 80 },
+        { x: 56, y: 56 },
+        { x: 68, y: 32 },
+      ].map(({ x, y }, index) => (
+        <path
+          key={index}
+          d={`M${x} ${y} C ${x + 12} ${y - 4}, ${x + 18} ${y + 10}, ${x + 6} ${y + 14}`}
+          fill="none"
+          stroke={hex(tokens, 'accent')}
+          strokeWidth="1.4"
+        />
+      ))}
+      <circle cx="24" cy="198" r="3" fill={hex(tokens, 'accent')} />
+    </svg>
+  );
+}
+
+/** Kamboja (frangipani) untuk partikel kelopak & hiasan sudut. */
+export function Kamboja({ tokens, className, opacity = 0.8 }: OrnamentProps) {
+  const petals = [0, 72, 144, 216, 288];
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 100 100"
+      data-ornament="kamboja"
+      style={{ opacity }}
+    >
+      {petals.map((angle) => (
+        <ellipse
+          key={angle}
+          cx="50"
+          cy="26"
+          rx="9"
+          ry="18"
+          fill={hex(tokens, 'accent')}
+          opacity="0.85"
+          transform={`rotate(${angle} 50 50)`}
+        />
+      ))}
+      <circle cx="50" cy="50" r="5" fill={hex(tokens, 'primary')} />
+    </svg>
+  );
+}
+
+/** Tirai beludru dua panel dengan lipatan (royal-gold). */
+export function VelvetCurtain({ tokens, className, opacity = 1 }: OrnamentProps) {
+  const id = useId();
+  const folds = Array.from({ length: 9 }).map((_, index) => (
+    <rect
+      key={index}
+      x={index * 12}
+      y="0"
+      width="6"
+      height="200"
+      fill={hex(tokens, 'bg')}
+      opacity={index % 2 === 0 ? 0.22 : 0.08}
+    />
+  ));
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 108 200"
+      preserveAspectRatio="none"
+      data-ornament="velvet-curtain"
+      style={{ opacity }}
+    >
+      <defs>
+        <linearGradient id={`curtain-${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={hex(tokens, 'primary')} />
+          <stop offset="1" stopColor={hex(tokens, 'primary')} stopOpacity="0.75" />
+        </linearGradient>
+      </defs>
+      <rect width="108" height="200" fill={`url(#curtain-${id})`} />
+      {folds}
+    </svg>
+  );
+}
+
+/** Bingkai ganda emas (kartu VIP / royal-gold). */
+export function GoldFrame({ tokens, className, opacity = 0.85 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 200 280"
+      preserveAspectRatio="none"
+      data-ornament="gold-frame"
+      style={{ opacity }}
+    >
+      <rect
+        x="6"
+        y="6"
+        width="188"
+        height="268"
+        fill="none"
+        stroke={hex(tokens, 'accent')}
+        strokeWidth="2"
+      />
+      <rect
+        x="14"
+        y="14"
+        width="172"
+        height="252"
+        fill="none"
+        stroke={hex(tokens, 'accent')}
+        strokeWidth="0.8"
+      />
+      {[
+        [6, 6],
+        [194, 6],
+        [6, 274],
+        [194, 274],
+      ].map(([cx, cy]) => (
+        <g key={`${cx}-${cy}`}>
+          <circle cx={cx} cy={cy} r="4" fill={hex(tokens, 'accent')} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Sorot panggung sinematik (dark-moody): radial + vignette, tanpa filter. */
+export function Spotlight({ tokens, className, opacity = 1 }: OrnamentProps) {
+  const id = useId();
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 200 200"
+      preserveAspectRatio="none"
+      data-ornament="spotlight"
+      style={{ opacity }}
+    >
+      <defs>
+        <radialGradient id={`spot-${id}`} cx="50%" cy="38%" r="58%">
+          <stop offset="0" stopColor={hex(tokens, 'accent')} stopOpacity="0.28" />
+          <stop offset="0.55" stopColor={hex(tokens, 'accent')} stopOpacity="0.06" />
+          <stop offset="1" stopColor={hex(tokens, 'bg')} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="200" height="200" fill={`url(#spot-${id})`} />
+    </svg>
+  );
+}
+
+/** Rol film: dua baris lubang sproket (dark-moody). */
+export function FilmStrip({ tokens, className, opacity = 0.5 }: OrnamentProps) {
+  const holes = Array.from({ length: 14 });
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 280 24"
+      preserveAspectRatio="none"
+      data-ornament="film-strip"
+      style={{ opacity }}
+    >
+      <rect width="280" height="24" fill={hex(tokens, 'primary')} opacity="0.5" />
+      {holes.map((_, index) => (
+        <rect
+          key={index}
+          x={index * 20 + 4}
+          y="6"
+          width="10"
+          height="12"
+          rx="2"
+          fill={hex(tokens, 'bg')}
+          opacity="0.85"
+        />
+      ))}
+    </svg>
+  );
+}
+
 /** Peta nama → komponen, dipakai tema untuk memilih ornamen dari manifest. */
 export const ORNAMENTS = {
   'batik-parang': BatikParang,
@@ -451,6 +716,14 @@ export const ORNAMENTS = {
   'wax-seal': WaxSeal,
   'wood-texture': WoodTexture,
   grain: GrainOverlay,
+  'candi-bentar': CandiBentar,
+  'karang-bentulu': KarangBentulu,
+  penjor: Penjor,
+  kamboja: Kamboja,
+  curtain: VelvetCurtain,
+  'gold-frame': GoldFrame,
+  spotlight: Spotlight,
+  'film-strip': FilmStrip,
 } as const;
 
 export type OrnamentName = keyof typeof ORNAMENTS;

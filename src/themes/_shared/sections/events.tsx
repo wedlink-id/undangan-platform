@@ -83,11 +83,21 @@ export function Events({ data, layout }: SectionProps<'events'>) {
   const { t } = useLanguage();
   if (data.length === 0) return null;
   const timeline = layout === 'events-timeline';
+  const numbered = layout === 'events-numbered';
 
   return (
-    <Section id="events" layout={timeline ? 'events-timeline' : 'events-cards'}>
+    <Section
+      id="events"
+      layout={numbered ? 'events-numbered' : timeline ? 'events-timeline' : 'events-cards'}
+    >
       <SectionTitle eyebrow={t('events.eyebrow')} title={t('events.title')} />
-      <ul className={cn('space-y-4', timeline && 'relative space-y-6 pl-6')}>
+      <ul
+        className={cn(
+          'space-y-4',
+          timeline && 'relative space-y-6 pl-6',
+          numbered && 'space-y-0 divide-y divide-current/10',
+        )}
+      >
         {timeline ? (
           <span
             aria-hidden="true"
@@ -106,20 +116,36 @@ export function Events({ data, layout }: SectionProps<'events'>) {
           const googleUrl = buildGoogleCalendarUrl(calendarInput);
 
           return (
-            <li key={`${event.key}-${index}`} className={cn(timeline && 'relative')}>
+            <li
+              key={`${event.key}-${index}`}
+              className={cn(timeline && 'relative', numbered && 'flex gap-4 py-5 first:pt-1')}
+            >
+              {numbered ? (
+                <span
+                  aria-hidden="true"
+                  className="font-display text-xl leading-none tabular-nums opacity-30"
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+              ) : null}
               {timeline ? (
                 <span
                   aria-hidden="true"
                   className="absolute top-2 -left-[1.15rem] size-2.5 rounded-full border border-[var(--c-bg)] bg-[var(--c-accent)]"
                 />
               ) : null}
-              <Reveal delay={index * 0.06} y={18}>
+              <Reveal
+                delay={index * 0.06}
+                y={18}
+                className={numbered ? 'min-w-0 flex-1' : undefined}
+              >
                 <article
                   className={cn(
                     'border border-current/10 bg-[color-mix(in_oklab,var(--c-surface)_92%,transparent)] p-5',
                     timeline
                       ? 'rounded-[var(--radius)] border-l-2 border-l-[var(--c-accent)]'
                       : 'rounded-[var(--radius)]',
+                    numbered && 'border-0 bg-transparent p-0',
                   )}
                 >
                   <h3 className="font-display text-lg">{event.title}</h3>
