@@ -1,7 +1,11 @@
 import Link from 'next/link';
-import { REVIEW_LABEL } from '@/lib/marketing/reviews';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SectionHeading } from '@/components/marketing/ui';
+
+const REVIEW_LABEL = {
+  title: 'Kata mereka',
+  lead: 'Ulasan dikirim sendiri oleh pemakai setelah undangan aktif, lalu diperiksa admin sebelum tayang.',
+} as const;
 
 /**
  * Testimoni beranda (docs/14 §2.11). HANYA dirender bila ada ulasan nyata yang

@@ -11,8 +11,8 @@ const COLUMNS = [
     links: [
       { href: '/design', label: t('site.footer.productDesign') },
       { href: '/pricelist', label: t('site.footer.productPricing') },
-      { href: '/pricelist#buku-tamu', label: t('site.footer.productGuestbook'), soon: true },
-      { href: '/pricelist#tambahan', label: t('site.footer.productReveal'), soon: true },
+      { href: '/buku-tamu-digital', label: t('site.footer.productGuestbook') },
+      { href: '/reveal-date', label: t('site.footer.productReveal') },
     ],
   },
   {
@@ -20,16 +20,19 @@ const COLUMNS = [
     title: t('site.footer.helpTitle'),
     links: [
       { href: '/#faq', label: t('site.footer.helpFaq') },
-      { href: '/pricelist#ketentuan', label: t('site.footer.helpTerms') },
-      { href: '/pricelist#ketentuan', label: t('site.footer.helpPrivacy') },
+      { href: '/kontak', label: t('site.footer.helpContact') },
+      { href: '/syarat', label: t('site.footer.helpTerms') },
+      { href: '/privasi', label: t('site.footer.helpPrivacy') },
     ],
   },
   {
     id: 'lainnya',
     title: t('site.footer.otherTitle'),
     links: [
-      { href: '/vendor', label: t('site.footer.otherVendor'), soon: true },
-      { href: '/design?tab=acara-lain', label: t('site.footer.otherEvents'), soon: true },
+      { href: '/vendor', label: t('site.footer.otherVendor') },
+      { href: '/portofolio', label: t('site.footer.otherPortfolio') },
+      { href: '/testimoni', label: t('site.footer.otherTestimoni') },
+      { href: '/design?tab=acara-lain', label: t('site.footer.otherEvents') },
     ],
   },
 ] as const;
@@ -40,7 +43,7 @@ const COLUMNS = [
  */
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-black/5 bg-white/70">
+    <footer data-testid="site-footer" className="mt-16 border-t border-black/5 bg-white/70">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.3fr_repeat(3,1fr)]">
         <div>
           <p className="font-display text-lg font-semibold">{BRAND_NAME}</p>

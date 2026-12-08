@@ -11,10 +11,10 @@ const t = getTranslator('id');
 
 /** Menu tambahan di bawah "Produk lain" (docs/14 §1). */
 const MORE_MENU = [
-  { href: '/pricelist#tambahan', label: 'Reveal Date', soon: true },
-  { href: '/vendor', label: t('site.nav.vendor'), soon: true },
-  { href: '/design?tab=acara-lain', label: 'Acara lain', soon: true },
-  { href: '/pricelist#buku-tamu', label: t('site.nav.guestbook'), soon: true },
+  { href: '/portofolio', label: 'Portofolio' },
+  { href: '/testimoni', label: 'Testimoni' },
+  { href: '/reveal-date', label: 'Reveal Date' },
+  { href: '/design?tab=acara-lain', label: 'Acara lain' },
 ] as const;
 
 const MAIN_LINKS = [
@@ -24,7 +24,11 @@ const MAIN_LINKS = [
     label: t('site.nav.design'),
     match: (path: string) => path.startsWith('/design'),
   },
-  { href: '/pricelist#buku-tamu', label: t('site.nav.guestbook'), match: () => false },
+  {
+    href: '/buku-tamu-digital',
+    label: t('site.nav.guestbook'),
+    match: (path: string) => path.startsWith('/buku-tamu-digital'),
+  },
   {
     href: '/pricelist',
     label: t('site.nav.pricing'),
@@ -149,11 +153,6 @@ export function SiteHeader() {
                     className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[0.8rem] hover:bg-black/[0.04]"
                   >
                     {item.label}
-                    {item.soon ? (
-                      <span className="text-muted rounded-full bg-black/[0.06] px-1.5 py-0.5 text-[0.55rem] tracking-wide uppercase">
-                        {t('site.nav.soon')}
-                      </span>
-                    ) : null}
                   </Link>
                 </li>
               ))}
@@ -237,11 +236,6 @@ export function SiteHeader() {
                       className="flex items-center justify-between rounded-xl px-3 py-2 text-sm hover:bg-black/[0.04]"
                     >
                       {item.label}
-                      {item.soon ? (
-                        <span className="text-muted text-[0.55rem] tracking-wide uppercase">
-                          {t('site.nav.soon')}
-                        </span>
-                      ) : null}
                     </Link>
                   </li>
                 ))}

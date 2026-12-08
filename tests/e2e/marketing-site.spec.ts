@@ -57,10 +57,10 @@ test.describe('Website marketing (Fase 12A)', () => {
       await expect(page.getByTestId('site-header')).toBeVisible();
       await page.goto('/');
     }
-    // Tautan Buku Tamu menuju bagian di halaman harga.
+    // Tautan Buku Tamu kini punya halaman sendiri (Fase 12B).
     await expect(nav.getByRole('link', { name: 'Buku Tamu' })).toHaveAttribute(
       'href',
-      '/pricelist#buku-tamu',
+      '/buku-tamu-digital',
     );
   });
 
@@ -216,17 +216,33 @@ test.describe('Website marketing (Fase 12A)', () => {
     await expect(item).not.toHaveAttribute('open', '');
   });
 
-  test('testimoni & studio tidak dirender tanpa data nyata', async ({ page }) => {
+  test('testimoni beranda hanya berisi ulasan yang juga tayang di /testimoni', async ({ page }) => {
     await open(page, '/');
-    await expect(page.locator('[data-testid="testimonial-grid"]')).toHaveCount(0);
-    await expect(page.locator('section[aria-labelledby="testimonials-title"]')).toHaveCount(0);
+    const grid = page.locator('[data-testid="testimonial-grid"]');
+    const cards = grid.locator('article');
+
     // Studio drag & drop belum dibangun (P2).
     await expect(page.locator('section[aria-labelledby="studio-title"]')).toHaveCount(0);
+
+    if ((await grid.count()) === 0) {
+      // Belum ada ulasan yang disetujui → section tidak dirender.
+      await expect(page.locator('section[aria-labelledby="testimonials-title"]')).toHaveCount(0);
+      return;
+    }
+
+    // Ada ulasan nyata: setiap kutipan di beranda harus muncul juga di /testimoni.
+    const quotes = await cards.locator('p').nth(1).allInnerTexts();
+    await page.goto('/testimoni');
+    for (const quote of quotes) {
+      const clean = quote.replace(/[“”]/g, '').trim();
+      if (clean.length === 0) continue;
+      await expect(page.locator('body')).toContainText(clean.slice(0, 40));
+    }
   });
 
   test('footer lengkap dengan kolom dan catatan privasi', async ({ page }) => {
     await open(page, '/');
-    const footer = page.locator('footer');
+    const footer = page.getByTestId('site-footer');
     for (const heading of ['Produk', 'Bantuan', 'Lainnya']) {
       await expect(footer.getByRole('heading', { name: heading })).toBeVisible();
     }

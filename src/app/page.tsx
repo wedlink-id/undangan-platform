@@ -10,7 +10,7 @@ import {
   toShowcaseItem,
 } from '@/lib/marketing/featured';
 import { computeMarketingStats, statItems } from '@/lib/marketing/stats';
-import { REVIEWS } from '@/lib/marketing/reviews';
+import { listApprovedReviews } from '@/lib/reviews/store';
 import { getRepositories } from '@/lib/repositories';
 import { FaqAccordion } from '@/components/marketing/FaqAccordion';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -46,6 +46,8 @@ export const metadata: Metadata = {
  * yang datanya belum ada (studio drag & drop, testimoni) tidak dirender agar
  * tidak ada janji atau angka palsu.
  */
+export const dynamic = 'force-dynamic';
+
 export default async function HomePage() {
   const repositories = getRepositories();
   const [records, plans] = await Promise.all([
@@ -97,7 +99,15 @@ export default async function HomePage() {
         <PricingSection plans={plans} />
 
         {/* 11. Testimoni: hanya bila ada ulasan nyata yang lolos moderasi */}
-        <TestimonialsSection items={REVIEWS} />
+        <TestimonialsSection
+          items={listApprovedReviews().map((review) => ({
+            id: review.id,
+            name: review.name,
+            stars: review.stars,
+            month: review.month,
+            quote: review.quote,
+          }))}
+        />
 
         {/* 12. Lebih dari undangan */}
         <BeyondSection />
