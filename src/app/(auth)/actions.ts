@@ -35,6 +35,9 @@ const registerSchema = z
       .min(8, 'Kata sandi minimal 8 karakter.')
       .max(72, 'Kata sandi maksimal 72 karakter.'),
     confirmPassword: z.string(),
+    asVendor: z.boolean().optional(),
+    businessName: z.string().trim().max(80).optional(),
+    vendorSlug: z.string().trim().max(60).optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Konfirmasi kata sandi tidak sama.',
@@ -80,11 +83,15 @@ export async function registerAction(
   _prevState: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  const wantsVendor = formData.get('as') === 'vendor';
   const parsed = registerSchema.safeParse({
     fullName: formData.get('fullName'),
     email: formData.get('email'),
     password: formData.get('password'),
     confirmPassword: formData.get('confirmPassword'),
+    asVendor: wantsVendor,
+    businessName: formData.get('businessName') ?? undefined,
+    vendorSlug: formData.get('vendorSlug') ?? undefined,
   });
 
   if (!parsed.success) {
@@ -96,11 +103,38 @@ export async function registerAction(
     return { status: 'error', message: 'Periksa kembali isian Anda.', fieldErrors };
   }
 
+  // Pendaftaran vendor: nama usaha + slug portofolio permanen (docs/17 §2).
+  const businessName = parsed.data.businessName?.trim() ?? '';
+  const vendorSlug = parsed.data.vendorSlug?.trim().toLowerCase() ?? '';
+  if (wantsVendor) {
+    if (businessName.length < 3) {
+      return {
+        status: 'error',
+        message: 'Nama usaha minimal 3 karakter.',
+        fieldErrors: { businessName: 'Nama usaha minimal 3 karakter.' },
+      };
+    }
+    if (!/^[a-z0-9][a-z0-9-]{2,59}$/.test(vendorSlug)) {
+      return {
+        status: 'error',
+        message: 'Slug usaha: huruf kecil, angka, tanda hubung (3–60 karakter).',
+        fieldErrors: { vendorSlug: 'Gunakan huruf kecil, angka, dan tanda hubung.' },
+      };
+    }
+    if (!(await getRepositories().vendors.isSlugAvailable(vendorSlug))) {
+      return {
+        status: 'error',
+        message: 'Slug usaha sudah dipakai vendor lain.',
+        fieldErrors: { vendorSlug: 'Slug sudah dipakai.' },
+      };
+    }
+  }
+
   const created = createMockUser({
     email: parsed.data.email,
     password: parsed.data.password,
     fullName: parsed.data.fullName,
-    role: 'client',
+    role: wantsVendor ? 'reseller' : 'client',
   });
 
   if (!created.ok) {
@@ -118,8 +152,23 @@ export async function registerAction(
     })
     .catch(() => undefined);
 
+  if (wantsVendor) {
+    try {
+      await getRepositories().vendors.create(
+        { id: created.user.id, role: 'reseller' },
+        { businessName, slug: vendorSlug },
+      );
+    } catch {
+      return {
+        status: 'error',
+        message: 'Profil usaha gagal dibuat. Coba slug lain atau hubungi kami.',
+      };
+    }
+  }
+
   await setSessionCookie(created.user.id);
-  redirect(safeNext(formData.get('next')?.toString()));
+  const nextTarget = formData.get('next')?.toString() || (wantsVendor ? '/mitra' : undefined);
+  redirect(safeNext(nextTarget));
 }
 
 export async function logoutAction(): Promise<void> {

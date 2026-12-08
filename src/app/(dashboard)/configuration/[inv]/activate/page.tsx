@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ActivatePanel } from '@/components/payments/ActivatePanel';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
 import { getRepositories } from '@/lib/repositories';
@@ -14,6 +14,11 @@ export default async function ActivatePage({ params }: { params: Promise<{ inv: 
   const { inv } = await params;
   const { session, invitation } = await loadInvitationForDashboard(inv);
   if (!invitation) notFound();
+
+  // Undangan buatan vendor: tagihan ditangani vendor, bukan klien (docs/17 §2).
+  if (invitation.vendorId && invitation.vendorId !== session.id) {
+    redirect(`/configuration/${invitation.id}?menu=dashboard`);
+  }
 
   const repositories = getRepositories();
   const actor = { id: session.id, role: session.role };

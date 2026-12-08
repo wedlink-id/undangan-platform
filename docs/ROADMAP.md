@@ -182,12 +182,14 @@ deskripsi, varian, daftar fitur, Coba langsung, Buat undangan), banner melayang 
 - Rilis: env produksi Supabase, seed `plans` final, Sentry, Vercel deploy + domain utama,
   `docs/11-DEPLOY.md` dijalankan, backup & monitoring.
 
-### Fase 15 — Vendor/reseller dasar (3 sesi, P1)
-- Tabel `vendors` (+ RLS), pendaftaran `?as=vendor` (nama usaha → slug permanen), profil logo/IG/WA,
-  buat undangan untuk klien, harga jual per vendor, **nama & logo vendor di penutup undangan**
-  ("Presented by"), klien tidak melihat halaman bayar.
-- Catat keputusan: DB memakai peran `reseller`, docs/17 memakai istilah `vendor` — perlu pemetaan
-  (`reseller` = `vendor`).
+### Fase 15 — Vendor/reseller dasar — **SELESAI**
+- Tabel `vendors`/`vendor_prices`/`vendor_levels`/`vendor_reward_tiers` (+RLS), pendaftaran
+  `?as=vendor` (nama usaha → slug permanen), profil logo/IG/WA, area `/mitra` (ringkasan, klien,
+  harga jual, profil), buat undangan untuk klien (`invitations.vendor_id`), **"Presented by"** di
+  penutup undangan, etalase publik `/v/{slug}`, klien tidak melihat halaman bayar.
+- Keputusan: DB memakai peran `reseller`, docs/17 memakai istilah `vendor` → `reseller` = `vendor`.
+- Sisa untuk fase lanjutan: level/poin dihitung dari data nyata (sekarang dari jumlah undangan aktif),
+  etalase belum punya filter/foto karya vendor, komisi otomatis dari order klien (Fase 23).
 
 ### Fase 16 — Tamu lanjutan (2 sesi, P1)
 - Kirim WhatsApp massal (template + antrean + jadwal kirim + pengingat), tamu private

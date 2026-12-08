@@ -266,8 +266,31 @@ export function ThemeRenderer({
               </m.div>
             );
           })}
-          <footer className="px-6 pb-10 text-center text-[0.6rem] tracking-[0.2em] uppercase opacity-45">
-            Undangan Digital
+          <footer className="px-6 pb-10 text-center">
+            {'vendor' in invitation && invitation.vendor ? (
+              <a
+                href={`/v/${invitation.vendor.slug}`}
+                data-testid="presented-by"
+                className="mx-auto mb-5 flex w-fit flex-col items-center gap-2 opacity-70"
+              >
+                {invitation.vendor.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={invitation.vendor.logoUrl}
+                    alt={invitation.vendor.businessName}
+                    className="h-9 w-9 rounded-full object-cover"
+                    loading="lazy"
+                  />
+                ) : null}
+                <span className="text-[0.55rem] tracking-[0.24em] uppercase">Presented by</span>
+                <span className="text-[0.72rem] font-semibold">
+                  {invitation.vendor.businessName}
+                </span>
+              </a>
+            ) : null}
+            <span className="text-[0.6rem] tracking-[0.2em] uppercase opacity-45">
+              Undangan Digital
+            </span>
           </footer>
         </main>
 

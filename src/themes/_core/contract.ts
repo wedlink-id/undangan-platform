@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { GuestDTO, InvitationDTO, Lang, PlanTier } from '@/types/dto';
+import type { GuestDTO, InvitationDTO, Lang, PlanTier, PublicVendorDTO } from '@/types/dto';
 import type { SectionDataMap, SectionKey } from '@/types/section-data';
 
 export type { SectionKey };
@@ -17,7 +17,10 @@ export type InvitationView = Pick<
   | 'sectionOrder'
   | 'sectionVisible'
   | 'music'
->;
+> & {
+  /** Vendor pembuat undangan (docs/17 §2) — tampil sebagai "Presented by". */
+  vendor?: PublicVendorDTO | null;
+};
 
 export type ThemeCategory =
   | 'adat'

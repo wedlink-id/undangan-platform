@@ -9,11 +9,21 @@ export const metadata: Metadata = { title: 'Buat undangan', robots: { index: fal
 export default async function NewInvitationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ theme?: string }>;
+  searchParams: Promise<{ theme?: string; owner?: string }>;
 }) {
-  await requireSession('/configuration/new');
-  const { theme } = await searchParams;
+  const session = await requireSession('/configuration/new');
+  const { theme, owner } = await searchParams;
   const themes = await getRepositories().themes.listPublished();
+
+  // Vendor membuat undangan atas nama klien: pastikan klien ini miliknya.
+  let ownerProfile: { id: string; fullName: string } | null = null;
+  if (owner && session.role === 'reseller') {
+    const clients = await getRepositories()
+      .profiles.listByReseller(session.id)
+      .catch(() => []);
+    const profile = clients.find((item) => item.id === owner);
+    if (profile) ownerProfile = { id: profile.id, fullName: profile.fullName };
+  }
 
   return (
     <div className="min-h-dvh bg-[#f6f1f3]">
@@ -23,6 +33,14 @@ export default async function NewInvitationPage({
             <Link href="/configuration" className="text-muted text-xs underline underline-offset-4">
               ← Undangan saya
             </Link>
+            {ownerProfile ? (
+              <p
+                className="text-primary mt-1 text-[0.7rem] font-semibold"
+                data-testid="owner-banner"
+              >
+                Untuk klien: {ownerProfile.fullName}
+              </p>
+            ) : null}
             <h1 className="font-display mt-1 text-2xl">Buat undangan</h1>
             <p className="text-muted text-sm">
               Pilih tema dan isi nama mempelai. Konten bisa diubah kapan saja tanpa ganti tema.
@@ -33,7 +51,7 @@ export default async function NewInvitationPage({
         {themes.length === 0 ? (
           <p className="text-muted text-sm">Belum ada tema terbit. Hubungi admin.</p>
         ) : (
-          <NewInvitationForm themes={themes} initialThemeSlug={theme} />
+          <NewInvitationForm themes={themes} initialThemeSlug={theme} ownerId={ownerProfile?.id} />
         )}
       </div>
     </div>

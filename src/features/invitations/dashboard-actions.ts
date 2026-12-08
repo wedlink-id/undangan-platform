@@ -195,6 +195,8 @@ const createSchema = z.object({
   slug: z.string().trim().min(1, 'Slug wajib diisi.').max(60),
   date: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional(),
   lang: z.enum(['id', 'en']).optional(),
+  /** Vendor membuat undangan untuk kliennya. */
+  ownerId: z.string().uuid().optional(),
 });
 
 export async function createInvitationAction(
@@ -211,6 +213,7 @@ export async function createInvitationAction(
     slug: formData.get('slug'),
     date: formData.get('date') ?? '',
     lang: formData.get('lang') ?? 'id',
+    ownerId: formData.get('ownerId')?.toString() || undefined,
   });
 
   if (!parsed.success) {
@@ -254,7 +257,7 @@ export async function createInvitationAction(
       themeSlug: parsed.data.themeSlug,
       plan: themeTier,
       lang: (parsed.data.lang ?? 'id') as Lang,
-      ownerId: session.id,
+      ownerId: parsed.data.ownerId ?? session.id,
       content: buildDefaultContent({
         brideName: parsed.data.brideName,
         groomName: parsed.data.groomName,

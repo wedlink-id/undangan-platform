@@ -18,9 +18,12 @@ const INITIAL: CreateInvitationState = { status: 'idle' };
 export function NewInvitationForm({
   themes,
   initialThemeSlug,
+  ownerId,
 }: {
   themes: ThemeRecord[];
   initialThemeSlug?: string;
+  /** Diisi bila vendor membuat undangan untuk klien. */
+  ownerId?: string;
 }) {
   const [state, formAction, pending] = useActionState(createInvitationAction, INITIAL);
   const preselected = themes.some((theme) => theme.slug === initialThemeSlug)
@@ -65,6 +68,7 @@ export function NewInvitationForm({
 
   return (
     <form action={formAction} className="space-y-4" noValidate>
+      <input type="hidden" name="ownerId" value={ownerId ?? ''} />
       {state.status === 'error' && !state.fieldErrors ? (
         <Alert tone="error">{state.message}</Alert>
       ) : null}

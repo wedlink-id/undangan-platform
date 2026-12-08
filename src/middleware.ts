@@ -11,7 +11,7 @@ import { SESSION_COOKIE } from '@/lib/auth/constants';
  * (/configuration → /login → /configuration). Halaman login sendiri yang
  * mengalihkan bila sesinya benar-benar valid.
  */
-const PROTECTED = ['/configuration', '/preview', '/admin'];
+const PROTECTED = ['/configuration', '/preview', '/admin', '/mitra'];
 
 export function middleware(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
@@ -40,5 +40,7 @@ export const config = {
     '/preview/:path*',
     '/admin',
     '/admin/:path*',
+    '/mitra',
+    '/mitra/:path*',
   ],
 };
