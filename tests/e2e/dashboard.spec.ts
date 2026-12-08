@@ -4,6 +4,15 @@ const LARAS_ID = '55555555-5555-4555-8555-555555555555';
 const CLIENT = { email: 'client@undangan.test', password: 'Rahasia123!' };
 const CLIENT2 = { email: 'client2@undangan.test', password: 'Rahasia123!' };
 
+/** Panel pratinjau desktop muncul setelah hidrasi; tunggu sebentar. */
+async function waitForPreview(page: Page) {
+  await page
+    .locator('[data-testid="preview-frame"]')
+    .first()
+    .waitFor({ state: 'attached', timeout: 10_000 })
+    .catch(() => undefined);
+}
+
 async function login(page: Page, credentials: { email: string; password: string }) {
   await page.goto('/login');
   await page.getByLabel('Email', { exact: true }).fill(credentials.email);
@@ -71,7 +80,8 @@ test.describe('Daftar & kerangka dashboard', () => {
   test('postMessage dari origin lain diabaikan', async ({ page }) => {
     await login(page, CLIENT);
     await page.goto(`/configuration/${LARAS_ID}`);
-    if (await page.getByTestId('preview-frame').isHidden()) {
+    await waitForPreview(page);
+    if (await page.getByTestId('preview-frame').first().isHidden()) {
       await page.getByTestId('open-mobile-preview').click();
     }
     const frame = page.frameLocator('[data-testid="preview-frame"]');
@@ -168,7 +178,8 @@ test.describe.serial('Autosave & live preview', () => {
       timeout: 15_000,
     });
 
-    if (await page.getByTestId('preview-frame').isHidden()) {
+    await waitForPreview(page);
+    if (await page.getByTestId('preview-frame').first().isHidden()) {
       await page.getByTestId('open-mobile-preview').click();
     }
     const frame = page.frameLocator('[data-testid="preview-frame"]');
