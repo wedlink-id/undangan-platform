@@ -47,6 +47,44 @@ export interface InvitationDTO {
   activatedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Vendor yang membuat undangan ini (null = milik klien langsung). */
+  vendorId?: string | null;
+}
+
+/** Vendor/reseller (docs/17). DB memakai peran `reseller`; UI menyebut "Vendor". */
+export interface VendorDTO {
+  id: string;
+  businessName: string;
+  /** Slug portofolio permanen (tidak bisa diubah setelah dibuat). */
+  slug: string;
+  logoUrl: string | null;
+  instagram: string | null;
+  whatsapp: string | null;
+  welcomeText: string;
+  accentColor: string | null;
+  allowClientDesign: boolean;
+  /** Level dihitung dari undangan aktif (konfigurasi di lib/vendor/profit). */
+  level: string;
+  activeInvitations: number;
+  rewardPoints: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Data vendor yang ikut tampil di undangan publik ("Presented by"). */
+export interface PublicVendorDTO {
+  slug: string;
+  businessName: string;
+  logoUrl: string | null;
+  instagram: string | null;
+  whatsapp: string | null;
+}
+
+export interface VendorPriceDTO {
+  vendorId: string;
+  plan: PlanTier;
+  sellPrice: number;
+  updatedAt: string;
 }
 
 /** Undangan untuk publik/tamu (hasil RPC public_invitation). */
@@ -63,6 +101,8 @@ export interface PublicInvitationDTO {
   sectionVisible: Record<string, boolean>;
   music: MusicConfig;
   isIndexable: boolean;
+  /** Vendor pemilik undangan (null = dijual langsung oleh platform). */
+  vendor?: PublicVendorDTO | null;
 }
 
 export interface GuestDTO {

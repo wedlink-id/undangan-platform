@@ -81,6 +81,7 @@ export const invitationRowSchema = z.object({
   section_visible: z.unknown(),
   music: z.unknown(),
   is_indexable: z.boolean().catch(false),
+  vendor_id: z.string().nullable().catch(null).optional(),
   trial_ends_at: z.string().nullable().catch(null),
   activated_at: z.string().nullable().catch(null),
   created_at: z.string(),
@@ -104,6 +105,7 @@ export function toInvitationDTO(row: InvitationRow): InvitationDTO {
     sectionVisible: jsonRecord.parse(row.section_visible ?? {}),
     music: musicSchema.parse(row.music ?? {}),
     isIndexable: row.is_indexable,
+    vendorId: row.vendor_id ?? null,
     trialEndsAt: row.trial_ends_at,
     activatedAt: row.activated_at,
     createdAt: row.created_at,
@@ -112,13 +114,22 @@ export function toInvitationDTO(row: InvitationRow): InvitationDTO {
 }
 
 /** Hasil RPC public_invitation (kolom aman saja, tanpa owner). */
-export const publicInvitationRowSchema = invitationRowSchema.omit({
-  owner_id: true,
-  trial_ends_at: true,
-  activated_at: true,
-  created_at: true,
-  updated_at: true,
-});
+export const publicInvitationRowSchema = invitationRowSchema
+  .omit({
+    owner_id: true,
+    trial_ends_at: true,
+    activated_at: true,
+    created_at: true,
+    updated_at: true,
+  })
+  .extend({
+    /** Kolom vendor dari RPC public_invitation (boleh null). */
+    vendor_slug: z.string().nullish(),
+    vendor_name: z.string().nullish(),
+    vendor_logo_url: z.string().nullish(),
+    vendor_instagram: z.string().nullish(),
+    vendor_whatsapp: z.string().nullish(),
+  });
 
 export type PublicInvitationRow = z.infer<typeof publicInvitationRowSchema>;
 
@@ -136,6 +147,16 @@ export function toPublicInvitationDTO(row: PublicInvitationRow): PublicInvitatio
     sectionVisible: jsonRecord.parse(row.section_visible ?? {}),
     music: musicSchema.parse(row.music ?? {}),
     isIndexable: row.is_indexable,
+    vendor:
+      row.vendor_slug && row.vendor_name
+        ? {
+            slug: row.vendor_slug,
+            businessName: row.vendor_name,
+            logoUrl: row.vendor_logo_url ?? null,
+            instagram: row.vendor_instagram ?? null,
+            whatsapp: row.vendor_whatsapp ?? null,
+          }
+        : null,
   };
 }
 

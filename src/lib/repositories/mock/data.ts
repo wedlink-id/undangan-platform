@@ -5,6 +5,8 @@ import type {
   PlanRecord,
   ProfileDTO,
   ThemeRecord,
+  VendorDTO,
+  VendorPriceDTO,
   WishDTO,
 } from '@/types/dto';
 import type { ContentOverride } from '@/types/section-data';
@@ -905,6 +907,8 @@ export function buildInvitationDTOs(
     {
       id: INVITATION_ID,
       ownerId: CLIENT_ID,
+      // Dibuat vendor (Nusantara Wedding) → penutup menampilkan "Presented by".
+      vendorId: RESELLER_ID,
       slug: 'laras-bima',
       themeSlug: 'minimal-mono',
       plan: 'premium',
@@ -994,4 +998,44 @@ export const MOCK_BLOCKED_WORDS: readonly string[] = [
   'sialan',
   'tai',
   'tolol',
+];
+
+/* -------------------------------------------------------------------------- */
+/* Vendor / reseller (Fase 15)                                                */
+/* -------------------------------------------------------------------------- */
+
+export const VENDOR_ID = RESELLER_ID;
+
+export const MOCK_VENDORS: ReadonlyArray<VendorDTO> = [
+  {
+    id: VENDOR_ID,
+    businessName: 'Nusantara Wedding',
+    slug: 'nusantara-wedding',
+    logoUrl: null,
+    instagram: 'https://instagram.com/nusantarawedding',
+    whatsapp: '6281200000002',
+    welcomeText: 'Kami bantu menyiapkan undangan digital Anda, dari desain sampai hari acara.',
+    accentColor: '#e11d48',
+    allowClientDesign: true,
+    level: 'bronze',
+    activeInvitations: 0,
+    rewardPoints: 0,
+    createdAt: '2026-01-05T08:00:00.000Z',
+    updatedAt: '2026-01-05T08:00:00.000Z',
+  },
+];
+
+export const MOCK_VENDOR_PRICES: ReadonlyArray<VendorPriceDTO> = [
+  {
+    vendorId: VENDOR_ID,
+    plan: 'basic',
+    sellPrice: 75000,
+    updatedAt: '2026-01-05T08:00:00.000Z',
+  },
+  {
+    vendorId: VENDOR_ID,
+    plan: 'premium',
+    sellPrice: 150000,
+    updatedAt: '2026-01-05T08:00:00.000Z',
+  },
 ];

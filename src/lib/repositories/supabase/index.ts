@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { PlanChangeDTO } from '@/types/dto';
+import type { PlanChangeDTO, VendorDTO, VendorPriceDTO } from '@/types/dto';
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import {
   guestByCodeRowSchema,
@@ -69,6 +69,41 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
     return (data ?? [])
       .map((row) => (typeof row.word === 'string' ? row.word : ''))
       .filter((word) => word.length > 0);
+  }
+
+  function toVendorDTO(row: unknown): VendorDTO {
+    const item = row as {
+      id: string;
+      business_name: string;
+      slug: string;
+      logo_url: string | null;
+      instagram: string | null;
+      whatsapp: string | null;
+      welcome_text: string | null;
+      accent_color: string | null;
+      allow_client_design: boolean | null;
+      level: string | null;
+      active_invitations: number | null;
+      reward_points: number | string | null;
+      created_at: string;
+      updated_at: string;
+    };
+    return {
+      id: item.id,
+      businessName: item.business_name,
+      slug: item.slug,
+      logoUrl: item.logo_url,
+      instagram: item.instagram,
+      whatsapp: item.whatsapp,
+      welcomeText: item.welcome_text ?? '',
+      accentColor: item.accent_color,
+      allowClientDesign: item.allow_client_design !== false,
+      level: item.level ?? 'bronze',
+      activeInvitations: Number(item.active_invitations ?? 0),
+      rewardPoints: Number(item.reward_points ?? 0),
+      createdAt: item.created_at,
+      updatedAt: item.updated_at,
+    };
   }
 
   return {
@@ -550,6 +585,7 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .from('invitations')
           .insert({
             owner_id: input.ownerId,
+            vendor_id: _actor.role === 'reseller' ? _actor.id : null,
             slug: input.slug,
             theme_slug: input.themeSlug,
             plan: input.plan,
@@ -865,6 +901,168 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           p_code: code ?? null,
           p_ua: null,
         });
+      },
+    },
+
+    vendors: {
+      async getOwn(actor) {
+        const { data, error } = await client
+          .from('vendors')
+          .select('*')
+          .eq('id', actor.id)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toVendorDTO(data) : null;
+      },
+      async getById(id) {
+        const { data, error } = await client.from('vendors').select('*').eq('id', id).maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toVendorDTO(data) : null;
+      },
+      async getBySlug(slug) {
+        const { data, error } = await client
+          .from('vendors')
+          .select('*')
+          .eq('slug', slug)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toVendorDTO(data) : null;
+      },
+      async getPublicByInvitation(invitationId) {
+        const invitation = await client
+          .from('invitations')
+          .select('vendor_id')
+          .eq('id', invitationId)
+          .maybeSingle();
+        if (invitation.error) throw toRepositoryError(invitation.error);
+        const vendorId = (invitation.data as { vendor_id?: string | null } | null)?.vendor_id;
+        if (!vendorId) return null;
+        const { data, error } = await client
+          .from('vendors')
+          .select('slug, business_name, logo_url, instagram, whatsapp')
+          .eq('id', vendorId)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) return null;
+        const row = data as {
+          slug: string;
+          business_name: string;
+          logo_url: string | null;
+          instagram: string | null;
+          whatsapp: string | null;
+        };
+        return {
+          slug: row.slug,
+          businessName: row.business_name,
+          logoUrl: row.logo_url,
+          instagram: row.instagram,
+          whatsapp: row.whatsapp,
+        };
+      },
+      async create(actor, input) {
+        if (actor.role !== 'reseller' && actor.role !== 'super_admin') {
+          throw new RepositoryError(
+            'Hanya akun vendor yang boleh membuat profil usaha.',
+            'forbidden',
+          );
+        }
+        const { data, error } = await client
+          .from('vendors')
+          .insert({
+            id: actor.id,
+            business_name: input.businessName,
+            slug: input.slug,
+            logo_url: input.logoUrl ?? null,
+            instagram: input.instagram ?? null,
+            whatsapp: input.whatsapp ?? null,
+            welcome_text: input.welcomeText ?? '',
+            accent_color: input.accentColor ?? null,
+            allow_client_design: input.allowClientDesign ?? true,
+          })
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) throw new RepositoryError('Gagal membuat profil vendor.', 'unknown');
+        return toVendorDTO(data);
+      },
+      async update(actor, patch) {
+        const update: Record<string, unknown> = {};
+        if (patch.businessName !== undefined) update.business_name = patch.businessName;
+        if (patch.logoUrl !== undefined) update.logo_url = patch.logoUrl;
+        if (patch.instagram !== undefined) update.instagram = patch.instagram;
+        if (patch.whatsapp !== undefined) update.whatsapp = patch.whatsapp;
+        if (patch.welcomeText !== undefined) update.welcome_text = patch.welcomeText;
+        if (patch.accentColor !== undefined) update.accent_color = patch.accentColor;
+        if (patch.allowClientDesign !== undefined) {
+          update.allow_client_design = patch.allowClientDesign;
+        }
+        if (Object.keys(update).length === 0) return this.getOwn(actor);
+        const { data, error } = await client
+          .from('vendors')
+          .update(update)
+          .eq('id', actor.id)
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toVendorDTO(data) : null;
+      },
+      async listPrices(actor) {
+        const { data, error } = await client
+          .from('vendor_prices')
+          .select('*')
+          .eq('vendor_id', actor.id);
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => {
+          const item = row as {
+            vendor_id: string;
+            plan: VendorPriceDTO['plan'];
+            sell_price: number;
+            updated_at: string;
+          };
+          return {
+            vendorId: item.vendor_id,
+            plan: item.plan,
+            sellPrice: Number(item.sell_price),
+            updatedAt: item.updated_at,
+          };
+        });
+      },
+      async setPrice(actor, plan, sellPrice) {
+        const { data, error } = await client
+          .from('vendor_prices')
+          .upsert(
+            {
+              vendor_id: actor.id,
+              plan,
+              sell_price: sellPrice,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'vendor_id,plan' },
+          )
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        const row = data as {
+          vendor_id: string;
+          plan: VendorPriceDTO['plan'];
+          sell_price: number;
+          updated_at: string;
+        };
+        return {
+          vendorId: row.vendor_id,
+          plan: row.plan,
+          sellPrice: Number(row.sell_price),
+          updatedAt: row.updated_at,
+        };
+      },
+      async isSlugAvailable(slug) {
+        const { data, error } = await client
+          .from('vendors')
+          .select('id')
+          .eq('slug', slug.trim().toLowerCase())
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return !data;
       },
     },
 

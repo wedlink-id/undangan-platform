@@ -11,6 +11,8 @@ import type {
   PublicInvitationDTO,
   RepoActor,
   ThemeRecord,
+  VendorDTO,
+  VendorPriceDTO,
   WishDTO,
 } from '@/types/dto';
 import { approvalEffect, canSubmitProof, decideReview } from '@/lib/payments/orders';
@@ -26,6 +28,8 @@ import {
   MOCK_PLANS,
   MOCK_PROFILES,
   MOCK_THEMES,
+  MOCK_VENDORS,
+  MOCK_VENDOR_PRICES,
   MOCK_WISHES,
   MOCK_RAW_CONTENT_A,
   MOCK_RAW_CONTENT_B,
@@ -84,9 +88,15 @@ export function createMockRepositories(): Repositories {
     createdAt: string;
   }> = [];
   const blockedWords = new Set<string>(MOCK_BLOCKED_WORDS);
+  const vendors: VendorDTO[] = clone(MOCK_VENDORS as VendorDTO[]);
+  const vendorPrices: VendorPriceDTO[] = clone(MOCK_VENDOR_PRICES as VendorPriceDTO[]);
   const planChanges: PlanChangeDTO[] = [];
   const adminLog: AdminActionDTO[] = [];
   const orders: OrderDTO[] = [];
+
+  function vendorOf(actor: RepoActor): VendorDTO | null {
+    return vendors.find((vendor) => vendor.id === actor.id) ?? null;
+  }
 
   function assertSuperAdmin(actor: RepoActor): void {
     if (actor.role !== 'super_admin') {
@@ -435,6 +445,7 @@ export function createMockRepositories(): Repositories {
           activatedAt: null,
           createdAt: now,
           updatedAt: now,
+          vendorId: actor.role === 'reseller' ? actor.id : null,
         };
         invitations.push(created);
         return clone(created);
@@ -552,7 +563,23 @@ export function createMockRepositories(): Repositories {
         const invitation = invitations.find(
           (i) => i.slug === slug && (i.status === 'trial' || i.status === 'active'),
         );
-        return invitation ? clone(toPublic(invitation)) : null;
+        if (!invitation) return null;
+        const publicInvitation = toPublic(invitation);
+        const vendor = invitation.vendorId
+          ? vendors.find((item) => item.id === invitation.vendorId)
+          : undefined;
+        return clone({
+          ...publicInvitation,
+          vendor: vendor
+            ? {
+                slug: vendor.slug,
+                businessName: vendor.businessName,
+                logoUrl: vendor.logoUrl,
+                instagram: vendor.instagram,
+                whatsapp: vendor.whatsapp,
+              }
+            : null,
+        });
       },
     },
 
@@ -738,6 +765,112 @@ export function createMockRepositories(): Repositories {
           guest.openCount += 1;
           guest.openedAt ??= new Date().toISOString();
         }
+      },
+    },
+
+    vendors: {
+      async getOwn(actor) {
+        return clone(vendors.find((vendor) => vendor.id === actor.id) ?? null);
+      },
+      async getById(id) {
+        return clone(vendors.find((vendor) => vendor.id === id) ?? null);
+      },
+      async getBySlug(slug) {
+        return clone(vendors.find((vendor) => vendor.slug === slug) ?? null);
+      },
+      async getPublicByInvitation(invitationId) {
+        const invitation = invitations.find((item) => item.id === invitationId);
+        const vendorId = invitation?.vendorId ?? null;
+        if (!vendorId) return null;
+        const vendor = vendors.find((item) => item.id === vendorId);
+        if (!vendor) return null;
+        return {
+          slug: vendor.slug,
+          businessName: vendor.businessName,
+          logoUrl: vendor.logoUrl,
+          instagram: vendor.instagram,
+          whatsapp: vendor.whatsapp,
+        };
+      },
+      async create(actor, input) {
+        if (actor.role !== 'reseller' && actor.role !== 'super_admin') {
+          throw new RepositoryError(
+            'Hanya akun vendor yang boleh membuat profil usaha.',
+            'forbidden',
+          );
+        }
+        if (vendors.some((vendor) => vendor.id === actor.id)) {
+          throw new RepositoryError('Profil vendor untuk akun ini sudah ada.', 'duplicate');
+        }
+        const slug = input.slug.trim().toLowerCase();
+        if (vendors.some((vendor) => vendor.slug === slug)) {
+          throw new RepositoryError('Slug usaha sudah dipakai.', 'duplicate');
+        }
+        const now = new Date().toISOString();
+        const vendor: VendorDTO = {
+          id: actor.id,
+          businessName: input.businessName.trim(),
+          slug,
+          logoUrl: input.logoUrl ?? null,
+          instagram: input.instagram ?? null,
+          whatsapp: input.whatsapp ?? null,
+          welcomeText: input.welcomeText ?? '',
+          accentColor: input.accentColor ?? null,
+          allowClientDesign: input.allowClientDesign ?? true,
+          level: 'bronze',
+          activeInvitations: 0,
+          rewardPoints: 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+        vendors.push(vendor);
+        return clone(vendor);
+      },
+      async update(actor, patch) {
+        const vendor =
+          vendorOf(actor) ??
+          vendors.find((item) => actor.role === 'super_admin' && item.id === actor.id);
+        const target = vendor ?? null;
+        if (!target) return null;
+        if (patch.businessName !== undefined) target.businessName = patch.businessName.trim();
+        if (patch.logoUrl !== undefined) target.logoUrl = patch.logoUrl;
+        if (patch.instagram !== undefined) target.instagram = patch.instagram;
+        if (patch.whatsapp !== undefined) target.whatsapp = patch.whatsapp;
+        if (patch.welcomeText !== undefined) target.welcomeText = patch.welcomeText;
+        if (patch.accentColor !== undefined) target.accentColor = patch.accentColor;
+        if (patch.allowClientDesign !== undefined)
+          target.allowClientDesign = patch.allowClientDesign;
+        target.updatedAt = new Date().toISOString();
+        return clone(target);
+      },
+      async listPrices(actor) {
+        const vendor = vendorOf(actor);
+        if (!vendor) return [];
+        return clone(vendorPrices.filter((price) => price.vendorId === vendor.id));
+      },
+      async setPrice(actor, plan, sellPrice) {
+        const vendor = vendorOf(actor);
+        if (!vendor) throw new RepositoryError('Profil vendor tidak ditemukan.', 'not_found');
+        const existing = vendorPrices.find(
+          (price) => price.vendorId === vendor.id && price.plan === plan,
+        );
+        const now = new Date().toISOString();
+        if (existing) {
+          existing.sellPrice = sellPrice;
+          existing.updatedAt = now;
+          return clone(existing);
+        }
+        const created: VendorPriceDTO = {
+          vendorId: vendor.id,
+          plan,
+          sellPrice,
+          updatedAt: now,
+        };
+        vendorPrices.push(created);
+        return clone(created);
+      },
+      async isSlugAvailable(slug) {
+        return !vendors.some((vendor) => vendor.slug === slug.trim().toLowerCase());
       },
     },
 

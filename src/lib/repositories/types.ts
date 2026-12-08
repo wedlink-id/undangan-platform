@@ -11,6 +11,9 @@ import type {
   PlanTier,
   ProfileDTO,
   PublicInvitationDTO,
+  PublicVendorDTO,
+  VendorDTO,
+  VendorPriceDTO,
   RepoActor,
   RsvpStatus,
   ThemeRecord,
@@ -317,6 +320,42 @@ export interface AdminActionRepository {
   list(actor: RepoActor, limit?: number): Promise<AdminActionDTO[]>;
 }
 
+export interface VendorUpsertInput {
+  businessName: string;
+  slug: string;
+  logoUrl?: string | null;
+  instagram?: string | null;
+  whatsapp?: string | null;
+  welcomeText?: string;
+  accentColor?: string | null;
+  allowClientDesign?: boolean;
+}
+
+export interface VendorProfilePatch {
+  businessName?: string;
+  logoUrl?: string | null;
+  instagram?: string | null;
+  whatsapp?: string | null;
+  welcomeText?: string;
+  accentColor?: string | null;
+  allowClientDesign?: boolean;
+}
+
+export interface VendorRepository {
+  /** Vendor milik akun (reseller). */
+  getOwn(actor: RepoActor): Promise<VendorDTO | null>;
+  getById(id: string): Promise<VendorDTO | null>;
+  getBySlug(slug: string): Promise<VendorDTO | null>;
+  /** Dipakai halaman publik undangan; hanya kolom yang aman. */
+  getPublicByInvitation(invitationId: string): Promise<PublicVendorDTO | null>;
+  create(actor: RepoActor, input: VendorUpsertInput): Promise<VendorDTO>;
+  update(actor: RepoActor, patch: VendorProfilePatch): Promise<VendorDTO | null>;
+  /** Harga jual per paket milik vendor ini. */
+  listPrices(actor: RepoActor): Promise<VendorPriceDTO[]>;
+  setPrice(actor: RepoActor, plan: PlanTier, sellPrice: number): Promise<VendorPriceDTO>;
+  isSlugAvailable(slug: string): Promise<boolean>;
+}
+
 export interface Repositories {
   invitations: InvitationRepository;
   guests: GuestRepository;
@@ -328,6 +367,7 @@ export interface Repositories {
   themes: ThemeRepository;
   orders: OrderRepository;
   adminActions: AdminActionRepository;
+  vendors: VendorRepository;
 }
 
 export interface AuthUserRecord {
