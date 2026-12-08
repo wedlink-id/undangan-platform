@@ -54,7 +54,7 @@ export function SaveBar({
       data-testid="save-bar"
       data-section={sectionLabel}
       className={
-        'sticky bottom-0 z-20 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/5 bg-white/95 px-3 py-2.5 backdrop-blur ' +
+        'sticky bottom-[5.35rem] z-20 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/5 bg-white/95 px-3 py-2.5 backdrop-blur md:bottom-0 ' +
         (className ?? '')
       }
     >
