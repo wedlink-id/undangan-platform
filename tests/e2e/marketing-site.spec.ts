@@ -47,6 +47,23 @@ test.describe('Website marketing (Fase 12A)', () => {
     await expect(page.locator('#menu-produk-lain')).toBeVisible();
   });
 
+  test('tautan navbar tidak berujung 404', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page, '/');
+    const nav = page.getByTestId('site-header');
+    for (const href of ['/design', '/pricelist', '/vendor']) {
+      const response = await page.goto(href);
+      expect(response?.status(), href).toBe(200);
+      await expect(page.getByTestId('site-header')).toBeVisible();
+      await page.goto('/');
+    }
+    // Tautan Buku Tamu menuju bagian di halaman harga.
+    await expect(nav.getByRole('link', { name: 'Buku Tamu' })).toHaveAttribute(
+      'href',
+      '/pricelist#buku-tamu',
+    );
+  });
+
   test('navbar mobile: hamburger membuka panel, CTA tetap terlihat', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '/');
