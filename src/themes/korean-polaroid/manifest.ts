@@ -97,5 +97,9 @@ export const manifest: ThemeManifest = {
   eventTypes: ['pernikahan', 'lainnya'],
   ornamentKind: 'polaroid-stack',
   motionSignature: 'polaroid-breathe',
-  mockups: [],
+  mockups: [
+    { colorwayId: 'grey', images: ['/themes/korean-polaroid/mockups/grey.webp'] },
+    { colorwayId: 'pink', images: ['/themes/korean-polaroid/mockups/pink.webp'] },
+    { colorwayId: 'cream', images: ['/themes/korean-polaroid/mockups/cream.webp'] },
+  ],
 };

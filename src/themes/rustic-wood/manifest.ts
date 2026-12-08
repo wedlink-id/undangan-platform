@@ -89,5 +89,8 @@ export const manifest: ThemeManifest = {
   eventTypes: ['pernikahan', 'lainnya'],
   ornamentKind: 'kraft-wood',
   motionSignature: 'string-flicker',
-  mockups: [],
+  mockups: [
+    { colorwayId: 'natural', images: ['/themes/rustic-wood/mockups/natural.webp'] },
+    { colorwayId: 'white-wash', images: ['/themes/rustic-wood/mockups/white-wash.webp'] },
+  ],
 };

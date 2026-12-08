@@ -109,7 +109,19 @@ values
    'royal-stage', '{luxury,emas,tirai,elegan,panggung}', '2026-03-09', true, '{pernikahan,lainnya}'),
   ('dark-moody', 'Dark Moody', 'Sinematik gelap: sorot melebar, film grain, judul kapital raksasa.', '{luxury}', 'premium', '{baru}',
    '{#c8b27a,#0b0b0c}', '/themes/dark-moody/mockups/noir.webp', true, 9,
-   'cinematic-noir', '{gelap,sinematik,film,kontras,modern}', '2026-03-10', true, '{pernikahan,lainnya}')
+   'cinematic-noir', '{gelap,sinematik,film,kontras,modern}', '2026-03-10', true, '{pernikahan,lainnya}'),
+  ('korean-polaroid', 'Korean Polaroid', 'Studio bersih, polaroid berjatuhan, caption tulisan tangan.', '{minimalis}', 'premium', '{baru}',
+   '{#2b2b2e,#6b6b70,#e9e9eb}', '/themes/korean-polaroid/mockups/grey.webp', true, 10,
+   'korean-studio', '{korea,polaroid,studio,bersih,pastel}', '2026-03-11', true, '{pernikahan,lainnya}'),
+  ('starry-night', 'Starry Night', 'Langit bintang, bulan sabit, nama berkilau tipis.', '{luxury}', 'premium', '{baru}',
+   '{#f2e9c9,#0b1230,#e8d9a0}', '/themes/starry-night/mockups/navy.webp', true, 11,
+   'celestial-night', '{bintang,malam,gelap,megah,glow}', '2026-03-12', true, '{pernikahan,lainnya}'),
+  ('beach-sunset', 'Beach Sunset', 'Senja pantai: gradasi langit, ombak berlapis, pasir hangat.', '{modern}', 'premium', '{baru}',
+   '{#a63a1e,#e8743f,#fff7f0}', '/themes/beach-sunset/mockups/sunset.webp', true, 12,
+   'coastal-dusk', '{pantai,senja,ombak,hangat,santai}', '2026-03-13', true, '{pernikahan}'),
+  ('rustic-wood', 'Rustic Wood', 'Papan kayu, lampu string, dan foto tergantung di tali.', '{rustic}', 'eksklusif', '{baru}',
+   '{#5a3a1e,#4a6b3a,#f6efe3}', '/themes/rustic-wood/mockups/natural.webp', true, 13,
+   'rustic-cabin', '{kayu,rustic,lampu,alam,hangat}', '2026-03-14', true, '{pernikahan}')
 on conflict (slug) do nothing;
 
 -- --- Undangan contoh -------------------------------------------------------

@@ -10,6 +10,10 @@ const THEMES = [
   { slug: 'bali-ornament', opening: 'gate' },
   { slug: 'royal-gold', opening: 'curtain' },
   { slug: 'dark-moody', opening: 'fade' },
+  { slug: 'korean-polaroid', opening: 'scroll' },
+  { slug: 'starry-night', opening: 'fade' },
+  { slug: 'beach-sunset', opening: 'fade' },
+  { slug: 'rustic-wood', opening: 'scroll' },
 ] as const;
 
 const GUEST = 'Bapak Budi Santoso';

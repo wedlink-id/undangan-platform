@@ -18,6 +18,10 @@ const THEMES = [
   'bali-ornament',
   'royal-gold',
   'dark-moody',
+  'korean-polaroid',
+  'starry-night',
+  'beach-sunset',
+  'rustic-wood',
 ] as const;
 const OUT_DIR = path.join(process.cwd(), 'docs', 'screenshots');
 

@@ -209,6 +209,10 @@ describe('repository mock — paket & tema', () => {
       'bali-ornament',
       'royal-gold',
       'dark-moody',
+      'korean-polaroid',
+      'starry-night',
+      'beach-sunset',
+      'rustic-wood',
     ]);
   });
 });

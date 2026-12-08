@@ -8,6 +8,10 @@ import { manifest as javaneseBatikManifest } from '@/themes/javanese-batik/manif
 import { manifest as baliOrnamentManifest } from '@/themes/bali-ornament/manifest';
 import { manifest as royalGoldManifest } from '@/themes/royal-gold/manifest';
 import { manifest as darkMoodyManifest } from '@/themes/dark-moody/manifest';
+import { manifest as koreanPolaroidManifest } from '@/themes/korean-polaroid/manifest';
+import { manifest as starryNightManifest } from '@/themes/starry-night/manifest';
+import { manifest as beachSunsetManifest } from '@/themes/beach-sunset/manifest';
+import { manifest as rusticWoodManifest } from '@/themes/rustic-wood/manifest';
 
 /**
  * Registry tema.
@@ -26,6 +30,10 @@ export const THEME_MANIFESTS: Record<string, ThemeManifest> = {
   [baliOrnamentManifest.slug]: baliOrnamentManifest,
   [royalGoldManifest.slug]: royalGoldManifest,
   [darkMoodyManifest.slug]: darkMoodyManifest,
+  [koreanPolaroidManifest.slug]: koreanPolaroidManifest,
+  [starryNightManifest.slug]: starryNightManifest,
+  [beachSunsetManifest.slug]: beachSunsetManifest,
+  [rusticWoodManifest.slug]: rusticWoodManifest,
 };
 
 export const THEME_SLUGS: string[] = Object.keys(THEME_MANIFESTS);
@@ -42,6 +50,10 @@ const LOADERS: Record<string, () => Promise<ThemeModule>> = {
   'bali-ornament': () => import('@/themes/bali-ornament').then((loaded) => loaded.default),
   'royal-gold': () => import('@/themes/royal-gold').then((loaded) => loaded.default),
   'dark-moody': () => import('@/themes/dark-moody').then((loaded) => loaded.default),
+  'korean-polaroid': () => import('@/themes/korean-polaroid').then((loaded) => loaded.default),
+  'starry-night': () => import('@/themes/starry-night').then((loaded) => loaded.default),
+  'beach-sunset': () => import('@/themes/beach-sunset').then((loaded) => loaded.default),
+  'rustic-wood': () => import('@/themes/rustic-wood').then((loaded) => loaded.default),
 };
 
 const cache = new Map<string, ThemeModule>();

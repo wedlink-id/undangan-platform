@@ -84,5 +84,8 @@ export const manifest: ThemeManifest = {
   eventTypes: ['pernikahan', 'lainnya'],
   ornamentKind: 'moon-stars',
   motionSignature: 'star-twinkle',
-  mockups: [],
+  mockups: [
+    { colorwayId: 'navy', images: ['/themes/starry-night/mockups/navy.webp'] },
+    { colorwayId: 'purple', images: ['/themes/starry-night/mockups/purple.webp'] },
+  ],
 };

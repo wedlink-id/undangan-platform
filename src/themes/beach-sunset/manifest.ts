@@ -84,5 +84,8 @@ export const manifest: ThemeManifest = {
   eventTypes: ['pernikahan', 'lainnya'],
   ornamentKind: 'ocean-wave',
   motionSignature: 'wave-roll',
-  mockups: [],
+  mockups: [
+    { colorwayId: 'sunset', images: ['/themes/beach-sunset/mockups/sunset.webp'] },
+    { colorwayId: 'aqua', images: ['/themes/beach-sunset/mockups/aqua.webp'] },
+  ],
 };

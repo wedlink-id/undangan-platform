@@ -34,16 +34,20 @@ function contrast(a: string, b: string): number {
 }
 
 describe('registry tema', () => {
-  it('sembilan tema terdaftar (M1 + Fase 10A + 10B)', () => {
+  it('tiga belas tema terdaftar (M1 + 10A + 10B + 10C)', () => {
     expect(THEME_SLUGS.sort()).toEqual([
       'bali-ornament',
+      'beach-sunset',
       'burgundy-vintage',
       'dark-moody',
       'islami-geometric',
       'javanese-batik',
+      'korean-polaroid',
       'minimal-mono',
       'rose-garden',
       'royal-gold',
+      'rustic-wood',
+      'starry-night',
       'vintage-letter',
     ]);
   });
