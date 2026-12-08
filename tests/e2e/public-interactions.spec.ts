@@ -127,11 +127,15 @@ test.describe('Bahasa, navigasi, dan kuota galeri', () => {
       await page.waitForTimeout(500);
     }
 
-    for (const name of ['foto-satu', 'foto-dua']) {
+    // Tunggu jumlah foto benar-benar bertambah sebelum menambah berikutnya,
+    // supaya tidak ada dua permintaan yang balapan (penyebab flake lama).
+    for (const [index, name] of ['foto-satu', 'foto-dua'].entries()) {
       await page.getByLabel('URL foto').fill(`https://example.com/${name}.webp`);
       await page.getByLabel('Teks alternatif (alt)').fill(name);
       await page.getByRole('button', { name: 'Tambah foto' }).click();
-      await expect(page.getByText(/Kuota paket:/)).toBeVisible();
+      await expect(page.getByText(`Kuota paket: ${index + 1} / 2 foto`)).toBeVisible({
+        timeout: 15_000,
+      });
     }
 
     await expect(page.getByText('Kuota paket: 2 / 2 foto')).toBeVisible();
