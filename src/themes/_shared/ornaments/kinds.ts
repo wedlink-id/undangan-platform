@@ -37,6 +37,11 @@ const KIND_TO_ORNAMENT: Record<string, OrnamentName> = {
   'gold-frame': 'gold-frame',
   spotlight: 'spotlight',
   'film-strip': 'film-strip',
+  // Korea, bintang, pantai (Fase 10C)
+  'polaroid-stack': 'polaroid-stack',
+  'moon-stars': 'crescent-star',
+  'ocean-wave': 'ocean-wave',
+  'kraft-wood': 'wood-texture',
   // Kayu & gelap
   'wood-grain': 'wood-texture',
   'film-grain': 'grain',

@@ -700,6 +700,88 @@ export function FilmStrip({ tokens, className, opacity = 0.5 }: OrnamentProps) {
   );
 }
 
+/** Tumpukan polaroid miring (korean-polaroid): bingkai putih + bayangan tipis. */
+export function PolaroidStack({ tokens, className, opacity = 0.9 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 160 200"
+      data-ornament="polaroid-stack"
+      style={{ opacity }}
+    >
+      {[
+        { x: 8, y: 22, r: -12, w: 108, h: 128 },
+        { x: 30, y: 40, r: 6, w: 108, h: 128 },
+        { x: 20, y: 58, r: -3, w: 112, h: 132 },
+      ].map((card, index) => (
+        <g
+          key={index}
+          transform={`rotate(${card.r} ${card.x + card.w / 2} ${card.y + card.h / 2})`}
+        >
+          <rect
+            x={card.x}
+            y={card.y}
+            width={card.w}
+            height={card.h}
+            rx="3"
+            fill={hex(tokens, 'surface')}
+            stroke={hex(tokens, 'muted')}
+            strokeOpacity="0.35"
+          />
+          <rect
+            x={card.x + 8}
+            y={card.y + 8}
+            width={card.w - 16}
+            height={card.h - 34}
+            fill={hex(tokens, 'bg')}
+          />
+          <rect
+            x={card.x + 8}
+            y={card.y + card.h - 20}
+            width={card.w - 16}
+            height="6"
+            rx="3"
+            fill={hex(tokens, 'accent')}
+            opacity="0.5"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Gelombang laut berlapis (beach-sunset) — tiga busur, warna dari token. */
+export function OceanWave({ tokens, className, opacity = 0.9 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 400 120"
+      preserveAspectRatio="none"
+      data-ornament="ocean-wave"
+      style={{ opacity }}
+    >
+      <path
+        d="M0 54 C 60 18, 120 18, 180 54 C 240 90, 300 90, 360 54 C 380 42, 392 36, 400 34 L400 120 L0 120 Z"
+        fill={hex(tokens, 'primary')}
+        opacity="0.28"
+      />
+      <path
+        d="M0 74 C 70 44, 130 44, 200 74 C 270 104, 330 104, 400 74 L400 120 L0 120 Z"
+        fill={hex(tokens, 'primary')}
+        opacity="0.42"
+      />
+      <path
+        d="M0 96 C 80 74, 140 74, 210 96 C 280 118, 340 118, 400 96 L400 120 L0 120 Z"
+        fill={hex(tokens, 'primary')}
+        opacity="0.6"
+      />
+      <circle cx="318" cy="30" r="12" fill={hex(tokens, 'accent')} opacity="0.55" />
+    </svg>
+  );
+}
+
 /** Peta nama → komponen, dipakai tema untuk memilih ornamen dari manifest. */
 export const ORNAMENTS = {
   'batik-parang': BatikParang,
@@ -724,6 +806,8 @@ export const ORNAMENTS = {
   'gold-frame': GoldFrame,
   spotlight: Spotlight,
   'film-strip': FilmStrip,
+  'polaroid-stack': PolaroidStack,
+  'ocean-wave': OceanWave,
 } as const;
 
 export type OrnamentName = keyof typeof ORNAMENTS;
