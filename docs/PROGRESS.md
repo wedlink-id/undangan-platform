@@ -195,3 +195,27 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Uji: lint & typecheck bersih; **367 unit** (11 baru di `src/lib/seo/seo.test.ts`); **e2e penuh 445 lulus, 0 gagal**, termasuk `tests/e2e/seo.spec.ts` (52 skenario: isi sitemap/robots, JSON-LD valid di beranda/harga/detail/kategori, OG PNG 1200×630, kategori hanya memuat tema yang cocok, slug asing 404, event konversi tanpa data pribadi, tanpa scroll horizontal, tanpa console error).
 - **Lighthouse mobile**: beranda **100/100/100/100** (LCP 1,2 dtk), `/design` **100/100/100/100** (LCP 1,1 dtk), `/portofolio` dan `/testimoni` **100/100/100/100** (LCP 1,1–1,2 dtk), `/tema/adat` **99/100/100/100** (LCP 2,1 dtk).
 - Belum: `/blog` (opsional docs/14 §1), tabel `reviews` di Supabase, dan `invitation_views` sebagai sumber statistik buka undangan (masih mock).
+
+## Fase 13A — Kerangka global dashboard
+- Jadi:
+  - **Struktur satu halaman dengan URL state**: `/configuration/{id}?menu=…&form=…`. Sidebar, tab HP, dan sub-menu semuanya memakai URL ini, jadi tampilan bisa di-bookmark dan dibagikan ke tim support. Rute lama (`/appearance`, `/guests`, `/settings`, `/extras`, `/help`) tetap hidup dan merender panel yang sama, sehingga tautan lama dan tes lama tidak patah.
+  - **Header mengambang** (`components/dashboard/frame/`): tombol kembali, ikon + nama undangan + badge **TRIAL/AKTIF/DRAF**, tombol **Versi** (paket + jumlah grup nyata), **Riwayat** (waktu dibuat/diubah; riwayat versi otomatis ditandai "menyusul"), dan **Bagikan** (salin tautan, buka, WhatsApp, share native).
+  - **Sidebar ikon** 6 menu + **cincin progres "Persiapan n/3"** yang dihitung dari `preparationProgress()` (mempelai, acara, foto) + tombol **Aktifkan**. Bagian bawah tetap ada tombol Keluar.
+  - **Panel sub-menu kolom kedua** untuk Tampilan, Tamu, Pengaturan, Ekstra, Bantuan; sub-menu terkunci menampilkan paket minimum (🔒), yang belum dibangun menampilkan **Segera hadir**. Di HP kolom ini menjadi deretan pill yang bisa digeser.
+  - **Bilah bawah panel kerja**: nama bagian aktif + tombol **Simpan** + status. Untuk panel berbasis draft (Tampilan, Konten, Galeri, Dasbor) tombol memaksa simpan segera; untuk panel yang menyimpan per aksi, bilah menulis "Perubahan tersimpan otomatis" dan tombolnya nonaktif — tidak ada tombol palsu.
+  - **Preview kanan** hanya dimuat di layar ≥1280 px untuk menu Dasbor/Tampilan/Pengaturan; di HP tombol pratinjau layar penuh. Preview tidak lagi dobel (overlay HP + panel desktop).
+- Uji: `tests/e2e/dashboard-frame.spec.ts` 33 skenario (header + 3 dialog, isi cincin progres, URL state & rute lama, bilah simpan, panel non-draft, preview per menu, tanpa scroll horizontal di 360/390/430) + 16 unit tes untuk `menu.ts` dan agregasi kunjungan. Lint & typecheck bersih.
+
+## Fase 13B — Isi menu dashboard
+- Jadi:
+  - **Tamu → 9 kartu** (Daftar tamu, Private, Versi, Kehadiran, Buku tamu, Meja & Menu, Hadiah, Ucapan, Disposable camera) dengan badge jumlah/paket. Tabel, impor CSV/XLSX, grup, link WhatsApp, ekspor CSV tetap utuh di **Daftar tamu**.
+    - **Kehadiran**: ringkasan hadir/tidak/ragu/belum + jumlah orang + tabel per tamu, semuanya dari data tamu nyata.
+    - **Hadiah**: rekening dan e-wallet yang benar-benar dipakai undangan ini, plus tautan ke editor konten; daftar kiriman/total tidak ditampilkan karena belum ada pencatat pembayaran.
+    - **Private, Versi, Buku tamu, Meja & Menu, Disposable camera** menjelaskan apa yang akan ada + paket minimum — bukan halaman kosong atau tautan mati.
+  - **Pengaturan 3 sub-menu**: **Latar musik** (cari judul/suasana, tombol dengar yang jujur menyebut berkas contoh belum tersedia, pilih lagu, tanpa musik, unggah lagu sendiri, disclaimer hak cipta), **Bahasa** (ID/EN dengan gating paket, terjemahan otomatis ditandai belum aktif), **Lainnya** (slug, zona waktu, privasi, duplikat, hapus) + kartu "Riwayat & cadangan" berstatus segera hadir.
+  - **Ekstra**: Reveal Date, Custom domain (🔒 Luxury), Filter Instagram, Affiliate — masing-masing dengan penjelasan dan status.
+  - **Bantuan**: pencarian FAQ dari naskah nyata, daftar panduan, lapor bug lewat WhatsApp, dan chat dukungan.
+  - **Tampilan**: tab **Kustom lanjutan** (ekspor JSON, impor tervalidasi — kunci asing dibuang & dilaporkan, reset ke default tema), pratinjau **font memakai nama mempelai**, dan keterangan jujur bahwa background per bagian masih terkunci Eksklusif+.
+  - **Dasbor**: **Kabar terbaru dari tamu** (ucapan dengan waktu kirim + tamu yang membuka tautan; RSVP tidak diberi cap waktu palsu) dan **grafik kunjungan 7/30 hari** dari `invitation_views`. Repositori mendapat `listViews()` (mock menyimpan timestamp, Supabase membaca tabel asli) dan `aggregateVisits()` mengubahnya jadi deret harian.
+- Uji: **383 unit** (16 baru) dan **e2e penuh 478 lulus, 0 gagal**. `dashboard-frame.spec.ts` mencakup 9 kartu + badge paket, Kehadiran/Hadiah dari data nyata, tiga sub-menu Pengaturan (termasuk pencarian musik & catatan pratinjau), empat kartu Ekstra, Bantuan, Kustom lanjutan (JSON tidak valid ditolak, kunci asing dilaporkan, reset), pratinjau font, kabar tamu + grafik, dan 6 menu × 3 lebar layar tanpa scroll horizontal.
+- Catatan: `DashboardShell.tsx` dan `ComingSoon.tsx` dihapus karena sudah digantikan frame & kartu fitur baru. Belum dikerjakan (sesuai roadmap): tur onboarding, maskot asisten, undo/redo (13C), Private/Versi/Buku tamu/Meja/Camera (16/20), Reveal Date (21), custom domain (18), affiliate & filter IG (23).
