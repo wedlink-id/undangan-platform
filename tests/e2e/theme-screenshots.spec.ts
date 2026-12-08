@@ -8,7 +8,14 @@ import path from 'node:path';
  *   pnpm test:e2e --project=mobile-390 tests/e2e/theme-screenshots.spec.ts
  */
 
-const THEMES = ['minimal-mono', 'rose-garden', 'burgundy-vintage'] as const;
+const THEMES = [
+  'minimal-mono',
+  'rose-garden',
+  'burgundy-vintage',
+  'vintage-letter',
+  'islami-geometric',
+  'javanese-batik',
+] as const;
 const OUT_DIR = path.join(process.cwd(), 'docs', 'screenshots');
 
 test.describe('Screenshot tema 390px', () => {

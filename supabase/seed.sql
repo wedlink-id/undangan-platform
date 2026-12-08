@@ -91,7 +91,16 @@ values
    'garden-romance', '{floral,romantis,mawar,taman}', '2026-01-20', true, '{pernikahan}'),
   ('burgundy-vintage', 'Burgundy Vintage', 'Amplop marun, segel lilin, surat tua.', '{vintage,luxury}', 'luxury', '{baru}',
    '{#5b1b25,#c9a24b}', '/themes/burgundy-vintage/thumbnail.webp', true, 3,
-   'vintage-paper', '{vintage,surat,emas,klasik}', '2026-02-10', true, '{pernikahan}')
+   'vintage-paper', '{vintage,surat,emas,klasik}', '2026-02-10', true, '{pernikahan}'),
+  ('vintage-letter', 'Vintage Letter', 'Amplop kertas tua, segel lilin, dan cap pos.', '{vintage}', 'premium', '{baru}',
+   '{#6b1d2b,#b08d57,#f5ecd9}', '/themes/vintage-letter/mockups/burgundy.webp', true, 4,
+   'letter-archive', '{vintage,surat,pos,klasik,emas}', '2026-03-05', true, '{pernikahan,lainnya}'),
+  ('islami-geometric', 'Islami Geometric', 'Gerbang arabesque, pola bintang delapan segi, ayat Arab.', '{islami}', 'premium', '{baru}',
+   '{#0f5132,#c9a24b,#f7f3e8}', '/themes/islami-geometric/mockups/emerald-gold.webp', true, 5,
+   'geometric-sacred', '{islami,geometris,emas,ayat,tenang}', '2026-03-06', true, '{pernikahan,khitan,aqiqah}'),
+  ('javanese-batik', 'Javanese Batik', 'Gebyok berukir, gunungan wayang, batik parang-kawung.', '{adat}', 'eksklusif', '{baru}',
+   '{#5a3a22,#c9a24b,#f3e6cf}', '/themes/javanese-batik/mockups/soga.webp', true, 6,
+   'javanese-heritage', '{adat,jawa,batik,gunungan,emas}', '2026-03-07', true, '{pernikahan}')
 on conflict (slug) do nothing;
 
 -- --- Undangan contoh -------------------------------------------------------

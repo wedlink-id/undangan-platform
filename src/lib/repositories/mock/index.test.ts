@@ -199,7 +199,14 @@ describe('repository mock — paket & tema', () => {
   it('hanya mengembalikan tema yang terbit', async () => {
     const repo = createMockRepositories();
     const themes = await repo.themes.listPublished();
-    expect(themes.map((t) => t.slug)).toEqual(['minimal-mono', 'rose-garden', 'burgundy-vintage']);
+    expect(themes.map((t) => t.slug)).toEqual([
+      'minimal-mono',
+      'rose-garden',
+      'burgundy-vintage',
+      'vintage-letter',
+      'islami-geometric',
+      'javanese-batik',
+    ]);
   });
 });
 

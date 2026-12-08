@@ -34,8 +34,15 @@ function contrast(a: string, b: string): number {
 }
 
 describe('registry tema', () => {
-  it('tiga tema M1 terdaftar', () => {
-    expect(THEME_SLUGS.sort()).toEqual(['burgundy-vintage', 'minimal-mono', 'rose-garden']);
+  it('enam tema terdaftar (M1 + Fase 10A)', () => {
+    expect(THEME_SLUGS.sort()).toEqual([
+      'burgundy-vintage',
+      'islami-geometric',
+      'javanese-batik',
+      'minimal-mono',
+      'rose-garden',
+      'vintage-letter',
+    ]);
   });
 
   it('slug tak dikenal jatuh ke tema default', () => {

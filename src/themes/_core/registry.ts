@@ -2,6 +2,9 @@ import type { ThemeManifest, ThemeModule } from '@/themes/_core/contract';
 import { manifest as minimalMonoManifest } from '@/themes/minimal-mono/manifest';
 import { manifest as roseGardenManifest } from '@/themes/rose-garden/manifest';
 import { manifest as burgundyVintageManifest } from '@/themes/burgundy-vintage/manifest';
+import { manifest as vintageLetterManifest } from '@/themes/vintage-letter/manifest';
+import { manifest as islamiGeometricManifest } from '@/themes/islami-geometric/manifest';
+import { manifest as javaneseBatikManifest } from '@/themes/javanese-batik/manifest';
 
 /**
  * Registry tema.
@@ -14,6 +17,9 @@ export const THEME_MANIFESTS: Record<string, ThemeManifest> = {
   [minimalMonoManifest.slug]: minimalMonoManifest,
   [roseGardenManifest.slug]: roseGardenManifest,
   [burgundyVintageManifest.slug]: burgundyVintageManifest,
+  [vintageLetterManifest.slug]: vintageLetterManifest,
+  [islamiGeometricManifest.slug]: islamiGeometricManifest,
+  [javaneseBatikManifest.slug]: javaneseBatikManifest,
 };
 
 export const THEME_SLUGS: string[] = Object.keys(THEME_MANIFESTS);
@@ -24,6 +30,9 @@ const LOADERS: Record<string, () => Promise<ThemeModule>> = {
   'minimal-mono': () => import('@/themes/minimal-mono').then((loaded) => loaded.default),
   'rose-garden': () => import('@/themes/rose-garden').then((loaded) => loaded.default),
   'burgundy-vintage': () => import('@/themes/burgundy-vintage').then((loaded) => loaded.default),
+  'vintage-letter': () => import('@/themes/vintage-letter').then((loaded) => loaded.default),
+  'islami-geometric': () => import('@/themes/islami-geometric').then((loaded) => loaded.default),
+  'javanese-batik': () => import('@/themes/javanese-batik').then((loaded) => loaded.default),
 };
 
 const cache = new Map<string, ThemeModule>();
