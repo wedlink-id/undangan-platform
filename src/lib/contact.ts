@@ -12,7 +12,11 @@ function normalizeWa(raw: string | undefined): string {
       : digits;
 }
 
-const ADMIN_WA = normalizeWa(process.env.NEXT_PUBLIC_WA_ADMIN);
+// Nomor CS katalog (docs/12 §2.9). NEXT_PUBLIC_WHATSAPP_NUMBER diutamakan,
+// NEXT_PUBLIC_WA_ADMIN dipertahankan untuk konfigurasi lama.
+const ADMIN_WA = normalizeWa(
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? process.env.NEXT_PUBLIC_WA_ADMIN,
+);
 
 export const WHATSAPP_ADMIN = ADMIN_WA;
 
