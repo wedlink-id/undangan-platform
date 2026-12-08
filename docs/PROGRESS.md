@@ -94,3 +94,25 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Uji: lint & typecheck bersih; **291 unit** (regresi fleksibel otomatis mencakup 9 tema × 29 varian); **e2e 222 lulus + 12 skip** — termasuk `tests/e2e/theme-10b.spec.ts` (per keluarga: cover→opening khas→isi, opening di-skip, tanpa overflow 360/390/430 dengan nama 40+ karakter, tanpa foto → 0 gambar rusak, reduced-motion, konten venue/alamat identik antar keluarga); `pnpm themes:check` → 9 tema · 9 keluarga · **0 error · 0 peringatan**; `pnpm themes:mockups` → **29 mockup** (semua 13–34 KB, ≤60 KB, tiap varian gambar unik dan bukan kosong); `pnpm build` sukses. Screenshot 390px tiap keluarga di `docs/screenshots/fase2-<slug>-*.png`.
 - Catatan: `next/font` sekali gagal mengambil Google Fonts setelah `.next` dihapus (galat "Cannot read properties of null"); build diulang langsung sukses — bukan masalah kode. Tetap: hapus `.next` + build di latar depan.
 - Belum: katalog publik dengan filter/Top 10/baris kategori (Fase 11), halaman detail `/design/[slug]`, retrofit 3 tema lama + mockup 37 template (10D), empat keluarga Fase 10C (korean-polaroid, starry-night, beach-sunset, rustic-wood).
+
+## Fase 10C — Empat keluarga tema baru (korean-polaroid, starry-night, beach-sunset, rustic-wood)
+- Jadi:
+  - **Infra**: ornamen prosedural baru `PolaroidStack` (tumpukan polaroid berbingkai) dan `OceanWave` (tiga lapis ombak); peta `ornamentKind` ditambah `polaroid-stack`, `moon-stars`, `ocean-wave`, `kraft-wood`; keyframes baru semuanya `transform`/`opacity` (`polaroid-drop`, `star-zoom`, `wave-sweep`, `wave-roll`, `kraft-unroll`, `string-flicker`).
+  - **korean-polaroid** (opening polaroid drop, 1.4 dtk): Grey/Pink/Cream, Inter + Inter + Great Vibes; polaroid berbingkai putih + caption script, kartu miring yang "bernapas" saat hover, opening 5 polaroid berjatuhan.
+  - **starry-night** (opening kamera menembus bintang, 2 dtk): Navy/Purple, Cormorant + Cormorant + Great Vibes; bintang canvas maks 26 (turun otomatis di perangkat lemah lewat `useMotionLevel`), bulan sabit, panel kaca, glow tipis pada nama, hero bingkai lingkaran.
+  - **beach-sunset** (opening ombak menyapu, 1.6 dtk): Sunset/Aqua, Cormorant + Inter; gradasi senja, ombak berlapis yang bergeser sangat pelan, tepi foto bergelombang, galeri filmstrip.
+  - **rustic-wood** (opening gulungan kraft, 1.4 dtk): Natural/White-wash, Playfair + Inter + Pinyon; tekstur kayu berubin, lampu string berkedip, foto digantung di tali, kartu kraft.
+  - Semua keluarga: 2 preset untuk hero, couple, events, galeri; opening bisa dilewati (Lewati/Esc/Enter/Spasi); animasi dijeda saat tab tersembunyi; chunk tema lazy.
+  - Registry + mock data + seed: total 13 keluarga / 38 varian saat itu; `tests/e2e/theme-10c.spec.ts` data-driven untuk empat keluarga.
+- Uji: lint & typecheck bersih; unit 299; e2e penuh **270 lulus + 16 skip**; `themes:check` 13 tema · 0 error · 0 peringatan; `themes:mockups` 38 mockup (13–23 KB) semua unik & tidak kosong; build sukses.
+
+## Fase 10D — Retrofit varian, alias slug lama, mockup 37 template, katalog
+- Jadi:
+  - **Varian ke-4**: `minimal-mono` + **Navy** (#1f2a44) dan `rose-garden` + **Lavender** (#5f4a7d) mengikuti docs/12 adendum; `vintage-letter` sudah 4 varian. Total **37 template** (4+4+4+4+3+3+3+3+3+2+2+2) dari **12 keluarga**.
+  - **Alias slug lama**: `THEME_ALIASES = { 'burgundy-vintage' → 'vintage-letter' }`. `hasTheme`, `normalizeThemeSlug`, dan `getThemeManifest` menghormati alias; server action memakai `ALL_THEME_SLUGS`, jadi undangan yang sudah memakai `burgundy-vintage` tetap tersimpan, terbuka, dan ter-render (sebagai keluarga vintage-letter) tanpa migrasi data. Modul & mockup `burgundy-vintage` dihapus supaya tidak ada dua keluarga kembar di katalog.
+  - **Mockup semua template**: `pnpm themes:mockups` menghasilkan **37 mockup WebP** (13–34 KB, semua ≤60 KB, tiap varian unik dan bukan gambar kosong) di `public/themes/{slug}/mockups/{varian}.webp`; manifest mendeklarasikan semuanya sehingga `themes:check` gagal bila ada yang hilang.
+  - **Katalog `/design` memakai mockup asli**: kartu menampilkan mockup 3 HP (next/image, lazy) + **titik warna varian** yang menukar mockup kartu, hero unggulan memakai mockup sebagai latar; data diambil dari manifest (slug, varian, tag, tier).
+  - Seed & mock data kini 12 baris tema; tes (marketing, editor, guests, public, theme-opening, theme-screenshot) disesuaikan ke keluarga aktif + **tes alias baru** di `registry.test.ts`.
+  - Dokumen `docs/03` dan `docs/04` disinkronkan (vintage-letter menggantikan burgundy-vintage + catatan alias).
+- Uji: lint & typecheck bersih; **298 unit**; **e2e penuh 267 lulus + 15 skip**; `pnpm themes:check` → **12 tema · 12 keluarga · 37 varian · 0 error · 0 peringatan**; `pnpm build` sukses. Angka akhir: **12 keluarga / 37 template**, 37 mockup.
+- Belum (Fase 11): halaman detail `/design/[slug]`, pencarian & chip multi-pilih dengan URL state, baris Top 10 / Baru rilis / per kategori, carousel per baris, banner konsultasi melayang.
