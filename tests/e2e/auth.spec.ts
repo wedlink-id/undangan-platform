@@ -47,7 +47,7 @@ test.describe('Auth mock & proteksi route (Fase 1)', () => {
     await expect(page).toHaveURL(/\/configuration$/);
 
     await page.goto('/admin');
-    await expect(page.getByText('Paket & harga (dari database, bukan hardcode)')).toBeVisible();
+    await expect(page.getByText('Paket & harga (dari tabel plans)')).toBeVisible();
     await expect(page.getByText('Tanpa batas').first()).toBeVisible();
   });
 
