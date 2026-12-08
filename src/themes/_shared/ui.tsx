@@ -11,15 +11,19 @@ export function Section({
   children,
   className,
   testId,
+  layout,
 }: {
   id: string;
   children: ReactNode;
   className?: string;
   testId?: string;
+  /** Preset tata letak aktif (docs/19 §A) — dipakai QA/uji atribut. */
+  layout?: string;
 }) {
   return (
     <section
       id={id}
+      data-layout={layout}
       data-testid={testId ?? `section-${id}`}
       className={cn('relative px-6 py-14 sm:py-16', className)}
     >

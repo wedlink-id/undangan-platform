@@ -49,6 +49,20 @@ export const FONT_OPTIONS: FontOption[] = [
     roles: ['body'],
     note: 'Sans netral, mudah dibaca',
   },
+  {
+    key: 'cinzel',
+    label: 'Cinzel',
+    stack: FONT_STACKS.cinzel,
+    roles: ['display'],
+    note: 'Kapital Romawi, berwibawa',
+  },
+  {
+    key: 'amiri',
+    label: 'Amiri',
+    stack: FONT_STACKS.amiri,
+    roles: ['body', 'display'],
+    note: 'Serif Naskh, ayat Arab (RTL)',
+  },
 ];
 
 export function fontOptionsForRole(role: FontRole): FontOption[] {

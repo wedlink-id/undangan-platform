@@ -165,3 +165,14 @@ body {
     transform: translateY(0);
   }
 }
+
+/* --- Gerak khas keluarga tema Fase 10A (docs/19 §3-§5) ------------------- */
+/* Batik bergeser sangat lambat: hanya transform, tanpa repaint. */
+@keyframes batik-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-40px, -40px, 0);
+  }
+}

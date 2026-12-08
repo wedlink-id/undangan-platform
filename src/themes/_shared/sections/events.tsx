@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 import type { SectionProps } from '@/themes/_core/contract';
 import { countdownParts, eventStartDate, formatEventDate, formatEventTime } from '@/lib/date';
 import { buildGoogleCalendarUrl, buildIcs, icsFileName } from '@/lib/ics/build';
@@ -78,14 +79,21 @@ function downloadIcs(title: string, ics: string) {
   URL.revokeObjectURL(url);
 }
 
-export function Events({ data }: SectionProps<'events'>) {
+export function Events({ data, layout }: SectionProps<'events'>) {
   const { t } = useLanguage();
   if (data.length === 0) return null;
+  const timeline = layout === 'events-timeline';
 
   return (
-    <Section id="events">
+    <Section id="events" layout={timeline ? 'events-timeline' : 'events-cards'}>
       <SectionTitle eyebrow={t('events.eyebrow')} title={t('events.title')} />
-      <ul className="space-y-4">
+      <ul className={cn('space-y-4', timeline && 'relative space-y-6 pl-6')}>
+        {timeline ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-2 left-2 w-px bg-[var(--c-accent)]/50"
+          />
+        ) : null}
         {data.map((event, index) => {
           const calendarInput = {
             uid: `${event.key}-${event.date}`,
@@ -98,9 +106,22 @@ export function Events({ data }: SectionProps<'events'>) {
           const googleUrl = buildGoogleCalendarUrl(calendarInput);
 
           return (
-            <li key={`${event.key}-${index}`}>
+            <li key={`${event.key}-${index}`} className={cn(timeline && 'relative')}>
+              {timeline ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 -left-[1.15rem] size-2.5 rounded-full border border-[var(--c-bg)] bg-[var(--c-accent)]"
+                />
+              ) : null}
               <Reveal delay={index * 0.06} y={18}>
-                <article className="rounded-[var(--radius)] border border-current/10 bg-[color-mix(in_oklab,var(--c-surface)_92%,transparent)] p-5">
+                <article
+                  className={cn(
+                    'border border-current/10 bg-[color-mix(in_oklab,var(--c-surface)_92%,transparent)] p-5',
+                    timeline
+                      ? 'rounded-[var(--radius)] border-l-2 border-l-[var(--c-accent)]'
+                      : 'rounded-[var(--radius)]',
+                  )}
+                >
                   <h3 className="font-display text-lg">{event.title}</h3>
                   <p className="mt-1 text-sm font-medium">{formatEventDate(event)}</p>
                   <p className="text-xs opacity-75">

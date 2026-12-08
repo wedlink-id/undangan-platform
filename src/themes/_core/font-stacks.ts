@@ -9,6 +9,8 @@ export const FONT_STACKS = {
   cormorant: 'var(--font-cormorant), Georgia, serif',
   greatVibes: 'var(--font-great-vibes), cursive',
   pinyon: 'var(--font-pinyon), cursive',
+  cinzel: 'var(--font-cinzel), Georgia, serif',
+  amiri: 'var(--font-amiri), Georgia, serif',
 } as const;
 
 export type FontStackKey = keyof typeof FONT_STACKS;

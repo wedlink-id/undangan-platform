@@ -74,9 +74,10 @@ export default async function ThemePreviewPage({
     live?: string;
     plan?: string;
     code?: string;
+    nophoto?: string;
   }>;
 }) {
-  const { theme, to, live, plan, code } = await searchParams;
+  const { theme, to, live, plan, code, nophoto } = await searchParams;
   const slug = normalizeThemeSlug(theme);
   const repositories = getRepositories();
 
@@ -89,6 +90,19 @@ export default async function ThemePreviewPage({
       ? plan
       : base.plan;
   const invitation: PublicInvitationDTO = { ...base, plan: planOverride };
+  // Dev-only: ?nophoto=1 mengosongkan semua foto agar placeholder/monogram diuji
+  // (docs/19 §A: "tanpa foto → ornamen pengganti").
+  if (nophoto === '1') {
+    invitation.content = {
+      ...invitation.content,
+      hero: { ...invitation.content.hero, photo: '' },
+      couple: {
+        bride: { ...invitation.content.couple.bride, photo: '' },
+        groom: { ...invitation.content.couple.groom, photo: '' },
+      },
+      gallery: invitation.content.gallery.map((item) => ({ ...item, url: '' })),
+    };
+  }
   const isPreview = live !== '1';
   const storedGuest = code
     ? await repositories.guests.getByCode(invitation.id, code).catch(() => null)

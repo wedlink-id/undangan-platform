@@ -170,12 +170,24 @@ export function PaperTexture({
 }: Omit<OrnamentProps, 'tokens'> & { tokens?: ThemeTokens }) {
   const id = useId();
   return (
-    <svg aria-hidden="true" className={className} data-ornament="paper-texture" style={{ opacity }}>
-      <filter id={`paper-${id}`}>
-        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="7" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-      <rect width="100%" height="100%" filter={`url(#paper-${id})`} />
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      data-ornament="paper-texture"
+      style={{ opacity }}
+    >
+      <defs>
+        <filter id={`paper-${id}`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="7" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <pattern id={`paper-tile-${id}`} width="33" height="33" patternUnits="userSpaceOnUse">
+          <rect width="33" height="33" filter={`url(#paper-${id})`} />
+        </pattern>
+      </defs>
+      <rect width="100" height="100" fill={`url(#paper-tile-${id})`} />
     </svg>
   );
 }
@@ -219,12 +231,206 @@ export function GrainOverlay({
 }: Omit<OrnamentProps, 'tokens'> & { tokens?: ThemeTokens }) {
   const id = useId();
   return (
-    <svg aria-hidden="true" className={className} data-ornament="grain" style={{ opacity }}>
-      <filter id={`grain-${id}`}>
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-      <rect width="100%" height="100%" filter={`url(#grain-${id})`} />
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      data-ornament="grain"
+      style={{ opacity }}
+    >
+      <defs>
+        <filter id={`grain-${id}`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <pattern id={`grain-tile-${id}`} width="25" height="25" patternUnits="userSpaceOnUse">
+          <rect width="25" height="25" filter={`url(#grain-${id})`} />
+        </pattern>
+      </defs>
+      <rect width="100" height="100" fill={`url(#grain-tile-${id})`} />
+    </svg>
+  );
+}
+
+/** Pola batik kawung: empat bulat telur mengelilingi titik tengah (Jawa). */
+export function BatikKawung({ tokens, className, opacity = 0.18 }: OrnamentProps) {
+  const id = useId();
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 200 200"
+      preserveAspectRatio="none"
+      data-ornament="batik-kawung"
+      style={{ opacity }}
+    >
+      <defs>
+        <pattern id={`kawung-${id}`} width="44" height="44" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke={hex(tokens, 'primary')} strokeWidth="1.4">
+            <ellipse cx="22" cy="8" rx="9" ry="7" />
+            <ellipse cx="22" cy="36" rx="9" ry="7" />
+            <ellipse cx="8" cy="22" rx="7" ry="9" />
+            <ellipse cx="36" cy="22" rx="7" ry="9" />
+          </g>
+          <circle cx="22" cy="22" r="1.8" fill={hex(tokens, 'accent')} />
+        </pattern>
+      </defs>
+      <rect width="200" height="200" fill={`url(#kawung-${id})`} />
+    </svg>
+  );
+}
+
+/** Gunungan wayang: puncak meruncing dengan sulur simetris (Jawa). */
+export function Gunungan({ tokens, className, opacity = 0.9 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 120 160"
+      data-ornament="gunungan"
+      style={{ opacity }}
+    >
+      <path
+        d="M60 6 C 78 40, 104 74, 104 108 C 104 136, 84 152, 60 152 C 36 152, 16 136, 16 108 C 16 74, 42 40, 60 6 Z"
+        fill="none"
+        stroke={hex(tokens, 'accent')}
+        strokeWidth="2"
+      />
+      <path
+        d="M60 24 C 72 52, 88 82, 88 108 C 88 126, 75 138, 60 138 C 45 138, 32 126, 32 108 C 32 82, 48 52, 60 24 Z"
+        fill="none"
+        stroke={hex(tokens, 'primary')}
+        strokeWidth="1.1"
+      />
+      <g stroke={hex(tokens, 'primary')} strokeWidth="1" fill="none">
+        <path d="M60 52 C 52 70, 46 88, 60 104 C 74 88, 68 70, 60 52 Z" />
+        <path d="M44 96 C 50 104, 54 112, 60 118 C 66 112, 70 104, 76 96" />
+      </g>
+    </svg>
+  );
+}
+
+/** Lengkung mihrab (ogee) sebagai bingkai foto/cover. */
+export function MihrabArch({ tokens, className, opacity = 0.85 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 200 280"
+      preserveAspectRatio="none"
+      data-ornament="mihrab-arch"
+      style={{ opacity }}
+    >
+      <path
+        d="M10 270 L10 96 C 10 52, 34 26, 60 14 C 84 3, 116 3, 140 14 C 166 26, 190 52, 190 96 L190 270"
+        fill="none"
+        stroke={hex(tokens, 'accent')}
+        strokeWidth="3"
+      />
+      <path
+        d="M20 270 L20 98 C 20 58, 42 34, 66 23 C 88 13, 112 13, 134 23 C 158 34, 180 58, 180 98 L180 270"
+        fill="none"
+        stroke={hex(tokens, 'primary')}
+        strokeWidth="1"
+        strokeDasharray="3 5"
+      />
+      <circle cx="100" cy="10" r="3.2" fill={hex(tokens, 'accent')} />
+    </svg>
+  );
+}
+
+/** Hilal & bintang kecil (islami). */
+export function CrescentStar({ tokens, className, opacity = 0.9 }: OrnamentProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 120 80"
+      data-ornament="crescent-star"
+      style={{ opacity }}
+    >
+      <path
+        d="M52 8 A 32 32 0 1 0 52 72 A 26 26 0 1 1 52 8 Z"
+        fill="none"
+        stroke={hex(tokens, 'accent')}
+        strokeWidth="2.4"
+      />
+      <path
+        d="M82 26 L86 36 L96 36 L88 43 L91 53 L82 47 L73 53 L76 43 L68 36 L78 36 Z"
+        fill={hex(tokens, 'accent')}
+      />
+      <circle cx="102" cy="20" r="1.6" fill={hex(tokens, 'primary')} />
+      <circle cx="16" cy="64" r="1.3" fill={hex(tokens, 'primary')} />
+    </svg>
+  );
+}
+
+/** Cap pos (postmark) bergaya arsip — lingkaran ganda + garis tanggal. */
+export function Postmark({ tokens, className, opacity = 0.45 }: OrnamentProps) {
+  const color = hex(tokens, 'primary');
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 120 120"
+      data-ornament="postmark"
+      style={{ opacity }}
+    >
+      <g fill="none" stroke={color} strokeWidth="1.6">
+        <circle cx="60" cy="60" r="54" />
+        <circle cx="60" cy="60" r="46" strokeDasharray="2 4" />
+        <path d="M24 60 H96" strokeWidth="1" strokeDasharray="4 6" />
+        <path d="M24 70 H96" strokeWidth="0.8" strokeDasharray="2 8" />
+      </g>
+      <g fill={color} fontFamily="inherit" fontSize="7" letterSpacing="1.6">
+        <text x="60" y="40" textAnchor="middle">
+          POSTKANTOR
+        </text>
+        <text x="60" y="86" textAnchor="middle">
+          ARSIP 01
+        </text>
+      </g>
+      <path d="M40 56 l8 -10 l8 10 l8 -10 l8 10" fill="none" stroke={color} strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+/** Segel lilin (wax seal) bergerigi dengan monogram simpul. */
+export function WaxSeal({ tokens, className, opacity = 0.95 }: OrnamentProps) {
+  const petals = Array.from({ length: 16 }).map((_, index) => {
+    const angle = (index / 16) * Math.PI * 2;
+    const x = 60 + Math.cos(angle) * 46;
+    const y = 60 + Math.sin(angle) * 46;
+    return <circle key={index} cx={x.toFixed(1)} cy={y.toFixed(1)} r="7" />;
+  });
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 120 120"
+      data-ornament="wax-seal"
+      style={{ opacity }}
+    >
+      <g fill={hex(tokens, 'primary')}>
+        {petals}
+        <circle cx="60" cy="60" r="44" />
+      </g>
+      <circle
+        cx="60"
+        cy="60"
+        r="34"
+        fill="none"
+        stroke={hex(tokens, 'accent')}
+        strokeWidth="1.6"
+        strokeDasharray="3 4"
+      />
+      <path
+        d="M44 66 C 44 50, 52 44, 60 56 C 68 44, 76 50, 76 66 C 76 74, 68 78, 60 72 C 52 78, 44 74, 44 66 Z"
+        fill="none"
+        stroke={hex(tokens, 'accent')}
+        strokeWidth="1.8"
+      />
     </svg>
   );
 }
@@ -232,11 +438,17 @@ export function GrainOverlay({
 /** Peta nama → komponen, dipakai tema untuk memilih ornamen dari manifest. */
 export const ORNAMENTS = {
   'batik-parang': BatikParang,
+  'batik-kawung': BatikKawung,
+  gunungan: Gunungan,
   arabesque: Arabesque,
+  'mihrab-arch': MihrabArch,
+  'crescent-star': CrescentStar,
   carving: Carving,
   'floral-spray': FloralSpray,
   'leaf-vine': LeafVine,
   'paper-texture': PaperTexture,
+  postmark: Postmark,
+  'wax-seal': WaxSeal,
   'wood-texture': WoodTexture,
   grain: GrainOverlay,
 } as const;

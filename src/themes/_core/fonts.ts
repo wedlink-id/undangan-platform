@@ -1,4 +1,6 @@
 import {
+  Amiri,
+  Cinzel,
   Cormorant_Garamond,
   Great_Vibes,
   Inter,
@@ -40,6 +42,21 @@ const pinyon = Pinyon_Script({
   display: 'swap',
   preload: false,
 });
+const cinzel = Cinzel({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  variable: '--font-cinzel',
+  display: 'swap',
+  preload: false,
+});
+// Amiri memuat glyph Arab untuk ayat/kutipan RTL (docs/19 §4 islami-geometric).
+const amiri = Amiri({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '700'],
+  variable: '--font-amiri',
+  display: 'swap',
+  preload: false,
+});
 
 export const FONT_CLASS_NAMES = [
   inter.variable,
@@ -47,6 +64,8 @@ export const FONT_CLASS_NAMES = [
   cormorant.variable,
   greatVibes.variable,
   pinyon.variable,
+  cinzel.variable,
+  amiri.variable,
 ].join(' ');
 
 export { FONT_STACKS };

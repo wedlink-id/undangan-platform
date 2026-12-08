@@ -48,6 +48,22 @@ function PreviewBanner() {
   );
 }
 
+/** Tombol "Lewati" selama opening (docs/19 §A). Esc/Enter juga melewati. */
+function SkipOpeningButton({ onSkip }: { onSkip: () => void }) {
+  const { t } = useLanguage();
+  return (
+    <button
+      type="button"
+      data-testid="skip-opening"
+      onClick={onSkip}
+      className="fixed inset-x-0 bottom-6 z-[60] mx-auto min-h-11 w-fit rounded-full border border-current/25 bg-[color-mix(in_oklab,var(--c-surface)_88%,transparent)] px-6 text-[0.68rem] font-semibold tracking-[0.22em] uppercase backdrop-blur transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+      style={{ color: 'var(--c-text)' }}
+    >
+      {t('cover.skip')}
+    </button>
+  );
+}
+
 /**
  * Renderer undangan.
  * Alur: muat tema (lazy) → inject token sebagai CSS variables → tampilkan cover
@@ -148,6 +164,36 @@ export function ThemeRenderer({
       window.scrollTo({ top: 0, behavior: 'auto' });
     }, openingDuration);
   };
+
+  /** Lewati animasi pembuka (docs/19 §A: opening harus bisa di-skip). */
+  const handleSkip = () => {
+    if (!opening) return;
+    if (openTimer.current) window.clearTimeout(openTimer.current);
+    openTimer.current = null;
+    setOpened(true);
+    setOpening(false);
+    music.start();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  useEffect(() => {
+    if (!opening) return;
+    const finish = () => {
+      if (openTimer.current) window.clearTimeout(openTimer.current);
+      openTimer.current = null;
+      setOpened(true);
+      setOpening(false);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        finish();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [opening]);
 
   if (loadError) {
     return (
@@ -252,6 +298,7 @@ export function ThemeRenderer({
         ) : null}
 
         {opened && showBottomNav ? <BottomNav available={body.map((item) => item.key)} /> : null}
+        {opening ? <SkipOpeningButton onSkip={handleSkip} /> : null}
         {opened ? <MusicFab music={music} /> : null}
       </div>
     </LanguageProvider>

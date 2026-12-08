@@ -31,7 +31,8 @@
     "open": "Buka Undangan",
     "hint": "Ketuk untuk membuka undangan",
     "invitationOf": "Undangan Pernikahan",
-    "confirmHint": "Mohon konfirmasi kehadiran Anda"
+    "confirmHint": "Mohon konfirmasi kehadiran Anda",
+    "skip": "Lewati"
   },
   "hero": {
     "taglineFallback": "Kami akan menikah",

@@ -31,7 +31,8 @@
     "open": "Open Invitation",
     "hint": "Tap to open our invitation",
     "invitationOf": "Wedding Invitation",
-    "confirmHint": "Please confirm your attendance"
+    "confirmHint": "Please confirm your attendance",
+    "skip": "Skip"
   },
   "hero": {
     "taglineFallback": "We are getting married",

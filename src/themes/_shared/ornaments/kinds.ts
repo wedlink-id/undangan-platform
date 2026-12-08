@@ -11,13 +11,20 @@ const KIND_TO_ORNAMENT: Record<string, OrnamentName> = {
   // Floral & taman
   'floral-arch': 'floral-spray',
   'leaf-botanical': 'leaf-vine',
-  // Kertas, vintage, surat
+  // Kertas, vintage, surat (Fase 10A: vintage-letter)
   'paper-envelope': 'paper-texture',
   'paper-linen': 'paper-texture',
+  'letter-stamp': 'postmark',
+  'wax-seal': 'wax-seal',
   // Adat: batik, arabesque, ukiran
   'batik-parang': 'batik-parang',
+  'batik-kawung': 'batik-kawung',
+  'gebyok-gunungan': 'gunungan',
   arabesque: 'arabesque',
+  'arabesque-geometric': 'arabesque',
   'geometric-arabesque': 'arabesque',
+  'mihrab-arch': 'mihrab-arch',
+  'crescent-star': 'crescent-star',
   carving: 'carving',
   'gebyok-carving': 'carving',
   // Kayu & gelap

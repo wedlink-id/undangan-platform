@@ -15,6 +15,8 @@ const eslintConfig = [
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
+      // Skrip bantu sementara (CLAUDE.md: lingkungan Windows memakai tmp/).
+      'tmp/**',
     ],
   },
   ...compat.extends('next/core-web-vitals', 'next/typescript'),

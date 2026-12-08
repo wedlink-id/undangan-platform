@@ -48,6 +48,10 @@ export const LAYOUT_CATALOG: Partial<Record<SectionKey, LayoutPreset[]>> = {
       hint: 'Mempelai bergantian kiri–kanan.',
     },
   ],
+  events: [
+    { id: 'events-cards', label: 'Kartu bertumpuk', hint: 'Satu kartu per acara.' },
+    { id: 'events-timeline', label: 'Garis waktu', hint: 'Garis vertikal dengan titik acara.' },
+  ],
   gallery: [
     { id: 'gallery-grid', label: 'Grid 2 kolom', hint: 'Rapi dan cepat dimuat.' },
     { id: 'gallery-masonry', label: 'Masonry', hint: 'Tinggi foto bervariasi.' },
