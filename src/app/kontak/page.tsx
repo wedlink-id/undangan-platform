@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -11,6 +12,19 @@ export const metadata: Metadata = {
   description:
     'Hubungi tim undangan digital lewat WhatsApp untuk pertanyaan paket, kendala teknis, kerja sama vendor, atau permintaan hapus data.',
   alternates: { canonical: '/kontak' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Hubungi kami',
+          subtitle: 'Empat topik bantuan lewat WhatsApp',
+          kind: 'kontak',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 const TOPICS = [

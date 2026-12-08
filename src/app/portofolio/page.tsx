@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Image from 'next/image';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -21,6 +22,19 @@ export const metadata: Metadata = {
   description:
     'Contoh undangan dari platform ini: dua belas keluarga tema dengan tampilan penuh. Semua kartu bertanda contoh adalah undangan demo resmi kami.',
   alternates: { canonical: '/portofolio' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Portofolio desain undangan',
+          subtitle: 'Contoh undangan dari tema yang tersedia',
+          kind: 'portofolio',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 /** Kota & tanggal dari data acara demo (bukan karangan). */

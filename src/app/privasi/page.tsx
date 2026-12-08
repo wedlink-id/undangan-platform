@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -11,6 +12,19 @@ export const metadata: Metadata = {
   description:
     'Data apa yang kami simpan, untuk apa, berapa lama, dan bagaimana Anda bisa meminta penghapusan data undangan serta data tamu.',
   alternates: { canonical: '/privasi' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Kebijakan privasi',
+          subtitle: 'Data yang kami simpan dan hak Anda',
+          kind: 'legal',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 const SECTIONS = [

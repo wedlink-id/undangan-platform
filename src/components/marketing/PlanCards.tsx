@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { TrackedLink } from '@/components/analytics/TrackedLink';
 import { useState } from 'react';
 import { getTranslator } from '@/lib/i18n';
 import {
@@ -106,13 +106,15 @@ export function PlanCards({
               </button>
             ) : null}
 
-            <Link
+            <TrackedLink
+              event="create_invitation_click"
+              eventProps={{ from: 'plan-' + plan.tier }}
               href="/configuration/new"
               data-testid={`plan-${plan.tier}-cta`}
               className="mt-2.5 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-center text-[0.72rem] font-semibold text-white"
             >
               Pilih {TIER_LABEL[plan.tier]}
-            </Link>
+            </TrackedLink>
           </article>
         );
       })}

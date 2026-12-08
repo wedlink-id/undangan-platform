@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { TrackedLink } from '@/components/analytics/TrackedLink';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BRAND_WORDS } from '@/lib/brand';
@@ -168,13 +169,15 @@ export function SiteHeader() {
           >
             {t('site.nav.login')}
           </Link>
-          <Link
+          <TrackedLink
+            event="create_invitation_click"
+            eventProps={{ from: 'navbar' }}
             href="/configuration/new"
             data-testid="nav-create"
             className="rounded-full bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3.5 py-2 text-[0.78rem] font-semibold text-white sm:px-4"
           >
             {t('site.nav.create')}
-          </Link>
+          </TrackedLink>
           <button
             type="button"
             aria-expanded={menuOpen}

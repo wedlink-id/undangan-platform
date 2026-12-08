@@ -1,5 +1,7 @@
 'use client';
 
+// Mockup tema sudah berupa WebP berukuran pas: lewati optimizer Next agar
+// tidak ada permintaan gambar yang menggantung (lihat next.config.ts).
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -25,6 +27,7 @@ export function ThemeGallery({ theme }: { theme: CatalogTheme }) {
           src={active?.image ?? theme.previewImage}
           alt={t('catalog.imageAlt', { name: theme.name })}
           fill
+          unoptimized
           sizes="(max-width: 768px) 100vw, 640px"
           priority
           className="object-cover"

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { breadcrumbJsonLd, marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session';
@@ -41,6 +43,19 @@ export async function generateMetadata({
     title: `Pratinjau portofolio — ${manifest.name}`,
     description: `Pratinjau undangan contoh tema ${manifest.name} (pasangan demo Laras & Bima) dalam bingkai ponsel.`,
     robots: { index: false, follow: true },
+    openGraph: {
+      images: [
+        {
+          url: marketingOgImage({
+            title: `Pratinjau tema ${manifest.name}`,
+            subtitle: 'Contoh undangan dari portofolio',
+            kind: 'portofolio',
+          }),
+          width: 1200,
+          height: 630,
+        },
+      ],
+    },
   };
 }
 
@@ -76,6 +91,14 @@ export default async function PortfolioPreviewPage({
 
   return (
     <>
+      <JsonLdScript
+        id="ld-preview-breadcrumb"
+        data={breadcrumbJsonLd([
+          { name: 'Beranda', path: '/' },
+          { name: 'Portofolio', path: '/portofolio' },
+          { name: manifest.name, path: `/portofolio/preview/${kode}` },
+        ])}
+      />
       <SiteHeader />
       <main id="konten" className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
         <Link href="/portofolio" className="text-muted text-xs underline underline-offset-4">

@@ -12,6 +12,9 @@ import { WhatsAppFab } from '@/components/marketing/WhatsAppFab';
 import { Reveal } from '@/components/marketing/Reveal';
 import { Eyebrow, SectionHeading, SoonBadge } from '@/components/marketing/ui';
 import { getTranslator } from '@/lib/i18n';
+import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { breadcrumbJsonLd, faqJsonLd, marketingOgImage, plansJsonLd } from '@/lib/seo/jsonld';
+import { BRAND_NAME, BRAND_TAGLINE } from '@/lib/brand';
 
 const t = getTranslator('id');
 
@@ -25,6 +28,17 @@ export const metadata: Metadata = {
     description:
       'Basic, Premium, Eksklusif, dan Luxury. Bandingkan fitur lengkap dan pilih paket sesuai jumlah tamu Anda.',
     type: 'website',
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Harga & paket undangan digital',
+          subtitle: 'Sekali bayar per undangan, tanpa langganan',
+          kind: 'harga',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
   },
 };
 
@@ -51,6 +65,21 @@ export default async function PricelistPage() {
 
   return (
     <>
+      <JsonLdScript
+        id="ld-plans"
+        data={plansJsonLd(ordered, {
+          name: BRAND_NAME,
+          description: `Paket undangan digital: ${BRAND_TAGLINE}`,
+        })}
+      />
+      <JsonLdScript id="ld-pricelist-faq" data={faqJsonLd(PRICING_FAQ)} />
+      <JsonLdScript
+        id="ld-pricelist-breadcrumb"
+        data={breadcrumbJsonLd([
+          { name: 'Beranda', path: '/' },
+          { name: 'Harga & paket', path: '/pricelist' },
+        ])}
+      />
       <SiteHeader />
 
       <main id="konten" className="pb-10">

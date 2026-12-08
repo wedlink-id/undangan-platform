@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { FaqAccordion } from '@/components/marketing/FaqAccordion';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -11,6 +12,19 @@ export const metadata: Metadata = {
   description:
     'Buat video pengumuman tanggal pernikahan dari template: isi nama dan tanggal, lalu unduh MP4 untuk story dan WhatsApp. Segera hadir.',
   alternates: { canonical: '/reveal-date' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Reveal date',
+          subtitle: 'Video pengumuman tanggal, siap dibagikan',
+          kind: 'reveal-date',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 const STEPS = [

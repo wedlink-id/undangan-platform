@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { FaqAccordion } from '@/components/marketing/FaqAccordion';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -12,6 +13,19 @@ export const metadata: Metadata = {
   description:
     'Aplikasi usher untuk hari acara: pindai QR tamu, layar sapa nama tamu, catat hadiah, dan unduh laporan kehadiran. Segera hadir sebagai add-on.',
   alternates: { canonical: '/buku-tamu-digital' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Buku tamu digital',
+          subtitle: 'Pindai QR, sapa tamu, catat kehadiran',
+          kind: 'buku-tamu',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 const BENEFITS = [

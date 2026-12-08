@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { TrackedLink } from '@/components/analytics/TrackedLink';
 import { CLOSING } from '@/lib/marketing/copy';
 import { DESIGN_CUSTOM_WA } from '@/lib/contact';
 import { Reveal } from '@/components/marketing/Reveal';
@@ -17,13 +17,15 @@ export function ClosingCta() {
           </h2>
           <p className="text-muted mx-auto mt-2 max-w-md text-sm">{CLOSING.lead}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Link
+            <TrackedLink
+              event="create_invitation_click"
+              eventProps={{ from: 'closing-cta' }}
               href="/configuration/new"
               data-testid="closing-cta"
               className="rounded-2xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-5 py-3 text-sm font-semibold text-white"
             >
               {CLOSING.cta}
-            </Link>
+            </TrackedLink>
             <a
               href={DESIGN_CUSTOM_WA}
               target="_blank"

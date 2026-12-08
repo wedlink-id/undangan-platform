@@ -1,5 +1,7 @@
 'use client';
 
+// Mockup tema sudah berupa WebP berukuran pas: lewati optimizer Next agar
+// tidak ada permintaan gambar yang menggantung (lihat next.config.ts).
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -92,6 +94,7 @@ export function FeaturedSection({ themes }: { themes: FeaturedTheme[] }) {
                     src={theme.image}
                     alt={`Mockup tema ${theme.name}`}
                     fill
+                    unoptimized
                     sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 300px"
                     loading="lazy"
                     className="object-cover"

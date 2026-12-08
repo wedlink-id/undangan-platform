@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import { CatalogBrowser } from '@/components/catalog/CatalogBrowser';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -11,12 +12,19 @@ import { DESIGN_CUSTOM_WA } from '@/lib/contact';
 import { getTranslator } from '@/lib/i18n';
 import { getRepositories } from '@/lib/repositories';
 
+const OG_IMAGE = marketingOgImage({
+  title: 'Katalog desain undangan digital',
+  subtitle: '37 tema beranimasi: adat, islami, floral, minimalis, luxury',
+  kind: 'katalog',
+});
+
 export const metadata: Metadata = {
   title: 'Desain undangan pernikahan digital — 12 keluarga tema',
   description:
     'Katalog desain undangan pernikahan digital: 12 keluarga tema, 37 template beranimasi penuh, mobile-first. Cari berdasarkan gaya, warna, dan paket, lalu coba langsung.',
   alternates: { canonical: '/design' },
   openGraph: {
+    images: [{ url: OG_IMAGE, width: 1200, height: 630 }],
     title: 'Katalog desain undangan digital',
     description:
       'Pilih dari 12 keluarga tema dan 37 template beranimasi. Filter gaya, warna, dan paket; coba demo penuh sebelum memilih.',

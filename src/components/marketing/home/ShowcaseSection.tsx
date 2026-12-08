@@ -1,3 +1,5 @@
+// Mockup tema sudah berupa WebP berukuran pas: lewati optimizer Next agar
+// tidak ada permintaan gambar yang menggantung (lihat next.config.ts).
 import Image from 'next/image';
 import Link from 'next/link';
 import { SHOWCASE } from '@/lib/marketing/copy';
@@ -48,6 +50,7 @@ export function ShowcaseSection({ items }: { items: ShowcaseItem[] }) {
                     src={item.image}
                     alt={`Pratinjau tema ${item.name}`}
                     fill
+                    unoptimized
                     sizes="(max-width: 640px) 256px, 288px"
                     loading="lazy"
                     className="object-cover"

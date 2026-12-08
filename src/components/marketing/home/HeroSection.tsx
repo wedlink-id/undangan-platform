@@ -1,7 +1,10 @@
 'use client';
 
+// Mockup tema sudah berupa WebP berukuran pas: lewati optimizer Next agar
+// tidak ada permintaan gambar yang menggantung (lihat next.config.ts).
 import Image from 'next/image';
 import Link from 'next/link';
+import { TrackedLink } from '@/components/analytics/TrackedLink';
 import { useState } from 'react';
 import { HERO } from '@/lib/marketing/copy';
 import { cn } from '@/lib/utils';
@@ -55,13 +58,15 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
             {HERO.lead}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link
+            <TrackedLink
+              event="create_invitation_click"
+              eventProps={{ from: 'hero' }}
               href="/configuration/new"
               data-testid="hero-primary-cta"
               className="rounded-2xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_30px_-20px_rgba(225,29,72,0.9)]"
             >
               {HERO.primaryCta}
-            </Link>
+            </TrackedLink>
             <Link
               href="/design"
               data-testid="hero-secondary-cta"
@@ -95,6 +100,7 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
                     alt={`Pratinjau tema ${active.name}`}
                     width={420}
                     height={747}
+                    unoptimized
                     priority
                     fetchPriority="high"
                     sizes="(max-width: 640px) 248px, 280px"

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { FaqAccordion } from '@/components/marketing/FaqAccordion';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -16,6 +17,19 @@ export const metadata: Metadata = {
   description:
     'Jual undangan digital dengan nama usaha Anda sendiri: harga jual bebas, diskon modal bertingkat, dan kalkulator keuntungan yang menghitung dari harga paket.',
   alternates: { canonical: '/vendor' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Program vendor & reseller',
+          subtitle: 'Buat undangan untuk klien, atur harga sendiri',
+          kind: 'vendor',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 const BENEFITS = [

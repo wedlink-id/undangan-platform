@@ -29,6 +29,8 @@ import { ShowcaseSection } from '@/components/marketing/home/ShowcaseSection';
 import { StatsSection } from '@/components/marketing/home/StatsSection';
 import { TestimonialsSection } from '@/components/marketing/home/TestimonialsSection';
 import { HERO } from '@/lib/marketing/copy';
+import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { faqJsonLd, marketingOgImage, organizationJsonLd } from '@/lib/seo/jsonld';
 
 export const metadata: Metadata = {
   title: `${BRAND_NAME} — undangan pernikahan digital beranimasi`,
@@ -38,6 +40,17 @@ export const metadata: Metadata = {
     title: `${BRAND_NAME} — undangan pernikahan digital beranimasi`,
     description: BRAND_TAGLINE,
     type: 'website',
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Undangan pernikahan digital beranimasi',
+          subtitle: BRAND_TAGLINE,
+          kind: 'beranda',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
   },
 };
 
@@ -66,6 +79,11 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLdScript
+        id="ld-org"
+        data={organizationJsonLd({ name: BRAND_NAME, description: BRAND_TAGLINE })}
+      />
+      <JsonLdScript id="ld-faq" data={faqJsonLd(FAQ)} />
       <SiteHeader />
 
       <main id="konten">

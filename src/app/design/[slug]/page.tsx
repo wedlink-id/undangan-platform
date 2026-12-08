@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { JsonLdScript } from '@/components/seo/JsonLdScript';
+import { breadcrumbJsonLd, collectionJsonLd, marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CatalogCard } from '@/components/catalog/CatalogCard';
@@ -60,7 +62,18 @@ export async function generateMetadata({
       title: `${theme.name} — desain undangan digital`,
       description,
       type: 'website',
-      images: [{ url: theme.previewImage, width: 1200, height: 900, alt: theme.name }],
+      images: [
+        {
+          url: marketingOgImage({
+            title: `Tema ${theme.name}`,
+            subtitle: theme.description,
+            kind: 'tema',
+          }),
+          width: 1200,
+          height: 630,
+          alt: theme.name,
+        },
+      ],
     },
   };
 }
@@ -85,6 +98,26 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
 
   return (
     <>
+      <JsonLdScript
+        id="ld-theme-breadcrumb"
+        data={breadcrumbJsonLd([
+          { name: 'Beranda', path: '/' },
+          { name: 'Katalog desain', path: '/design' },
+          { name: theme.name, path: `/design/${theme.slug}` },
+        ])}
+      />
+      <JsonLdScript
+        id="ld-theme-product"
+        data={collectionJsonLd({
+          name: theme.name,
+          description: theme.description,
+          path: `/design/${theme.slug}`,
+          items: theme.variants.map((variant) => ({
+            name: `${theme.name} — ${variant.name}`,
+            path: `/design/coba/${theme.slug}?varian=${variant.id}`,
+          })),
+        })}
+      />
       <SiteHeader />
       <main id="konten" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6">
         <Link

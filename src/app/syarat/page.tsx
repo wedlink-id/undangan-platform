@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -9,6 +10,19 @@ export const metadata: Metadata = {
   description:
     'Ketentuan pemakaian platform undangan digital: masa aktif, pembayaran, isi undangan, pembatalan, dan tanggung jawab pemilik acara.',
   alternates: { canonical: '/syarat' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Syarat & ketentuan',
+          subtitle: 'Ketentuan layanan undangan digital',
+          kind: 'legal',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 const SECTIONS = [

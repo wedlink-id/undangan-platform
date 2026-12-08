@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { marketingOgImage } from '@/lib/seo/jsonld';
 import Link from 'next/link';
 import { ReviewForm } from '@/components/marketing/ReviewForm';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
@@ -11,6 +12,19 @@ export const metadata: Metadata = {
   description:
     'Ulasan dari pemakai undangan digital platform ini. Ulasan diperiksa admin sebelum tayang; tidak ada ulasan contoh yang dikarang.',
   alternates: { canonical: '/testimoni' },
+  openGraph: {
+    images: [
+      {
+        url: marketingOgImage({
+          title: 'Testimoni pengguna',
+          subtitle: 'Ulasan yang sudah melewati moderasi',
+          kind: 'testimoni',
+        }),
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
 };
 
 /** Selalu render data terbaru setelah moderasi (bukan halaman statis). */
