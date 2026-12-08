@@ -1,9 +1,11 @@
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import type {
+  AdminActionDTO,
   GuestDTO,
   GuestGroupDTO,
   InvitationDTO,
   OrderDTO,
+  PlanChangeDTO,
   PlanRecord,
   ProfileDTO,
   PublicInvitationDTO,
@@ -82,7 +84,15 @@ export function createMockRepositories(): Repositories {
     createdAt: string;
   }> = [];
   const blockedWords = new Set<string>(MOCK_BLOCKED_WORDS);
+  const planChanges: PlanChangeDTO[] = [];
+  const adminLog: AdminActionDTO[] = [];
   const orders: OrderDTO[] = [];
+
+  function assertSuperAdmin(actor: RepoActor): void {
+    if (actor.role !== 'super_admin') {
+      throw new RepositoryError('Hanya super admin yang boleh melakukan aksi ini.', 'forbidden');
+    }
+  }
 
   function profileOf(actor: RepoActor): ProfileDTO | null {
     return profiles.find((p) => p.id === actor.id) ?? null;
@@ -124,6 +134,18 @@ export function createMockRepositories(): Repositories {
         blockedWords.add(normalized);
         return true;
       },
+      async addWords(actor, words) {
+        assertSuperAdmin(actor);
+        let added = 0;
+        for (const raw of words) {
+          const normalized = raw.trim().toLowerCase();
+          if (normalized.length < 2 || normalized.length > 40) continue;
+          if (blockedWords.has(normalized)) continue;
+          blockedWords.add(normalized);
+          added += 1;
+        }
+        return added;
+      },
       async removeWord(actor, word) {
         if (actor.role !== 'super_admin') {
           throw new RepositoryError('Hanya admin yang boleh mengubah daftar kata.', 'forbidden');
@@ -140,6 +162,51 @@ export function createMockRepositories(): Repositories {
         const plan = plans.find((p) => p.tier === tier);
         return plan ? clone(plan) : null;
       },
+      async listAll(actor) {
+        assertSuperAdmin(actor);
+        return clone([...plans].sort((a, b) => a.sortOrder - b.sortOrder));
+      },
+      async update(actor, tier, patch) {
+        assertSuperAdmin(actor);
+        const plan = plans.find((p) => p.tier === tier);
+        if (!plan) return null;
+        const before: Record<string, unknown> = {};
+        const after: Record<string, unknown> = {};
+        const record = (key: keyof PlanRecord, value: unknown): void => {
+          if (value === undefined) return;
+          before[key] = plan[key as keyof PlanRecord];
+          if (before[key] === value) return;
+          (plan as unknown as Record<string, unknown>)[key as string] = value;
+          after[key] = value;
+        };
+        record('price', patch.price);
+        record('priceBefore', patch.priceBefore);
+        record('guestLimit', patch.guestLimit);
+        record('galleryLimit', patch.galleryLimit);
+        record('isActive', patch.isActive);
+        if (patch.features) {
+          before.features = { ...plan.features };
+          plan.features = { ...plan.features, ...patch.features };
+          after.features = { ...plan.features };
+        }
+        if (Object.keys(after).length > 0) {
+          const actorProfile = profiles.find((item) => item.id === actor.id);
+          planChanges.unshift({
+            id: `pc_${planChanges.length + 1}_${Date.now().toString(36)}`,
+            planTier: plan.tier,
+            actorId: actor.id,
+            actorName: actorProfile?.fullName ?? actor.id,
+            before,
+            after,
+            createdAt: new Date().toISOString(),
+          });
+        }
+        return clone(plan);
+      },
+      async listChanges(actor, limit = 50) {
+        assertSuperAdmin(actor);
+        return clone(planChanges.slice(0, limit));
+      },
     },
 
     profiles: {
@@ -149,6 +216,32 @@ export function createMockRepositories(): Repositories {
       },
       async listByReseller(resellerId) {
         return clone(profiles.filter((p) => p.resellerId === resellerId));
+      },
+      async ensureProfile(record) {
+        if (profiles.some((profile) => profile.id === record.id)) return;
+        profiles.push({
+          id: record.id,
+          fullName: record.fullName,
+          email: record.email,
+          phone: null,
+          role: record.role,
+          resellerId: record.resellerId ?? null,
+          isActive: true,
+        });
+      },
+      async listAll(actor) {
+        assertSuperAdmin(actor);
+        return clone(profiles);
+      },
+      async setActive(actor, profileId, isActive) {
+        assertSuperAdmin(actor);
+        const profile = profiles.find((p) => p.id === profileId);
+        if (!profile) return false;
+        if (profile.role === 'super_admin' && !isActive) {
+          throw new RepositoryError('Akun super admin tidak bisa dinonaktifkan.', 'forbidden');
+        }
+        profile.isActive = isActive;
+        return true;
       },
     },
 
@@ -269,6 +362,21 @@ export function createMockRepositories(): Repositories {
       async get(slug) {
         const theme = themes.find((t) => t.slug === slug);
         return theme ? clone(theme) : null;
+      },
+      async listAll(actor) {
+        assertSuperAdmin(actor);
+        return clone([...themes].sort((a, b) => a.sortOrder - b.sortOrder));
+      },
+      async update(actor, slug, patch) {
+        assertSuperAdmin(actor);
+        const theme = themes.find((t) => t.slug === slug);
+        if (!theme) return null;
+        if (typeof patch.isPublished === 'boolean') theme.isPublished = patch.isPublished;
+        if (patch.tier) theme.tier = patch.tier;
+        if (typeof patch.sortOrder === 'number') theme.sortOrder = patch.sortOrder;
+        if (Array.isArray(patch.badges)) theme.badges = [...patch.badges];
+        if (typeof patch.usageCount30d === 'number') theme.usageCount30d = patch.usageCount30d;
+        return clone(theme);
       },
     },
 
@@ -415,6 +523,19 @@ export function createMockRepositories(): Repositories {
         const invitation = assertInvitationAccess(actor, id);
         invitation.sectionOrder = sections.sectionOrder;
         invitation.sectionVisible = sections.sectionVisible;
+        invitation.updatedAt = new Date().toISOString();
+        return true;
+      },
+      async transferOwner(actor, id, ownerId) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh memindahkan kepemilikan.', 'forbidden');
+        }
+        const invitation = invitations.find((item) => item.id === id);
+        if (!invitation) return false;
+        if (!profiles.some((profile) => profile.id === ownerId)) {
+          throw new RepositoryError('Akun tujuan tidak ditemukan.', 'not_found');
+        }
+        invitation.ownerId = ownerId;
         invitation.updatedAt = new Date().toISOString();
         return true;
       },
@@ -617,6 +738,27 @@ export function createMockRepositories(): Repositories {
           guest.openCount += 1;
           guest.openedAt ??= new Date().toISOString();
         }
+      },
+    },
+
+    adminActions: {
+      async log(actor, input) {
+        assertSuperAdmin(actor);
+        const profile = profiles.find((item) => item.id === actor.id);
+        adminLog.unshift({
+          id: `log_${adminLog.length + 1}_${Date.now().toString(36)}`,
+          actorId: actor.id,
+          actorName: profile?.fullName ?? actor.id,
+          action: input.action,
+          target: input.target,
+          detail: input.detail ?? '',
+          createdAt: new Date().toISOString(),
+        });
+        if (adminLog.length > 500) adminLog.length = 500;
+      },
+      async list(actor, limit = 100) {
+        assertSuperAdmin(actor);
+        return clone(adminLog.slice(0, limit));
       },
     },
 

@@ -1,10 +1,12 @@
 import type { ViewRow } from '@/lib/invitations/visits';
 import type {
+  AdminActionDTO,
   GuestDTO,
   InvitationDTO,
   Lang,
   OrderDTO,
   OrderKind,
+  PlanChangeDTO,
   PlanRecord,
   PlanTier,
   ProfileDTO,
@@ -127,6 +129,8 @@ export interface InvitationRepository {
     sections: { sectionOrder: string[]; sectionVisible: Record<string, boolean> },
   ): Promise<boolean>;
   remove(actor: RepoActor, id: string): Promise<boolean>;
+  /** Admin: pindahkan kepemilikan undangan ke akun lain. */
+  transferOwner(actor: RepoActor, id: string, ownerId: string): Promise<boolean>;
   /** Publik: padanan RPC `public_invitation(slug)`. Hanya status trial/active. */
   getPublic(slug: string): Promise<PublicInvitationDTO | null>;
 }
@@ -195,9 +199,23 @@ export interface WishRepository {
   moderate(actor: RepoActor, wishId: string, isApproved: boolean): Promise<boolean>;
 }
 
+export interface PlanUpdateInput {
+  price?: number;
+  priceBefore?: number | null;
+  guestLimit?: number | null;
+  galleryLimit?: number;
+  features?: Record<string, boolean>;
+  isActive?: boolean;
+}
+
 export interface PlanRepository {
   listActive(): Promise<PlanRecord[]>;
+  /** Admin: semua paket termasuk yang nonaktif. */
+  listAll(actor: RepoActor): Promise<PlanRecord[]>;
   get(tier: PlanTier): Promise<PlanRecord | null>;
+  update(actor: RepoActor, tier: PlanTier, patch: PlanUpdateInput): Promise<PlanRecord | null>;
+  /** Riwayat perubahan paket (terbaru lebih dulu). */
+  listChanges(actor: RepoActor, limit?: number): Promise<PlanChangeDTO[]>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -248,18 +266,55 @@ export interface OrderRepository {
 export interface ProfileRepository {
   get(id: string): Promise<ProfileDTO | null>;
   listByReseller(resellerId: string): Promise<ProfileDTO[]>;
+  /** Pastikan profil ada setelah pendaftaran (Supabase: trigger juga mengisi). */
+  ensureProfile(record: {
+    id: string;
+    fullName: string;
+    email: string;
+    role: UserRole;
+    resellerId?: string | null;
+  }): Promise<void>;
+  /** Admin: semua akun. */
+  listAll(actor: RepoActor): Promise<ProfileDTO[]>;
+  /** Admin: nonaktifkan / aktifkan akun. `super_admin` tidak bisa dinonaktifkan. */
+  setActive(actor: RepoActor, profileId: string, isActive: boolean): Promise<boolean>;
+}
+
+export interface ThemeUpdateInput {
+  isPublished?: boolean;
+  tier?: PlanTier;
+  sortOrder?: number;
+  badges?: string[];
+  /** Statistik pemakaian manual (dipakai bila job harian belum berjalan). */
+  usageCount30d?: number;
 }
 
 export interface ThemeRepository {
   listPublished(): Promise<ThemeRecord[]>;
   get(slug: string): Promise<ThemeRecord | null>;
+  /** Admin: semua tema termasuk yang belum terbit. */
+  listAll(actor: RepoActor): Promise<ThemeRecord[]>;
+  update(actor: RepoActor, slug: string, patch: ThemeUpdateInput): Promise<ThemeRecord | null>;
 }
 
 export interface ModerationRepository {
   /** Daftar kata terlarang (dibaca untuk filter ucapan). */
   listWords(): Promise<string[]>;
   addWord(actor: RepoActor, word: string): Promise<boolean>;
+  /** Impor banyak kata sekaligus; mengembalikan jumlah kata baru. */
+  addWords(actor: RepoActor, words: string[]): Promise<number>;
   removeWord(actor: RepoActor, word: string): Promise<boolean>;
+}
+
+export interface AdminActionInput {
+  action: string;
+  target: string;
+  detail?: string;
+}
+
+export interface AdminActionRepository {
+  log(actor: RepoActor, input: AdminActionInput): Promise<void>;
+  list(actor: RepoActor, limit?: number): Promise<AdminActionDTO[]>;
 }
 
 export interface Repositories {
@@ -272,6 +327,7 @@ export interface Repositories {
   profiles: ProfileRepository;
   themes: ThemeRepository;
   orders: OrderRepository;
+  adminActions: AdminActionRepository;
 }
 
 export interface AuthUserRecord {

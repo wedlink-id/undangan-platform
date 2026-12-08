@@ -347,5 +347,94 @@
       "open": "Open",
       "soon": "Coming soon"
     }
+  },
+  "admin": {
+    "title": "Admin panel",
+    "role": "Super admin",
+    "nav": {
+      "summary": "Summary",
+      "themes": "Themes",
+      "plans": "Plans",
+      "orders": "Orders",
+      "users": "Users & invitations",
+      "words": "Blocked words",
+      "logs": "Action log",
+      "reviews": "Reviews",
+      "back": "To dashboard"
+    },
+    "summary": {
+      "activeInvitations": "Active invitations",
+      "revenue": "Approved revenue",
+      "pendingOrders": "Pending orders",
+      "topThemes": "Top themes (30 days)",
+      "trend": "Activity in 30 days",
+      "trendHint": "New invitations and incoming orders per day, from real data.",
+      "newInvitations": "New invitations",
+      "orders": "Orders",
+      "noData": "No data in this range yet."
+    },
+    "themes": {
+      "heading": "Theme catalog",
+      "hint": "Publish, change tier, set badges and row order. Usage stats come from the daily job or manual entry.",
+      "family": "Family",
+      "variant": "Variant",
+      "tier": "Tier",
+      "badges": "Badges",
+      "order": "Order",
+      "usage": "Usage 30 days",
+      "publish": "Published",
+      "preview": "Preview",
+      "save": "Save",
+      "bestseller": "Bestseller",
+      "show": "Publish",
+      "hide": "Unpublish"
+    },
+    "plans": {
+      "heading": "Plans & pricing",
+      "hint": "These values drive the pricing page and feature gating. Every change is logged.",
+      "price": "Price",
+      "priceBefore": "Compare-at price",
+      "guestLimit": "Guest link limit",
+      "galleryLimit": "Gallery quota",
+      "active": "Active",
+      "save": "Save plan",
+      "history": "Change history",
+      "noHistory": "No changes recorded yet.",
+      "unlimited": "Unlimited",
+      "noGuestLinks": "No guest links"
+    },
+    "orders": {
+      "search": "Search slug, owner, or status",
+      "exportCsv": "Export CSV",
+      "all": "All",
+      "resendEmail": "Resend email"
+    },
+    "users": {
+      "heading": "Users & invitations",
+      "accounts": "Accounts",
+      "invitations": "Invitations",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "transfer": "Transfer ownership",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "confirmSlug": "Type the slug to confirm"
+    },
+    "words": {
+      "heading": "Blocked words",
+      "add": "Add word",
+      "import": "Import list (one per line)",
+      "remove": "Remove",
+      "total": "words in list"
+    },
+    "logs": {
+      "heading": "Admin action log",
+      "hint": "Who did what and when. Only admins can read this log.",
+      "empty": "No actions recorded yet."
+    },
+    "status": {
+      "ok": "Success",
+      "error": "Failed"
+    }
   }
 }

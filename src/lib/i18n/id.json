@@ -347,5 +347,94 @@
       "open": "Buka",
       "soon": "Segera hadir"
     }
+  },
+  "admin": {
+    "title": "Panel Admin",
+    "role": "Super Admin",
+    "nav": {
+      "summary": "Ringkasan",
+      "themes": "Tema",
+      "plans": "Paket",
+      "orders": "Pesanan",
+      "users": "Pengguna & undangan",
+      "words": "Kata terlarang",
+      "logs": "Log aksi",
+      "reviews": "Ulasan",
+      "back": "Ke dasbor"
+    },
+    "summary": {
+      "activeInvitations": "Undangan aktif",
+      "revenue": "Pendapatan disetujui",
+      "pendingOrders": "Pesanan menunggu",
+      "topThemes": "Tema terpopuler (30 hari)",
+      "trend": "Aktivitas 30 hari",
+      "trendHint": "Undangan baru dan pesanan masuk per hari, dari data nyata.",
+      "newInvitations": "Undangan baru",
+      "orders": "Pesanan",
+      "noData": "Belum ada data pada rentang ini."
+    },
+    "themes": {
+      "heading": "Katalog tema",
+      "hint": "Terbitkan, ubah tier, atur badge dan urutan baris. Statistik pemakaian diisi job harian atau manual.",
+      "family": "Keluarga",
+      "variant": "Varian",
+      "tier": "Tier",
+      "badges": "Badge",
+      "order": "Urutan",
+      "usage": "Pemakaian 30 hari",
+      "publish": "Terbit",
+      "preview": "Pratinjau",
+      "save": "Simpan",
+      "bestseller": "Terlaris",
+      "show": "Terbitkan",
+      "hide": "Sembunyikan"
+    },
+    "plans": {
+      "heading": "Paket & harga",
+      "hint": "Nilai ini yang dibaca halaman harga dan gating fitur. Setiap perubahan dicatat di riwayat.",
+      "price": "Harga",
+      "priceBefore": "Harga coret",
+      "guestLimit": "Batas link tamu",
+      "galleryLimit": "Kuota galeri",
+      "active": "Aktif",
+      "save": "Simpan paket",
+      "history": "Riwayat perubahan",
+      "noHistory": "Belum ada perubahan tercatat.",
+      "unlimited": "Tanpa batas",
+      "noGuestLinks": "Tanpa link tamu"
+    },
+    "orders": {
+      "search": "Cari slug, pemilik, atau status",
+      "exportCsv": "Ekspor CSV",
+      "all": "Semua",
+      "resendEmail": "Kirim ulang email"
+    },
+    "users": {
+      "heading": "Pengguna & undangan",
+      "accounts": "Akun",
+      "invitations": "Undangan",
+      "deactivate": "Nonaktifkan",
+      "activate": "Aktifkan",
+      "transfer": "Pindahkan kepemilikan",
+      "duplicate": "Duplikat",
+      "delete": "Hapus",
+      "confirmSlug": "Ketik slug untuk konfirmasi"
+    },
+    "words": {
+      "heading": "Kata terlarang",
+      "add": "Tambah kata",
+      "import": "Impor daftar (satu per baris)",
+      "remove": "Hapus",
+      "total": "kata dalam daftar"
+    },
+    "logs": {
+      "heading": "Log aksi admin",
+      "hint": "Siapa melakukan apa dan kapan. Log hanya bisa dibaca admin.",
+      "empty": "Belum ada aksi tercatat."
+    },
+    "status": {
+      "ok": "Berhasil",
+      "error": "Gagal"
+    }
   }
 }

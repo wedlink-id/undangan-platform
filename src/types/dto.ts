@@ -125,6 +125,29 @@ export interface PlanRecord {
   sortOrder: number;
 }
 
+/** Riwayat perubahan paket (Fase 14): siapa mengubah apa, kapan. */
+export interface PlanChangeDTO {
+  id: string;
+  planTier: PlanTier;
+  actorId: string;
+  actorName: string;
+  /** Nilai sebelum dan sesudah, hanya kolom yang berubah. */
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+  createdAt: string;
+}
+
+/** Log aksi admin (Fase 14): siapa, apa, kapan. */
+export interface AdminActionDTO {
+  id: string;
+  actorId: string;
+  actorName: string;
+  action: string;
+  target: string;
+  detail: string;
+  createdAt: string;
+}
+
 export interface ProfileDTO {
   id: string;
   fullName: string;
@@ -132,6 +155,8 @@ export interface ProfileDTO {
   phone: string | null;
   role: UserRole;
   resellerId: string | null;
+  /** Akun nonaktif tidak bisa masuk lagi (Fase 14). */
+  isActive?: boolean;
 }
 
 export interface ThemeRecord {

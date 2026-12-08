@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { PlanChangeDTO } from '@/types/dto';
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import {
   guestByCodeRowSchema,
@@ -85,6 +86,21 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return true;
       },
+      async addWords(actor, words) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh mengubah daftar kata.', 'forbidden');
+        }
+        const unique = [...new Set(words.map((word) => word.trim().toLowerCase()))].filter(
+          (word) => word.length >= 2 && word.length <= 40,
+        );
+        if (unique.length === 0) return 0;
+        const { error } = await client.from('blocked_words').upsert(
+          unique.map((word) => ({ word })),
+          { onConflict: 'word', ignoreDuplicates: true },
+        );
+        if (error) throw toRepositoryError(error);
+        return unique.length;
+      },
       async removeWord(actor, word) {
         if (actor.role !== 'super_admin') {
           throw new RepositoryError('Hanya admin yang boleh mengubah daftar kata.', 'forbidden');
@@ -122,6 +138,84 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (!data) return null;
         return toPlanRecord(planRowSchema.parse(data));
       },
+      async listAll(actor) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh melihat semua paket.', 'forbidden');
+        }
+        const { data, error } = await client
+          .from('plans')
+          .select('*')
+          .order('sort_order', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return planRowSchema
+          .array()
+          .parse(data ?? [])
+          .map(toPlanRecord);
+      },
+      async update(actor, tier, patch) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh mengubah paket.', 'forbidden');
+        }
+        const current = await client.from('plans').select('*').eq('tier', tier).maybeSingle();
+        if (current.error) throw toRepositoryError(current.error);
+        if (!current.data) return null;
+        const before = planRowSchema.parse(current.data);
+
+        const update: Record<string, unknown> = {};
+        if (patch.price !== undefined) update.price = patch.price;
+        if (patch.priceBefore !== undefined) update.price_before = patch.priceBefore;
+        if (patch.guestLimit !== undefined) update.guest_limit = patch.guestLimit;
+        if (patch.galleryLimit !== undefined) update.gallery_limit = patch.galleryLimit;
+        if (patch.isActive !== undefined) update.is_active = patch.isActive;
+        if (patch.features !== undefined) {
+          update.features = { ...(before.features as Record<string, boolean>), ...patch.features };
+        }
+
+        const { data, error } = await client
+          .from('plans')
+          .update(update)
+          .eq('tier', tier)
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) return null;
+        const after = planRowSchema.parse(data);
+
+        await client
+          .from('plan_changes')
+          .insert({ plan_tier: tier, actor_id: actor.id, before: current.data, after: data });
+        return toPlanRecord(after);
+      },
+      async listChanges(actor, limit = 50) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh melihat riwayat paket.', 'forbidden');
+        }
+        const { data, error } = await client
+          .from('plan_changes')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => {
+          const item = row as {
+            id: string;
+            plan_tier: string;
+            actor_id: string;
+            before: Record<string, unknown> | null;
+            after: Record<string, unknown> | null;
+            created_at: string;
+          };
+          return {
+            id: String(item.id),
+            planTier: item.plan_tier as PlanChangeDTO['planTier'],
+            actorId: String(item.actor_id),
+            actorName: '',
+            before: item.before ?? {},
+            after: item.after ?? {},
+            createdAt: String(item.created_at),
+          };
+        });
+      },
     },
 
     profiles: {
@@ -146,6 +240,54 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .parse(data ?? [])
           .map((row) => toProfileDTO(row));
       },
+      async ensureProfile(record) {
+        const { error } = await client.from('profiles').upsert(
+          {
+            id: record.id,
+            full_name: record.fullName,
+            role: record.role,
+            reseller_id: record.resellerId ?? null,
+          },
+          { onConflict: 'id', ignoreDuplicates: true },
+        );
+        if (error) throw toRepositoryError(error);
+      },
+      async listAll(actor) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh melihat semua akun.', 'forbidden');
+        }
+        const { data, error } = await client
+          .from('profiles')
+          .select('*')
+          .order('full_name', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return profileRowSchema
+          .array()
+          .parse(data ?? [])
+          .map((row) => toProfileDTO(row));
+      },
+      async setActive(actor, profileId, isActive) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh menonaktifkan akun.', 'forbidden');
+        }
+        if (!isActive) {
+          const target = await client
+            .from('profiles')
+            .select('role')
+            .eq('id', profileId)
+            .maybeSingle();
+          if (target.error) throw toRepositoryError(target.error);
+          if ((target.data as { role?: string } | null)?.role === 'super_admin') {
+            throw new RepositoryError('Akun super admin tidak bisa dinonaktifkan.', 'forbidden');
+          }
+        }
+        const { error } = await client
+          .from('profiles')
+          .update({ is_active: isActive })
+          .eq('id', profileId);
+        if (error) throw toRepositoryError(error);
+        return true;
+      },
     },
 
     themes: {
@@ -166,6 +308,44 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .from('themes')
           .select('*')
           .eq('slug', slug)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toThemeRecord(themeRowSchema.parse(data)) : null;
+      },
+      async listAll(actor) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh melihat semua tema.', 'forbidden');
+        }
+        const { data, error } = await client
+          .from('themes')
+          .select('*')
+          .order('sort_order', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return themeRowSchema
+          .array()
+          .parse(data ?? [])
+          .map(toThemeRecord);
+      },
+      async update(actor, slug, patch) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh mengubah tema.', 'forbidden');
+        }
+        const update: Record<string, unknown> = {};
+        if (patch.isPublished !== undefined) update.is_published = patch.isPublished;
+        if (patch.tier !== undefined) update.tier = patch.tier;
+        if (patch.sortOrder !== undefined) update.sort_order = patch.sortOrder;
+        if (patch.badges !== undefined) update.badges = patch.badges;
+        if (patch.usageCount30d !== undefined) update.usage_count_30d = patch.usageCount30d;
+        if (Object.keys(update).length === 0) {
+          const existing = await client.from('themes').select('*').eq('slug', slug).maybeSingle();
+          if (existing.error) throw toRepositoryError(existing.error);
+          return existing.data ? toThemeRecord(themeRowSchema.parse(existing.data)) : null;
+        }
+        const { data, error } = await client
+          .from('themes')
+          .update(update)
+          .eq('slug', slug)
+          .select('*')
           .maybeSingle();
         if (error) throw toRepositoryError(error);
         return data ? toThemeRecord(themeRowSchema.parse(data)) : null;
@@ -510,6 +690,15 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return data === null;
       },
+      async transferOwner(_actor, id, ownerId) {
+        const { data, error } = await client
+          .from('invitations')
+          .update({ owner_id: ownerId })
+          .eq('id', id)
+          .select('id');
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).length > 0;
+      },
       async remove(_actor, id) {
         const { data, error } = await client.from('invitations').delete().eq('id', id).select('id');
         if (error) throw toRepositoryError(error);
@@ -675,6 +864,51 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           p_slug: slug,
           p_code: code ?? null,
           p_ua: null,
+        });
+      },
+    },
+
+    adminActions: {
+      async log(actor, input) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh menulis log.', 'forbidden');
+        }
+        const { error } = await client.from('admin_actions').insert({
+          actor_id: actor.id,
+          action: input.action,
+          target: input.target,
+          detail: input.detail ?? '',
+        });
+        if (error) throw toRepositoryError(error);
+      },
+      async list(actor, limit = 100) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya admin yang boleh melihat log.', 'forbidden');
+        }
+        const { data, error } = await client
+          .from('admin_actions')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => {
+          const item = row as {
+            id: string;
+            actor_id: string;
+            action: string;
+            target: string;
+            detail: string | null;
+            created_at: string;
+          };
+          return {
+            id: String(item.id),
+            actorId: String(item.actor_id),
+            actorName: String(item.actor_id),
+            action: String(item.action),
+            target: String(item.target),
+            detail: item.detail ?? '',
+            createdAt: String(item.created_at),
+          };
         });
       },
     },

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { OrderReviewList } from '@/components/admin/OrderReviewList';
+import { AdminOrders } from '@/components/admin/AdminOrders';
 import { requireRole } from '@/lib/auth/session';
 import { getRepositories } from '@/lib/repositories';
 import { formatRupiah } from '@/lib/payments/pricing';
@@ -24,8 +24,8 @@ export default async function AdminOrdersPage() {
         <div>
           <h2 className="font-display text-xl">Pesanan &amp; bukti pembayaran</h2>
           <p className="text-muted text-xs">
-            Setujui bukti transfer untuk mengaktifkan undangan. Aksi idempoten — klik ulang tidak
-            menggandakan efek.
+            Setujui bukti transfer untuk mengaktifkan undangan. Aksi idempoten dan email keputusan
+            dikirim otomatis (Resend bila kuncinya ada).
           </p>
         </div>
         <Link href="/admin" className="text-sm font-medium underline-offset-4 hover:underline">
@@ -48,7 +48,7 @@ export default async function AdminOrdersPage() {
         </div>
       </div>
 
-      <OrderReviewList orders={orders} />
+      <AdminOrders orders={orders} />
     </div>
   );
 }
