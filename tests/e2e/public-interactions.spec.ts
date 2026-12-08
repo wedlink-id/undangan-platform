@@ -43,7 +43,7 @@ test.describe('RSVP publik (Fase 3)', () => {
   });
 
   test('spam RSVP berulang kena rate limit', async ({ page }) => {
-    await openLive(page, 'theme=burgundy-vintage&code=maya-x9&to=Ibu%20Maya');
+    await openLive(page, 'theme=vintage-letter&code=maya-x9&to=Ibu%20Maya');
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await page.getByTestId('rsvp-submit').click();

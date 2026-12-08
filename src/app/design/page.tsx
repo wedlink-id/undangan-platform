@@ -11,17 +11,30 @@ export const metadata: Metadata = {
 };
 
 function toCatalogThemes(): CatalogTheme[] {
-  return Object.values(THEME_MANIFESTS).map((manifest) => ({
-    slug: manifest.slug,
-    name: manifest.name,
-    description: manifest.description,
-    category: manifest.category,
-    tier: manifest.tier,
-    badges: manifest.badges ?? [],
-    palette: manifest.palette,
-    opening: manifest.opening,
-    supports: manifest.supports,
-  }));
+  return Object.values(THEME_MANIFESTS).map((manifest) => {
+    const mockupOf = (id: string) =>
+      manifest.mockups?.find((mockup) => mockup.colorwayId === id)?.images[0] ??
+      manifest.previewImage;
+    return {
+      slug: manifest.slug,
+      name: manifest.name,
+      description: manifest.description,
+      category: manifest.category,
+      tier: manifest.tier,
+      badges: manifest.badges ?? [],
+      palette: manifest.palette,
+      opening: manifest.opening,
+      supports: manifest.supports,
+      previewImage: manifest.previewImage,
+      // Titik warna varian memakai mockup asli (docs/12 §2.7).
+      variants: (manifest.colorways ?? []).map((colorway) => ({
+        id: colorway.id,
+        name: colorway.name,
+        swatches: colorway.swatches,
+        image: mockupOf(colorway.id),
+      })),
+    };
+  });
 }
 
 export default function DesignCatalogPage() {
@@ -52,11 +65,13 @@ export default function DesignCatalogPage() {
 
       {featured ? (
         <section
-          className="relative mt-5 overflow-hidden rounded-[32px] p-6 text-white sm:p-10"
+          className="relative mt-5 overflow-hidden rounded-[32px] bg-[#1b1418] p-6 text-white sm:p-10"
           style={{
-            background: `linear-gradient(120deg, ${featured.palette[0] ?? '#e11d48'} 0%, ${
+            backgroundImage: `linear-gradient(120deg, ${featured.palette[0] ?? '#e11d48'}d9 0%, ${
               featured.palette[1] ?? '#fb7185'
-            } 100%)`,
+            }66 100%), url(${featured.previewImage})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
           }}
         >
           <p className="text-[0.65rem] tracking-[0.3em] uppercase opacity-80">Tema unggulan</p>

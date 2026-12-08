@@ -164,7 +164,7 @@ test.describe.serial('Editor konten, tampilan, pengaturan', () => {
     await expect(page.getByTestId('theme-grid')).toBeVisible();
 
     // rose-garden = premium → tema eksklusif terkunci.
-    await expect(page.getByTestId('apply-theme-burgundy-vintage')).toContainText('🔒');
+    await expect(page.getByTestId('apply-theme-royal-gold')).toContainText('🔒');
 
     await page.getByTestId('apply-theme-minimal-mono').click();
     await page.getByTestId('confirm-theme-minimal-mono').click();

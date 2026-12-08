@@ -43,6 +43,18 @@ const sandTokens: ThemeTokens = {
   },
 };
 
+const navyTokens: ThemeTokens = {
+  ...baseTokens,
+  colors: {
+    bg: '#f5f6fa',
+    surface: '#ffffff',
+    primary: '#1f2a44',
+    accent: '#8a94a6',
+    text: '#1b2233',
+    muted: '#5c6474',
+  },
+};
+
 /** Keluarga "Editorial Hening" (docs/19 §1) — satu kode, tiga varian warna. */
 export const manifest: ThemeManifest = {
   slug: 'minimal-mono',
@@ -73,6 +85,7 @@ export const manifest: ThemeManifest = {
     { id: 'mono', name: 'Mono', swatches: ['#111111', '#78716c', '#fafaf9'], tokens: baseTokens },
     { id: 'sage', name: 'Sage', swatches: ['#526b54', '#8a9a8b', '#f4f6f2'], tokens: sageTokens },
     { id: 'sand', name: 'Sand', swatches: ['#8a6a45', '#c4ad8c', '#faf6ef'], tokens: sandTokens },
+    { id: 'navy', name: 'Navy', swatches: ['#1f2a44', '#8a94a6', '#f5f6fa'], tokens: navyTokens },
   ],
   layouts: {
     hero: ['hero-full', 'hero-split', 'hero-framed'],

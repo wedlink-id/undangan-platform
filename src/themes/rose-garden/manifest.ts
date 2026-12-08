@@ -19,6 +19,18 @@ const blushTokens: ThemeTokens = {
   motion: { intensity: 'high', ease: 'cubic-bezier(0.22, 1, 0.36, 1)' },
 };
 
+const lavenderTokens: ThemeTokens = {
+  ...blushTokens,
+  colors: {
+    bg: '#f8f5fc',
+    surface: '#ffffff',
+    primary: '#5f4a7d',
+    accent: '#b9a6d6',
+    text: '#33243f',
+    muted: '#6a5c7a',
+  },
+};
+
 const burgundyTokens: ThemeTokens = {
   ...blushTokens,
   colors: {
@@ -82,6 +94,12 @@ export const manifest: ThemeManifest = {
       name: 'Burgundy',
       swatches: ['#7a1f33', '#b23a48', '#fbf1f1'],
       tokens: burgundyTokens,
+    },
+    {
+      id: 'lavender',
+      name: 'Lavender',
+      swatches: ['#5f4a7d', '#b9a6d6', '#f8f5fc'],
+      tokens: lavenderTokens,
     },
     {
       id: 'peach',

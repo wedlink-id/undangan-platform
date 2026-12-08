@@ -17,7 +17,7 @@ test.describe('Katalog & demo tema', () => {
     await expect(page.getByTestId('design-grid')).toBeVisible();
     await expect(page.getByTestId('design-card-minimal-mono')).toBeVisible();
     await expect(page.getByTestId('design-card-rose-garden')).toBeVisible();
-    await expect(page.getByTestId('design-card-burgundy-vintage')).toBeVisible();
+    await expect(page.getByTestId('design-card-vintage-letter')).toBeVisible();
 
     // Filter kategori floral → hanya rose-garden (kategori floral).
     await page.getByLabel('Filter kategori').selectOption('floral');
@@ -51,7 +51,7 @@ test.describe('Katalog & demo tema', () => {
 
   test('tombol "Gunakan desain ini" membuat undangan dengan tema tersebut', async ({ page }) => {
     test.setTimeout(90_000);
-    await page.goto('/design/coba/burgundy-vintage');
+    await page.goto('/design/coba/vintage-letter');
     await page.getByTestId('use-theme').click();
 
     // Belum login → diarahkan ke login dengan next kembali ke demo.
@@ -59,7 +59,7 @@ test.describe('Katalog & demo tema', () => {
     await page.getByLabel('Email', { exact: true }).fill(CLIENT.email);
     await page.getByLabel('Kata sandi', { exact: true }).fill(CLIENT.password);
     await page.getByRole('button', { name: 'Masuk' }).click();
-    await expect(page).toHaveURL(/\/design\/coba\/burgundy-vintage$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/design\/coba\/vintage-letter$/, { timeout: 15_000 });
 
     await page.waitForLoadState('networkidle');
     await page.getByTestId('use-theme').click();
@@ -76,12 +76,12 @@ test.describe('Katalog & demo tema', () => {
 
     await expect(page).toHaveURL(new RegExp('/configuration/[0-9a-f-]{36}$'), { timeout: 20_000 });
     await expect(page.getByTestId('welcome-card')).toContainText(bride);
-    await expect(page.getByText('/burgundy-vintage')).toHaveCount(0);
+    await expect(page.getByText('/vintage-letter')).toHaveCount(0);
 
     const id = new URL(page.url()).pathname.split('/').pop();
     await page.goto(`/configuration/${id}/appearance`);
     await expect(page.getByTestId('theme-grid')).toBeVisible();
-    await expect(page.getByTestId('theme-grid')).toContainText('Burgundy Vintage');
+    await expect(page.getByTestId('theme-grid')).toContainText('Vintage Letter');
     await expect(page.getByTestId('theme-grid')).toContainText('Dipakai');
   });
 

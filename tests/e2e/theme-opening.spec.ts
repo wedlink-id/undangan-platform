@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 const THEMES = [
   { slug: 'minimal-mono', opening: 'fade' },
   { slug: 'rose-garden', opening: 'door' },
-  { slug: 'burgundy-vintage', opening: 'envelope' },
   { slug: 'vintage-letter', opening: 'envelope' },
   { slug: 'islami-geometric', opening: 'door' },
   { slug: 'javanese-batik', opening: 'door' },
@@ -68,8 +67,8 @@ test.describe('Opening & tombol Buka Undangan (Fase 2)', () => {
     expect(firstCouple).toContain('Laras');
     expect(firstCouple).toContain('Bima');
 
-    await page.getByTestId('theme-link-burgundy-vintage').click();
-    await expect(page.getByTestId('theme-root')).toHaveAttribute('data-theme', 'burgundy-vintage');
+    await page.getByTestId('theme-link-vintage-letter').click();
+    await expect(page.getByTestId('theme-root')).toHaveAttribute('data-theme', 'vintage-letter');
     await openInvitation(page);
     await expect(page.getByTestId('cover-layer')).toBeHidden({ timeout: 12_000 });
     const secondCouple = await page.getByTestId('section-couple').innerText();

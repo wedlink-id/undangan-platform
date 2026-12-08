@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  THEME_ALIASES,
   THEME_MANIFESTS,
   THEME_SLUGS,
   DEFAULT_THEME_SLUG,
@@ -34,11 +35,10 @@ function contrast(a: string, b: string): number {
 }
 
 describe('registry tema', () => {
-  it('tiga belas tema terdaftar (M1 + 10A + 10B + 10C)', () => {
+  it('dua belas keluarga terdaftar (docs/12 adendum)', () => {
     expect(THEME_SLUGS.sort()).toEqual([
       'bali-ornament',
       'beach-sunset',
-      'burgundy-vintage',
       'dark-moody',
       'islami-geometric',
       'javanese-batik',
@@ -50,6 +50,13 @@ describe('registry tema', () => {
       'starry-night',
       'vintage-letter',
     ]);
+  });
+
+  it('alias tema lama tetap hidup (burgundy-vintage → vintage-letter)', () => {
+    expect(THEME_ALIASES['burgundy-vintage']).toBe('vintage-letter');
+    expect(hasTheme('burgundy-vintage')).toBe(true);
+    expect(normalizeThemeSlug('burgundy-vintage')).toBe('vintage-letter');
+    expect(getThemeManifest('burgundy-vintage').slug).toBe('vintage-letter');
   });
 
   it('slug tak dikenal jatuh ke tema default', () => {
@@ -104,10 +111,10 @@ describe('ganti tema: konten tetap, section tidak didukung fallback ke _shared',
     const before = await repo.invitations.get(actor, INVITATION_ID);
     expect(before).not.toBeNull();
 
-    await repo.invitations.updateTheme(actor, INVITATION_ID, 'burgundy-vintage');
+    await repo.invitations.updateTheme(actor, INVITATION_ID, 'vintage-letter');
     const after = await repo.invitations.get(actor, INVITATION_ID);
 
-    expect(after?.themeSlug).toBe('burgundy-vintage');
+    expect(after?.themeSlug).toBe('vintage-letter');
     expect(after?.content).toEqual(before?.content);
     expect(after?.content.couple.bride.name).toBe('Laras');
   });

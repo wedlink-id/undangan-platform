@@ -10,7 +10,7 @@ import { RepositoryError } from '@/lib/repositories/types';
 import { validateSlug } from '@/lib/slug/blocklist';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { designSchema } from '@/lib/zod-schemas/design';
-import { THEME_SLUGS, getThemeManifest, hasTheme } from '@/themes/_core/registry';
+import { ALL_THEME_SLUGS, getThemeManifest, hasTheme } from '@/themes/_core/registry';
 import {
   sanitizeContentForPlan,
   sanitizeSectionVisibility,
@@ -228,7 +228,7 @@ export async function createInvitationAction(
     return { status: 'error', message: slugError, fieldErrors: { slug: slugError } };
   }
 
-  if (!THEME_SLUGS.includes(parsed.data.themeSlug)) {
+  if (!ALL_THEME_SLUGS.includes(parsed.data.themeSlug)) {
     return {
       status: 'error',
       message: 'Tema tidak dikenal.',

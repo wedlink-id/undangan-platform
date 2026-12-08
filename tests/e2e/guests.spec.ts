@@ -35,7 +35,7 @@ test.describe.serial('Manajemen tamu', () => {
     await login(page);
     premiumId = await createInvitation(page, 'rose-garden', premiumSlug);
     basicId = await createInvitation(page, 'minimal-mono', basicSlug);
-    luxuryId = await createInvitation(page, 'burgundy-vintage', luxurySlug);
+    luxuryId = await createInvitation(page, 'royal-gold', luxurySlug);
     expect(premiumId).toHaveLength(36);
     expect(basicId).toHaveLength(36);
     expect(luxuryId).toHaveLength(36);

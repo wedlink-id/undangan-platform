@@ -202,7 +202,6 @@ describe('repository mock — paket & tema', () => {
     expect(themes.map((t) => t.slug)).toEqual([
       'minimal-mono',
       'rose-garden',
-      'burgundy-vintage',
       'vintage-letter',
       'islami-geometric',
       'javanese-batik',
@@ -375,9 +374,9 @@ describe('repository mock — tampilan & pengaturan', () => {
     const before = await repo.invitations.get(client, INVITATION_ID);
     if (!before) throw new Error('seed hilang');
 
-    await repo.invitations.updateTheme(client, INVITATION_ID, 'burgundy-vintage');
+    await repo.invitations.updateTheme(client, INVITATION_ID, 'royal-gold');
     const after = await repo.invitations.get(client, INVITATION_ID);
-    expect(after?.themeSlug).toBe('burgundy-vintage');
+    expect(after?.themeSlug).toBe('royal-gold');
     expect(after?.content).toEqual(before.content);
   });
 

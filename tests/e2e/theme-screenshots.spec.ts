@@ -11,7 +11,6 @@ import path from 'node:path';
 const THEMES = [
   'minimal-mono',
   'rose-garden',
-  'burgundy-vintage',
   'vintage-letter',
   'islami-geometric',
   'javanese-batik',

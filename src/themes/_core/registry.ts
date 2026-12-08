@@ -1,7 +1,6 @@
 import type { ThemeManifest, ThemeModule } from '@/themes/_core/contract';
 import { manifest as minimalMonoManifest } from '@/themes/minimal-mono/manifest';
 import { manifest as roseGardenManifest } from '@/themes/rose-garden/manifest';
-import { manifest as burgundyVintageManifest } from '@/themes/burgundy-vintage/manifest';
 import { manifest as vintageLetterManifest } from '@/themes/vintage-letter/manifest';
 import { manifest as islamiGeometricManifest } from '@/themes/islami-geometric/manifest';
 import { manifest as javaneseBatikManifest } from '@/themes/javanese-batik/manifest';
@@ -23,7 +22,6 @@ import { manifest as rusticWoodManifest } from '@/themes/rustic-wood/manifest';
 export const THEME_MANIFESTS: Record<string, ThemeManifest> = {
   [minimalMonoManifest.slug]: minimalMonoManifest,
   [roseGardenManifest.slug]: roseGardenManifest,
-  [burgundyVintageManifest.slug]: burgundyVintageManifest,
   [vintageLetterManifest.slug]: vintageLetterManifest,
   [islamiGeometricManifest.slug]: islamiGeometricManifest,
   [javaneseBatikManifest.slug]: javaneseBatikManifest,
@@ -38,12 +36,23 @@ export const THEME_MANIFESTS: Record<string, ThemeManifest> = {
 
 export const THEME_SLUGS: string[] = Object.keys(THEME_MANIFESTS);
 
+/**
+ * Slug lama yang tetap harus hidup untuk undangan yang sudah beredar
+ * (docs/12 adendum: burgundy-vintage digantikan keluarga vintage-letter).
+ * Data undangan tidak diubah: hanya nama tema yang dipetakan saat render.
+ */
+export const THEME_ALIASES: Record<string, string> = {
+  'burgundy-vintage': 'vintage-letter',
+};
+
+/** Semua slug yang boleh dipakai (tema aktif + alias lama). */
+export const ALL_THEME_SLUGS: string[] = [...THEME_SLUGS, ...Object.keys(THEME_ALIASES)];
+
 export const DEFAULT_THEME_SLUG = 'minimal-mono';
 
 const LOADERS: Record<string, () => Promise<ThemeModule>> = {
   'minimal-mono': () => import('@/themes/minimal-mono').then((loaded) => loaded.default),
   'rose-garden': () => import('@/themes/rose-garden').then((loaded) => loaded.default),
-  'burgundy-vintage': () => import('@/themes/burgundy-vintage').then((loaded) => loaded.default),
   'vintage-letter': () => import('@/themes/vintage-letter').then((loaded) => loaded.default),
   'islami-geometric': () => import('@/themes/islami-geometric').then((loaded) => loaded.default),
   'javanese-batik': () => import('@/themes/javanese-batik').then((loaded) => loaded.default),
@@ -59,15 +68,18 @@ const LOADERS: Record<string, () => Promise<ThemeModule>> = {
 const cache = new Map<string, ThemeModule>();
 
 export function normalizeThemeSlug(slug: string | null | undefined): string {
-  return slug && slug in LOADERS ? slug : DEFAULT_THEME_SLUG;
+  if (!slug) return DEFAULT_THEME_SLUG;
+  const resolved = THEME_ALIASES[slug] ?? slug;
+  return resolved in LOADERS ? resolved : DEFAULT_THEME_SLUG;
 }
 
 export function getThemeManifest(slug: string): ThemeManifest {
   return THEME_MANIFESTS[normalizeThemeSlug(slug)] ?? minimalMonoManifest;
 }
 
+/** True untuk tema aktif maupun slug lama yang di-alias. */
 export function hasTheme(slug: string): boolean {
-  return slug in LOADERS;
+  return slug in LOADERS || slug in THEME_ALIASES;
 }
 
 /** Tema yang sudah dimuat sebelumnya (mencegah kedip saat remount/StrictMode). */

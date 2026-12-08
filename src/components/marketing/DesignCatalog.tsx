@@ -1,8 +1,16 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
+
+export interface CatalogVariant {
+  id: string;
+  name: string;
+  swatches: string[];
+  image: string;
+}
 
 export interface CatalogTheme {
   slug: string;
@@ -14,6 +22,9 @@ export interface CatalogTheme {
   palette: string[];
   opening: string;
   supports: string[];
+  /** Mockup kartu 3 HP varian pertama (docs/12 §5). */
+  previewImage: string;
+  variants: CatalogVariant[];
 }
 
 const CATEGORIES = [
@@ -42,6 +53,7 @@ const BADGE_LABEL: Record<string, string> = {
 };
 
 export function DesignCatalog({ themes }: { themes: CatalogTheme[] }) {
+  const [variantBySlug, setVariantBySlug] = useState<Record<string, string>>({});
   const [category, setCategory] = useState('semua');
   const [tier, setTier] = useState<(typeof TIERS)[number]>('semua');
   const [color, setColor] = useState('');
@@ -106,19 +118,21 @@ export function DesignCatalog({ themes }: { themes: CatalogTheme[] }) {
             data-testid={`design-card-${theme.slug}`}
             className="bg-surface rounded-card overflow-hidden border border-black/5 shadow-sm"
           >
-            <div
-              aria-hidden="true"
-              className="relative flex h-40 items-end justify-between p-3"
-              style={{
-                background: `linear-gradient(135deg, ${theme.palette[0] ?? '#f5f5f4'} 0%, ${
-                  theme.palette[1] ?? '#e5e5e5'
-                } 100%)`,
-              }}
-            >
-              <span className="font-script rounded-full bg-white/80 px-2 py-0.5 text-[0.65rem] text-black/70">
+            <div className="relative h-44 w-full overflow-hidden bg-[#f5f5f4]">
+              <Image
+                src={
+                  theme.variants.find((variant) => variant.id === variantBySlug[theme.slug])
+                    ?.image ?? theme.previewImage
+                }
+                alt={`Mockup ${theme.name}`}
+                fill
+                sizes="(max-width: 640px) 100vw, 320px"
+                className="object-cover"
+              />
+              <span className="font-script absolute bottom-3 left-3 rounded-full bg-white/85 px-2 py-0.5 text-[0.65rem] text-black/70">
                 {theme.name}
               </span>
-              <span className="flex gap-1">
+              <span className="absolute top-3 right-3 flex gap-1">
                 {theme.badges.map((badge) => (
                   <span
                     key={badge}
@@ -129,6 +143,35 @@ export function DesignCatalog({ themes }: { themes: CatalogTheme[] }) {
                 ))}
               </span>
             </div>
+
+            {theme.variants.length > 1 ? (
+              <div
+                className="flex items-center gap-1.5 px-4 pt-3"
+                data-testid={`variants-${theme.slug}`}
+              >
+                {theme.variants.map((variant) => {
+                  const active =
+                    (variantBySlug[theme.slug] ?? theme.variants[0]?.id) === variant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      aria-label={`Warna ${variant.name}`}
+                      aria-pressed={active}
+                      data-testid={`variant-${theme.slug}-${variant.id}`}
+                      onClick={() =>
+                        setVariantBySlug((current) => ({ ...current, [theme.slug]: variant.id }))
+                      }
+                      className={cn(
+                        'size-4 rounded-full border transition-transform',
+                        active ? 'scale-110 border-black/60' : 'border-black/15 hover:scale-105',
+                      )}
+                      style={{ backgroundColor: variant.swatches[0] ?? theme.palette[0] }}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
 
             <div className="space-y-2 p-4">
               <div className="flex items-center justify-between gap-2">
