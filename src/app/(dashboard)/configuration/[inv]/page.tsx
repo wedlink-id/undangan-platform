@@ -1,35 +1,44 @@
 import { notFound } from 'next/navigation';
-import { DashboardHome } from '@/components/dashboard/DashboardHome';
-import { DraftProvider } from '@/components/editor/DraftProvider';
-import { loadInvitationForDashboard, loadInvitationStats } from '@/features/invitations/load';
-import { env } from '@/lib/env';
-import { preparationProgress, statusBanner } from '@/lib/invitations/draft';
+import { AppearancePanel } from '@/components/dashboard/panels/AppearancePanel';
+import { DashboardPanel } from '@/components/dashboard/panels/DashboardPanel';
+import { ExtrasPanel } from '@/components/dashboard/panels/ExtrasPanel';
+import { GuestsPanel } from '@/components/dashboard/panels/GuestsPanel';
+import { HelpPanel } from '@/components/dashboard/panels/HelpPanel';
+import { SettingsPanel } from '@/components/dashboard/panels/SettingsPanel';
+import { loadInvitationForDashboard } from '@/features/invitations/load';
+import { resolveServerMenu } from '@/lib/dashboard/server';
 
-const PLAN_LABEL = {
-  basic: 'Basic',
-  premium: 'Premium',
-  eksklusif: 'Eksklusif',
-  luxury: 'Luxury',
-} as const;
-
-export default async function DashboardPage({ params }: { params: Promise<{ inv: string }> }) {
+/**
+ * Halaman dashboard tunggal dengan URL state `?menu=&form=` (docs/15 §1).
+ * Rute lama (/appearance, /guests, …) tetap ada dan merender panel yang sama,
+ * jadi tautan lama dan bookmark pengguna tidak patah.
+ */
+export default async function DashboardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ inv: string }>;
+  searchParams: Promise<{ menu?: string; form?: string }>;
+}) {
   const { inv } = await params;
+  const query = await searchParams;
   const { session, invitation } = await loadInvitationForDashboard(inv);
   if (!invitation) notFound();
 
-  const stats = await loadInvitationStats(invitation, { id: session.id, role: session.role });
-  const publicUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/${invitation.slug}`;
+  const { menu, form } = resolveServerMenu(query);
 
-  return (
-    <DraftProvider invitation={invitation}>
-      <DashboardHome
-        invitation={invitation}
-        stats={stats}
-        banner={statusBanner(invitation)}
-        progress={preparationProgress(invitation.content)}
-        publicUrl={publicUrl}
-        planLabel={PLAN_LABEL[invitation.plan]}
-      />
-    </DraftProvider>
-  );
+  switch (menu.key) {
+    case 'appearance':
+      return <AppearancePanel invitation={invitation} formKey={form.key} />;
+    case 'guests':
+      return <GuestsPanel session={session} invitation={invitation} formKey={form.key} />;
+    case 'settings':
+      return <SettingsPanel invitation={invitation} formKey={form.key} />;
+    case 'extras':
+      return <ExtrasPanel invitation={invitation} formKey={form.key} />;
+    case 'help':
+      return <HelpPanel formKey={form.key} />;
+    default:
+      return <DashboardPanel session={session} invitation={invitation} />;
+  }
 }

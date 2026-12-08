@@ -657,6 +657,19 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return getGuestByCode(input.invitationId, input.code);
       },
+      async listViews(_actor, invitationId, days) {
+        const since = new Date(Date.now() - Math.max(1, days) * 24 * 60 * 60 * 1000).toISOString();
+        const { data, error } = await client
+          .from('invitation_views')
+          .select('created_at')
+          .eq('invitation_id', invitationId)
+          .gte('created_at', since)
+          .order('created_at', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => ({
+          createdAt: String((row as { created_at: string }).created_at),
+        }));
+      },
       async trackOpen(slug, code) {
         await client.rpc('track_open', {
           p_slug: slug,

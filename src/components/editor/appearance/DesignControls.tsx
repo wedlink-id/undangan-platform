@@ -27,7 +27,14 @@ const MOTIONS: Array<{ value: MotionIntensity; label: string; hint: string }> = 
   { value: 'high', label: 'Tinggi', hint: 'Partikel & 3D' },
 ];
 
-export function DesignControls({ manifest }: { manifest: ThemeManifest }) {
+export function DesignControls({
+  manifest,
+  coupleNames,
+}: {
+  manifest: ThemeManifest;
+  /** Nama mempelai untuk pratinjau font (docs/15 §8). */
+  coupleNames?: { bride: string; groom: string };
+}) {
   const draft = useDraftStore((state) => state.draft);
   const setDesign = useDraftStore((state) => state.setDesign);
   if (!draft) return null;
@@ -179,9 +186,35 @@ export function DesignControls({ manifest }: { manifest: ThemeManifest }) {
                   </option>
                 ))}
               </Select>
+              <p
+                className="mt-1 truncate text-sm"
+                data-testid={`font-preview-${role}`}
+                style={{
+                  fontFamily:
+                    draft.design.fonts?.[role] ?? tokens.fonts[role] ?? tokens.fonts.display,
+                }}
+              >
+                {coupleNames?.bride || 'Mempelai'} &amp; {coupleNames?.groom || 'Mempelai'}
+              </p>
             </Labeled>
           ))}
         </div>
+        <p className="text-muted text-[0.68rem]">
+          Pratinjau memakai nama mempelai dari undangan ini, supaya Anda melihat hasil aslinya.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-dashed border-black/15 bg-white/60 p-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <h2 className="text-sm font-semibold">Background per bagian</h2>
+          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.5rem] font-semibold tracking-wide text-amber-800 uppercase">
+            🔒 Eksklusif
+          </span>
+        </div>
+        <p className="text-muted mt-1 text-[0.68rem] leading-relaxed">
+          Gambar latar berbeda untuk cover, hero, dan penutup belum aktif. Sementara ini latar
+          mengikuti tema dan varian warna yang Anda pilih.
+        </p>
       </div>
 
       <div className="space-y-2">

@@ -1,30 +1,19 @@
 import { notFound } from 'next/navigation';
-import { GuestManager } from '@/components/guests/GuestManager';
+import { GuestsPanel } from '@/components/dashboard/panels/GuestsPanel';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
-import { env } from '@/lib/env';
-import { getRepositories } from '@/lib/repositories';
 
-export default async function GuestsPage({ params }: { params: Promise<{ inv: string }> }) {
+/** Rute lama: default tetap "Daftar tamu" seperti sebelumnya. */
+export default async function GuestsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ inv: string }>;
+  searchParams: Promise<{ form?: string }>;
+}) {
   const { inv } = await params;
+  const { form } = await searchParams;
   const { session, invitation } = await loadInvitationForDashboard(inv);
   if (!invitation) notFound();
 
-  const repositories = getRepositories();
-  const actor = { id: session.id, role: session.role };
-  const [guests, groups, plan] = await Promise.all([
-    repositories.guests.list(actor, invitation.id),
-    repositories.guestGroups.listGroups(actor, invitation.id),
-    repositories.plans.get(invitation.plan),
-  ]);
-  if (!plan) notFound();
-
-  return (
-    <GuestManager
-      invitation={invitation}
-      plan={plan}
-      initialGuests={guests}
-      initialGroups={groups}
-      publicBaseUrl={env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}
-    />
-  );
+  return <GuestsPanel session={session} invitation={invitation} formKey={form ?? 'daftar'} />;
 }

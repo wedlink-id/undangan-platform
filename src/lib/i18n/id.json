@@ -268,5 +268,84 @@
       "tableScrollHint": "Geser tabel untuk melihat paket lain",
       "allFeaturesTitle": "Fitur lengkap paket"
     }
+  },
+  "dash": {
+    "menu": {
+      "dashboard": "Dasbor",
+      "appearance": "Tampilan",
+      "guests": "Tamu",
+      "settings": "Pengaturan",
+      "extras": "Ekstra",
+      "help": "Bantuan"
+    },
+    "form": {
+      "design": "Desain",
+      "edit": "Edit tampilan undangan",
+      "advanced": "Kustom lanjutan",
+      "content": "Konten",
+      "gallery": "Galeri",
+      "daftar": "Daftar tamu",
+      "private": "Private",
+      "versi": "Versi",
+      "kehadiran": "Kehadiran",
+      "buku-tamu": "Buku tamu",
+      "meja": "Meja & Menu",
+      "hadiah": "Hadiah",
+      "ucapan": "Ucapan",
+      "camera": "Disposable camera",
+      "musik": "Latar musik",
+      "bahasa": "Bahasa",
+      "lainnya": "Lainnya",
+      "reveal": "Reveal Date",
+      "domain": "Custom domain",
+      "filter-ig": "Filter Instagram",
+      "affiliate": "Join Affiliate",
+      "faq": "Pertanyaan umum",
+      "panduan": "Panduan",
+      "lapor": "Lapor bug"
+    },
+    "header": {
+      "back": "Kembali ke daftar undangan",
+      "version": "Versi",
+      "versionLocked": "Versi terkunci paket ini",
+      "history": "Riwayat & catatan",
+      "share": "Bagikan",
+      "activate": "Aktifkan",
+      "preparation": "Persiapan",
+      "shareTitle": "Bagikan undangan",
+      "shareHint": "Kirim tautan ini ke tamu atau tim Anda.",
+      "copy": "Salin tautan",
+      "copied": "Tersalin",
+      "open": "Buka undangan",
+      "whatsapp": "Kirim lewat WhatsApp",
+      "shareNative": "Bagikan…",
+      "historyTitle": "Riwayat & catatan",
+      "historySoon": "Riwayat versi otomatis dan catatan perubahan menyusul di fase berikutnya.",
+      "historyNow": "Yang sudah tersimpan",
+      "historyUpdated": "Terakhir diubah",
+      "historyCreated": "Dibuat",
+      "versionTitle": "Versi undangan",
+      "versionHint": "Isi berbeda untuk kelompok tamu (mis. keluarga, rekan kerja).",
+      "close": "Tutup"
+    },
+    "save": {
+      "save": "Simpan",
+      "saving": "Menyimpan…",
+      "auto": "Perubahan tersimpan otomatis",
+      "section": "Bagian"
+    },
+    "preview": {
+      "title": "Pratinjau",
+      "full": "Lihat pratinjau"
+    },
+    "guests": {
+      "heading": "Kelola tamu",
+      "registered": "tamu terdaftar",
+      "attending": "konfirmasi hadir",
+      "arrived": "tamu datang",
+      "locked": "Perlu {plan}",
+      "open": "Buka",
+      "soon": "Segera hadir"
+    }
   }
 }

@@ -268,5 +268,84 @@
       "tableScrollHint": "Scroll the table to see other packages",
       "allFeaturesTitle": "Full package features"
     }
+  },
+  "dash": {
+    "menu": {
+      "dashboard": "Dashboard",
+      "appearance": "Design",
+      "guests": "Guests",
+      "settings": "Settings",
+      "extras": "Extras",
+      "help": "Help"
+    },
+    "form": {
+      "design": "Design",
+      "edit": "Edit invitation design",
+      "advanced": "Advanced custom",
+      "content": "Content",
+      "gallery": "Gallery",
+      "daftar": "Guest list",
+      "private": "Private",
+      "versi": "Versions",
+      "kehadiran": "Attendance",
+      "buku-tamu": "Guestbook",
+      "meja": "Tables & Menu",
+      "hadiah": "Gifts",
+      "ucapan": "Wishes",
+      "camera": "Disposable camera",
+      "musik": "Background music",
+      "bahasa": "Language",
+      "lainnya": "Other",
+      "reveal": "Reveal Date",
+      "domain": "Custom domain",
+      "filter-ig": "Instagram filter",
+      "affiliate": "Join Affiliate",
+      "faq": "FAQ",
+      "panduan": "Guides",
+      "lapor": "Report a bug"
+    },
+    "header": {
+      "back": "Back to invitation list",
+      "version": "Versions",
+      "versionLocked": "Versions locked on this plan",
+      "history": "History & notes",
+      "share": "Share",
+      "activate": "Activate",
+      "preparation": "Setup",
+      "shareTitle": "Share invitation",
+      "shareHint": "Send this link to your guests or team.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "open": "Open invitation",
+      "whatsapp": "Send via WhatsApp",
+      "shareNative": "Share…",
+      "historyTitle": "History & notes",
+      "historySoon": "Automatic version history and change notes arrive in the next phase.",
+      "historyNow": "Already saved",
+      "historyUpdated": "Last edited",
+      "historyCreated": "Created",
+      "versionTitle": "Invitation versions",
+      "versionHint": "Different content for guest groups (e.g. family, colleagues).",
+      "close": "Close"
+    },
+    "save": {
+      "save": "Save",
+      "saving": "Saving…",
+      "auto": "Changes save automatically",
+      "section": "Section"
+    },
+    "preview": {
+      "title": "Preview",
+      "full": "Open preview"
+    },
+    "guests": {
+      "heading": "Manage guests",
+      "registered": "guests registered",
+      "attending": "confirmed",
+      "arrived": "checked in",
+      "locked": "Needs {plan}",
+      "open": "Open",
+      "soon": "Coming soon"
+    }
   }
 }

@@ -13,14 +13,20 @@ const TONE: Record<string, string> = {
   conflict: 'text-red-600',
 };
 
-export function SaveIndicator({ className }: { className?: string }) {
+export function SaveIndicator({
+  className,
+  testId = 'save-indicator',
+}: {
+  className?: string;
+  testId?: string;
+}) {
   const status = useDraftStore((state) => state.status);
   const label = saveStatusLabel(status);
   if (!label) return null;
 
   return (
     <p
-      data-testid="save-indicator"
+      data-testid={testId}
       data-status={status}
       className={cn('flex items-center gap-1.5 text-xs font-medium', TONE[status], className)}
       role="status"

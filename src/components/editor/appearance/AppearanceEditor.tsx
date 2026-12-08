@@ -1,24 +1,23 @@
 'use client';
 
 import { useState } from 'react';
+import { AdvancedDesign } from '@/components/editor/appearance/AdvancedDesign';
 import { DesignControls } from '@/components/editor/appearance/DesignControls';
 import { MusicPicker } from '@/components/editor/appearance/MusicPicker';
 import { SectionSortable } from '@/components/editor/appearance/SectionSortable';
 import { ThemeGrid } from '@/components/editor/appearance/ThemeGrid';
-import { MobilePreview } from '@/components/preview/MobilePreview';
-import { PreviewPanel } from '@/components/preview/PreviewPanel';
-import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import type { InvitationDTO, PlanFeatures, PlanTier, ThemeRecord } from '@/types/dto';
 import type { ThemeManifest } from '@/themes/_core/contract';
 
-type Tab = 'tema' | 'desain' | 'urutan' | 'musik';
+type Tab = 'tema' | 'desain' | 'urutan' | 'musik' | 'lanjutan';
 
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'tema', label: 'Tema' },
   { key: 'desain', label: 'Warna & Font' },
   { key: 'urutan', label: 'Urutan Section' },
   { key: 'musik', label: 'Musik' },
+  { key: 'lanjutan', label: 'Kustom lanjutan' },
 ];
 
 export function AppearanceEditor({
@@ -27,18 +26,22 @@ export function AppearanceEditor({
   manifest,
   plan,
   features,
+  initialForm = 'design',
 }: {
   invitation: InvitationDTO;
   themes: ThemeRecord[];
   manifest: ThemeManifest;
   plan: PlanTier;
   features: PlanFeatures;
+  /** Sub-menu aktif dari URL (?form=design|edit|advanced). */
+  initialForm?: 'design' | 'edit' | 'advanced';
 }) {
-  const [tab, setTab] = useState<Tab>('tema');
-  const isDesktop = useMediaQuery('(min-width: 1280px)');
+  const [tab, setTab] = useState<Tab>(
+    initialForm === 'advanced' ? 'lanjutan' : initialForm === 'edit' ? 'desain' : 'tema',
+  );
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className="space-y-4">
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -47,7 +50,6 @@ export function AppearanceEditor({
               Ganti tema, warna, font, dan urutan tanpa kehilangan konten.
             </p>
           </div>
-          {isDesktop ? null : <MobilePreview invitationId={invitation.id} />}
         </div>
 
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Menu tampilan">
@@ -81,7 +83,15 @@ export function AppearanceEditor({
             />
           ) : null}
 
-          {tab === 'desain' ? <DesignControls manifest={manifest} /> : null}
+          {tab === 'desain' ? (
+            <DesignControls
+              manifest={manifest}
+              coupleNames={{
+                bride: invitation.content.couple.bride.name,
+                groom: invitation.content.couple.groom.name,
+              }}
+            />
+          ) : null}
 
           {tab === 'urutan' ? (
             <SectionSortable
@@ -95,16 +105,10 @@ export function AppearanceEditor({
           {tab === 'musik' ? (
             <MusicPicker invitationId={invitation.id} plan={plan} initialMusic={invitation.music} />
           ) : null}
+
+          {tab === 'lanjutan' ? <AdvancedDesign themeSlug={invitation.themeSlug} /> : null}
         </section>
       </div>
-
-      {isDesktop ? (
-        <aside>
-          <div className="sticky top-6">
-            <PreviewPanel invitationId={invitation.id} />
-          </div>
-        </aside>
-      ) : null}
     </div>
   );
 }

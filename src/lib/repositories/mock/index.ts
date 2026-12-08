@@ -75,7 +75,12 @@ export function createMockRepositories(): Repositories {
   const guests: GuestDTO[] = clone(MOCK_GUESTS as GuestDTO[]);
   const guestGroups: GuestGroupDTO[] = clone(MOCK_GROUPS as GuestGroupDTO[]);
   const wishes: WishDTO[] = clone(MOCK_WISHES as WishDTO[]);
-  const views: Array<{ invitationId: string; guestId: string | null; ua: string | null }> = [];
+  const views: Array<{
+    invitationId: string;
+    guestId: string | null;
+    ua: string | null;
+    createdAt: string;
+  }> = [];
   const blockedWords = new Set<string>(MOCK_BLOCKED_WORDS);
   const orders: OrderDTO[] = [];
 
@@ -586,6 +591,14 @@ export function createMockRepositories(): Repositories {
         guest.rsvpPax = pax;
         return clone(guest);
       },
+      async listViews(actor, invitationId, days) {
+        assertInvitationAccess(actor, invitationId);
+        const since = Date.now() - Math.max(1, days) * 24 * 60 * 60 * 1000;
+        return views
+          .filter((view) => view.invitationId === invitationId)
+          .filter((view) => new Date(view.createdAt).getTime() >= since)
+          .map((view) => ({ createdAt: view.createdAt }));
+      },
       async trackOpen(slug, code) {
         const invitation = invitations.find((i) => i.slug === slug);
         if (!invitation) return;
@@ -594,7 +607,12 @@ export function createMockRepositories(): Repositories {
               (g) => g.invitationId === invitation.id && g.code === code.trim().toLowerCase(),
             )
           : undefined;
-        views.push({ invitationId: invitation.id, guestId: guest?.id ?? null, ua: null });
+        views.push({
+          invitationId: invitation.id,
+          guestId: guest?.id ?? null,
+          ua: null,
+          createdAt: new Date().toISOString(),
+        });
         if (guest) {
           guest.openCount += 1;
           guest.openedAt ??= new Date().toISOString();

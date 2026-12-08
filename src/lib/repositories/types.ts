@@ -1,3 +1,4 @@
+import type { ViewRow } from '@/lib/invitations/visits';
 import type {
   GuestDTO,
   InvitationDTO,
@@ -173,6 +174,8 @@ export interface GuestRepository {
   submitRsvp(input: SubmitRsvpInput): Promise<GuestDTO | null>;
   /** Publik: catat kunjungan (non-blocking). */
   trackOpen(slug: string, code?: string): Promise<void>;
+  /** Kunjungan terakhir (untuk grafik 7/30 hari di Dasbor). */
+  listViews(actor: RepoActor, invitationId: string, days: number): Promise<ViewRow[]>;
 }
 
 export interface WishPage {

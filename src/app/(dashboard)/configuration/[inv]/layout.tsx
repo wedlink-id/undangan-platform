@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { DashboardFrame } from '@/components/dashboard/frame/DashboardFrame';
 import { coupleTitle } from '@/lib/content/defaults';
-import { loadInvitationForDashboard } from '@/features/invitations/load';
+import { loadInvitationForDashboard, loadInvitationStats } from '@/features/invitations/load';
+import { env } from '@/lib/env';
+import { preparationProgress, statusBanner } from '@/lib/invitations/draft';
 
 export const metadata: Metadata = {
   title: 'Dashboard undangan',
@@ -28,15 +30,25 @@ export default async function InvitationDashboardLayout({
   const { session, invitation } = await loadInvitationForDashboard(inv);
   if (!invitation) notFound();
 
+  const stats = await loadInvitationStats(invitation, { id: session.id, role: session.role });
+  const progress = preparationProgress(invitation.content);
+  const publicUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/${invitation.slug}`;
+
   return (
-    <DashboardShell
+    <DashboardFrame
       invitationId={invitation.id}
       slug={invitation.slug}
       coupleTitle={coupleTitle(invitation.content)}
+      plan={invitation.plan}
       planLabel={PLAN_LABEL[invitation.plan]}
-      userName={session.fullName}
+      statusKind={statusBanner(invitation).kind}
+      progress={{ done: progress.done, total: progress.total, percent: progress.percent }}
+      publicUrl={publicUrl}
+      createdAt={invitation.createdAt}
+      updatedAt={invitation.updatedAt}
+      groupCount={stats.versions}
     >
       {children}
-    </DashboardShell>
+    </DashboardFrame>
   );
 }

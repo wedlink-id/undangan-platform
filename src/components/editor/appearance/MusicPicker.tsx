@@ -20,7 +20,11 @@ export function MusicPicker({
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [previewNote, setPreviewNote] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const save = async (nextUrl: string, nextTitle: string): Promise<void> => {
     setStatus('saving');
@@ -74,6 +78,37 @@ export function MusicPicker({
   };
 
   const ownUploadAllowed = canUploadOwnMusic(plan);
+  const normalized = query.trim().toLowerCase();
+  const tracks = MUSIC_LIBRARY.filter(
+    (track) =>
+      normalized.length === 0 ||
+      track.title.toLowerCase().includes(normalized) ||
+      track.mood.toLowerCase().includes(normalized),
+  );
+
+  /**
+   * Pratinjau memakai berkas asli. Berkas pustaka belum tersedia di repo, jadi
+   * bila gagal diputar kami katakan apa adanya alih-alih berpura-pura berbunyi.
+   */
+  const preview = async (trackId: string, url: string): Promise<void> => {
+    setPreviewNote(null);
+    if (playing === trackId) {
+      audioRef.current?.pause();
+      setPlaying(null);
+      return;
+    }
+    try {
+      const audio = audioRef.current ?? new Audio();
+      audioRef.current = audio;
+      audio.src = url;
+      await audio.play();
+      setPlaying(trackId);
+      audio.onended = () => setPlaying(null);
+    } catch {
+      setPlaying(null);
+      setPreviewNote('Berkas contoh lagu ini belum tersedia, jadi belum bisa didengarkan.');
+    }
+  };
 
   return (
     <div className="space-y-3" data-testid="music-picker">
@@ -83,6 +118,23 @@ export function MusicPicker({
           Musik mulai diputar setelah tamu menekan &ldquo;Buka Undangan&rdquo;.
         </p>
       </div>
+
+      <label className="block text-[0.7rem] font-semibold" htmlFor="music-search">
+        Cari lagu
+      </label>
+      <input
+        id="music-search"
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="judul atau suasana (mis. romantis)"
+        data-testid="music-search"
+        className="w-full rounded-xl border border-black/10 px-3 py-2 text-xs"
+      />
+
+      <p className="text-muted text-[0.68rem]">
+        Pilih dari daftar ({MUSIC_LIBRARY.length} lagu) atau unggah lagu sendiri.
+      </p>
 
       <ul className="space-y-1.5">
         <li>
@@ -103,7 +155,7 @@ export function MusicPicker({
           </button>
         </li>
 
-        {MUSIC_LIBRARY.map((track) => {
+        {tracks.map((track) => {
           const allowed = musicAllowedForPlan(track, plan);
           const active = url === track.url;
           return (
@@ -130,7 +182,31 @@ export function MusicPicker({
                     {track.mood} · {track.plan === 'basic' ? 'semua paket' : `mulai ${track.plan}`}
                   </span>
                 </span>
-                {!allowed ? <span>🔒</span> : active ? <span>♪</span> : null}
+                <span className="ml-2 flex shrink-0 items-center gap-1">
+                  {allowed ? (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Dengarkan ${track.title}`}
+                      data-testid={`music-preview-${track.id}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void preview(track.id, track.url);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          void preview(track.id, track.url);
+                        }
+                      }}
+                      className="rounded-full border border-black/10 bg-white px-1.5 py-0.5 text-[0.6rem]"
+                    >
+                      {playing === track.id ? '⏸' : '▶'}
+                    </span>
+                  ) : null}
+                  {!allowed ? <span>🔒</span> : active ? <span>♪</span> : null}
+                </span>
               </button>
             </li>
           );
@@ -167,6 +243,12 @@ export function MusicPicker({
           </p>
         )}
       </div>
+
+      {previewNote ? (
+        <p className="text-muted text-[0.68rem]" data-testid="music-preview-note">
+          {previewNote}
+        </p>
+      ) : null}
 
       <p className="text-muted text-[0.7rem]" role="status" data-testid="music-status">
         {status === 'saving'

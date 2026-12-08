@@ -1,31 +1,19 @@
 import { notFound } from 'next/navigation';
-import { AppearanceEditor } from '@/components/editor/appearance/AppearanceEditor';
-import { DraftProvider } from '@/components/editor/DraftProvider';
+import { AppearancePanel } from '@/components/dashboard/panels/AppearancePanel';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
-import { getRepositories } from '@/lib/repositories';
-import { getThemeManifest } from '@/themes/_core/registry';
 
-export default async function AppearancePage({ params }: { params: Promise<{ inv: string }> }) {
+/** Rute lama: tetap bekerja dan merender panel yang sama dengan `?menu=appearance`. */
+export default async function AppearancePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ inv: string }>;
+  searchParams: Promise<{ form?: string }>;
+}) {
   const { inv } = await params;
+  const { form } = await searchParams;
   const { invitation } = await loadInvitationForDashboard(inv);
   if (!invitation) notFound();
 
-  const repositories = getRepositories();
-  const [themes, plan] = await Promise.all([
-    repositories.themes.listPublished(),
-    repositories.plans.get(invitation.plan),
-  ]);
-  const manifest = getThemeManifest(invitation.themeSlug);
-
-  return (
-    <DraftProvider invitation={invitation}>
-      <AppearanceEditor
-        invitation={invitation}
-        themes={themes}
-        manifest={manifest}
-        plan={invitation.plan}
-        features={plan?.features ?? {}}
-      />
-    </DraftProvider>
-  );
+  return <AppearancePanel invitation={invitation} formKey={form ?? 'design'} />;
 }

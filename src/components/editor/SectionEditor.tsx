@@ -3,9 +3,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { DraftStatusBar } from '@/components/editor/DraftStatusBar';
-import { MobilePreview } from '@/components/preview/MobilePreview';
-import { PreviewPanel } from '@/components/preview/PreviewPanel';
-import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { CoverForm, CoupleForm, type SectionFormProps } from '@/components/editor/forms/people';
 import { CountdownForm, EventsForm } from '@/components/editor/forms/events';
 import {
@@ -59,7 +56,6 @@ export function SectionEditor({
   galleryLimit: number;
 }) {
   const [active, setActive] = useState<FormKey>('couple');
-  const isDesktop = useMediaQuery('(min-width: 1280px)');
   const props: SectionFormProps = { invitationId };
 
   const tab = TABS.find((item) => item.key === active) ?? TABS[0];
@@ -77,7 +73,6 @@ export function SectionEditor({
           </div>
           <div className="flex items-center gap-2">
             <DraftStatusBar />
-            {isDesktop ? null : <MobilePreview invitationId={invitationId} />}
           </div>
         </div>
 
@@ -153,14 +148,6 @@ export function SectionEditor({
           </section>
         </div>
       </div>
-
-      {isDesktop ? (
-        <aside>
-          <div className="sticky top-6">
-            <PreviewPanel invitationId={invitationId} />
-          </div>
-        </aside>
-      ) : null}
     </div>
   );
 }
