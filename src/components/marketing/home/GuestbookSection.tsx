@@ -54,7 +54,7 @@ export function GuestbookSection() {
                 <p className="truncate text-[0.72rem] font-semibold">Budi Santoso</p>
                 <p className="text-muted text-[0.6rem]">Meja 4 · Keluarga mempelai wanita</p>
               </div>
-              <span className="ml-auto rounded-full bg-emerald-600 px-2 py-1 text-[0.55rem] font-semibold text-white">
+              <span className="ml-auto rounded-full bg-emerald-700 px-2 py-1 text-[0.55rem] font-semibold text-white">
                 Hadir
               </span>
             </div>

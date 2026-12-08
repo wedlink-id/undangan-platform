@@ -93,7 +93,9 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
                   alt={`Mockup tema ${mockup.name}`}
                   fill
                   priority={frameIndex === 0}
-                  sizes="(max-width: 1024px) 80vw, 320px"
+                  fetchPriority={frameIndex === 0 ? 'high' : 'auto'}
+                  // Ukuran kartu maksimal 19rem → cukup unduh varian 320px.
+                  sizes="(max-width: 640px) 304px, 320px"
                   className={cn(
                     'rounded-[28px] border border-black/5 object-cover shadow-[0_30px_60px_-40px_rgba(0,0,0,0.6)] transition-opacity duration-700',
                     frameIndex === index ? 'opacity-100' : 'opacity-0',

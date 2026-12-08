@@ -207,8 +207,10 @@ test.describe('Katalog publik (Fase 11)', () => {
     await expect(next).toBeEnabled();
     await next.click();
     await expect(prev).toBeEnabled();
-    const scrolled = await scroller.evaluate((element) => element.scrollLeft);
-    expect(scrolled).toBeGreaterThan(50);
+    // Geser memakai smooth scroll → tunggu sampai posisinya benar-benar pindah.
+    await expect
+      .poll(() => scroller.evaluate((element) => element.scrollLeft), { timeout: 5000 })
+      .toBeGreaterThan(50);
 
     // Wadah geser bisa difokus keyboard (a11y) dan punya label.
     await scroller.focus();

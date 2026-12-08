@@ -74,7 +74,7 @@ export function SurfaceCard({
 /** Penanda "segera hadir" untuk fitur yang belum dibangun. */
 export function SoonBadge({ label = 'segera hadir' }: { label?: string }) {
   return (
-    <span className="text-muted inline-flex items-center rounded-full bg-black/[0.06] px-2 py-0.5 text-[0.55rem] font-semibold tracking-wide uppercase">
+    <span className="inline-flex items-center rounded-full bg-black/[0.08] px-2 py-0.5 text-[0.55rem] font-semibold tracking-wide text-[#3f3238] uppercase">
       {label}
     </span>
   );

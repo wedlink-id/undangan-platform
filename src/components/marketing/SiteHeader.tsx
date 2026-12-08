@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { BRAND_NAME, BRAND_WORDS } from '@/lib/brand';
+import { BRAND_WORDS } from '@/lib/brand';
 import { getTranslator } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -97,7 +97,7 @@ export function SiteHeader() {
         data-testid="site-header"
         className="mx-auto flex w-full max-w-6xl items-center gap-2 rounded-full border border-black/5 bg-white/95 px-3 py-2 shadow-[0_14px_34px_-26px_rgba(0,0,0,0.5)] backdrop-blur sm:gap-4 sm:px-5"
       >
-        <Link href="/" aria-label={BRAND_NAME} className="shrink-0" data-testid="site-logo">
+        <Link href="/" className="shrink-0" data-testid="site-logo">
           <BrandLogo />
         </Link>
 

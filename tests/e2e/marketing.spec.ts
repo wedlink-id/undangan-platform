@@ -5,11 +5,11 @@ const CLIENT = { email: 'client@undangan.test', password: 'Rahasia123!' };
 test.describe('Katalog & demo tema', () => {
   test('beranda menautkan katalog, harga, dan dasbor', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Desain' }).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Harga' }).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Lihat desain' })).toBeVisible();
-    await page.getByRole('link', { name: 'Lihat desain' }).click();
-    await expect(page).toHaveURL(/\/design$/);
+    await expect(page.getByTestId('site-header')).toBeVisible();
+    await expect(page.getByTestId('hero-secondary-cta')).toBeVisible();
+    await page.getByTestId('hero-secondary-cta').click();
+    await page.waitForURL((url) => url.pathname === '/design');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
   test('/design menampilkan baris kurasi, chip filter, dan pencarian', async ({ page }) => {

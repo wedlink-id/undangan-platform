@@ -60,7 +60,7 @@ export function SiteFooter() {
                       href={item.href}
                       target="_blank"
                       rel="noreferrer me"
-                      className="rounded-full border border-black/10 px-2.5 py-1 text-[0.7rem]"
+                      className="inline-flex min-h-6 items-center rounded-full border border-black/10 px-2.5 py-1 text-[0.7rem]"
                     >
                       {item.label}
                     </a>
@@ -82,7 +82,10 @@ export function SiteFooter() {
             <ul className="mt-2 space-y-1.5">
               {column.links.map((link) => (
                 <li key={`${link.href}-${link.label}`} className="flex items-center gap-1.5">
-                  <Link href={link.href} className="text-muted hover:text-ink text-xs">
+                  <Link
+                    href={link.href}
+                    className="text-muted hover:text-ink inline-flex min-h-6 items-center py-0.5 text-xs"
+                  >
                     {link.label}
                   </Link>
                   {'soon' in link && link.soon ? (

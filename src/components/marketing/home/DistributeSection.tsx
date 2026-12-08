@@ -21,7 +21,7 @@ export function DistributeSection() {
             />
           </Reveal>
 
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2" data-testid="distribute-features">
             {DISTRIBUTE.features.map((feature, index) => (
               <Reveal as="li" key={feature.title} delay={index * 60}>
                 <SurfaceCard className="h-full">
