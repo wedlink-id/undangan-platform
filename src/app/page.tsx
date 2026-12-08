@@ -1,166 +1,116 @@
-import Link from 'next/link';
-import { DESIGN_CUSTOM_WA } from '@/lib/contact';
+import type { Metadata } from 'next';
+import { buildCatalogThemes } from '@/lib/catalog/data';
+import { topThemes } from '@/lib/catalog/rows';
+import { BRAND_NAME, BRAND_TAGLINE } from '@/lib/brand';
+import { FAQ } from '@/lib/marketing/copy';
+import {
+  toFeaturedTheme,
+  toHeroMockup,
+  toMarqueeItem,
+  toShowcaseItem,
+} from '@/lib/marketing/featured';
+import { computeMarketingStats, statItems } from '@/lib/marketing/stats';
+import { REVIEWS } from '@/lib/marketing/reviews';
 import { getRepositories } from '@/lib/repositories';
-import { THEME_MANIFESTS } from '@/themes/_core/registry';
+import { FaqAccordion } from '@/components/marketing/FaqAccordion';
+import { SiteFooter } from '@/components/marketing/SiteFooter';
+import { SiteHeader } from '@/components/marketing/SiteHeader';
+import { WhatsAppFab } from '@/components/marketing/WhatsAppFab';
+import { BeyondSection } from '@/components/marketing/home/BeyondSection';
+import { ClosingCta } from '@/components/marketing/home/ClosingCta';
+import { DashboardSection } from '@/components/marketing/home/DashboardSection';
+import { DistributeSection } from '@/components/marketing/home/DistributeSection';
+import { FeaturedSection } from '@/components/marketing/home/FeaturedSection';
+import { GuestbookSection } from '@/components/marketing/home/GuestbookSection';
+import { HeroSection } from '@/components/marketing/home/HeroSection';
+import { MarqueeSection } from '@/components/marketing/home/MarqueeSection';
+import { PricingSection } from '@/components/marketing/home/PricingSection';
+import { ShowcaseSection } from '@/components/marketing/home/ShowcaseSection';
+import { StatsSection } from '@/components/marketing/home/StatsSection';
+import { TestimonialsSection } from '@/components/marketing/home/TestimonialsSection';
+import { HERO } from '@/lib/marketing/copy';
 
-const FEATURES = [
-  { title: 'Tema penuh animasi', text: 'Opening gerbang, amplop, taman — semua halus di HP.' },
-  { title: 'Link personal tamu', text: 'Nama tamu tampil di cover, lengkap dengan RSVP & ucapan.' },
-  {
-    title: 'Ganti tema tanpa hilang konten',
-    text: 'Konten tersimpan sebagai data, tema hanya kulitnya.',
+export const metadata: Metadata = {
+  title: `${BRAND_NAME} — undangan pernikahan digital beranimasi`,
+  description: BRAND_TAGLINE,
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: `${BRAND_NAME} — undangan pernikahan digital beranimasi`,
+    description: BRAND_TAGLINE,
+    type: 'website',
   },
-  { title: 'Editor langsung', text: 'Pratinjau HP real-time saat Anda mengetik.' },
-];
+};
 
+/**
+ * Beranda marketing (docs/14 §2). Urutan section mengikuti dokumen; section
+ * yang datanya belum ada (studio drag & drop, testimoni) tidak dirender agar
+ * tidak ada janji atau angka palsu.
+ */
 export default async function HomePage() {
-  const plans = await getRepositories().plans.listActive();
-  const cheapest = plans[0];
+  const repositories = getRepositories();
+  const [records, plans] = await Promise.all([
+    repositories.themes.listPublished(),
+    repositories.plans.listActive(),
+  ]);
+
+  const themes = buildCatalogThemes(records);
+  const featured = topThemes(themes, 10);
+
+  const stats = computeMarketingStats(themes, plans);
+  const heroMockups = featured.slice(0, 4).map(toHeroMockup);
+  const marquee = themes.slice(0, 12).map(toMarqueeItem);
+  const showcase = featured.slice(0, 6).map(toShowcaseItem);
+  const featuredThemes = featured.slice(0, 8).map(toFeaturedTheme);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="font-script text-primary text-2xl">
-          Undangan Digital
-        </Link>
-        <nav className="flex items-center gap-4 text-sm">
-          <Link href="/design" className="text-muted hover:text-ink">
-            Desain
-          </Link>
-          <Link href="/pricelist" className="text-muted hover:text-ink">
-            Harga
-          </Link>
-          <Link
-            href="/configuration"
-            className="rounded-full bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 py-2 text-xs font-semibold text-white"
-          >
-            Masuk
-          </Link>
-        </nav>
-      </header>
+    <>
+      <SiteHeader />
 
-      <section className="mt-8 grid items-center gap-6 rounded-[32px] bg-gradient-to-br from-[#e11d48] via-[#ee3a68] to-[#fb7185] p-6 text-white sm:grid-cols-2 sm:p-10">
-        <div className="space-y-3">
-          <p className="text-[0.65rem] tracking-[0.3em] uppercase opacity-80">
-            Undangan pernikahan digital
-          </p>
-          <h1 className="font-display text-3xl leading-tight text-balance sm:text-4xl">
-            Undangan yang terasa seperti hari itu sendiri.
-          </h1>
-          <p className="max-w-md text-sm leading-relaxed opacity-90">
-            Tema beranimasi, link personal per tamu, RSVP, ucapan, amplop digital, dan musik. Dibuat
-            untuk HP (360–430px), cepat, dan sopan untuk semua kalangan.
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Link
-              href="/design"
-              className="rounded-2xl bg-white px-5 py-2.5 text-sm font-semibold text-[#e11d48]"
-            >
-              Lihat desain
-            </Link>
-            <Link
-              href="/configuration"
-              className="rounded-2xl bg-white/15 px-5 py-2.5 text-sm font-semibold"
-            >
-              Mulai buat undangan
-            </Link>
-          </div>
-          {cheapest ? (
-            <p className="text-xs opacity-80">
-              Mulai{' '}
-              {new Intl.NumberFormat('id-ID', {
-                style: 'currency',
-                currency: 'IDR',
-                maximumFractionDigits: 0,
-              }).format(cheapest.price)}{' '}
-              per undangan · trial 3 hari.
-            </p>
-          ) : null}
-        </div>
-        <div className="flex justify-center">
-          <div className="w-[220px] rounded-[28px] border border-white/30 bg-white/10 p-4 backdrop-blur">
-            <p className="text-center text-[0.55rem] tracking-[0.24em] uppercase opacity-80">
-              The Wedding Of
-            </p>
-            <p className="font-script mt-2 text-center text-3xl">Laras &amp; Bima</p>
-            <p className="mt-1 text-center text-[0.65rem] opacity-80">12 Juni 2027 · Bandung</p>
-            <div className="mt-3 space-y-1 text-[0.6rem] opacity-90">
-              <p>Kepada Yth. Bapak/Ibu Budi Santoso</p>
-              <p>Akad Nikah · 08.00 WIB</p>
-              <p>Resepsi · 11.00 WIB</p>
-            </div>
-            <div className="mt-3 rounded-xl bg-white/90 py-1.5 text-center text-[0.6rem] font-semibold text-[#e11d48]">
-              Buka Undangan
-            </div>
-          </div>
-        </div>
-      </section>
+      <main id="konten">
+        {/* 1. Hero + 3 pilar */}
+        <HeroSection mockups={heroMockups} />
 
-      <section className="mt-10 space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="font-display text-2xl">Desain pilihan</h2>
-          <Link
-            href="/design"
-            className="text-primary text-sm font-semibold underline underline-offset-4"
-          >
-            Semua desain →
-          </Link>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {Object.values(THEME_MANIFESTS).map((theme) => (
-            <li key={theme.slug}>
-              <Link
-                href={`/design/coba/${theme.slug}`}
-                className="block overflow-hidden rounded-2xl border border-black/5 shadow-sm transition-shadow hover:shadow-md"
-              >
-                <div
-                  className="flex h-32 items-end p-3"
-                  style={{
-                    background: `linear-gradient(135deg, ${theme.palette[0]} 0%, ${theme.palette[1]} 100%)`,
-                  }}
-                >
-                  <span className="font-script rounded-full bg-white/85 px-2 py-0.5 text-sm text-black/70">
-                    {theme.name}
-                  </span>
-                </div>
-                <div className="bg-white p-3">
-                  <p className="text-sm font-semibold">{theme.name}</p>
-                  <p className="text-muted line-clamp-2 text-xs">{theme.description}</p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+        {/* 2. Angka bukti sosial — hanya dari data nyata */}
+        <StatsSection items={statItems(stats)} />
 
-      <section className="mt-10 grid gap-3 sm:grid-cols-2">
-        {FEATURES.map((feature) => (
-          <div key={feature.title} className="rounded-2xl bg-[#f6f1f3] p-4">
-            <p className="text-sm font-semibold">{feature.title}</p>
-            <p className="text-muted mt-1 text-xs leading-relaxed">{feature.text}</p>
-          </div>
-        ))}
-      </section>
+        {/* 3. Marquee portofolio/tema */}
+        <MarqueeSection items={marquee} />
 
-      <section className="mt-10 rounded-[28px] border border-black/5 bg-white p-6">
-        <h2 className="font-display text-xl">Butuh desain khusus?</h2>
-        <p className="text-muted mt-1 max-w-xl text-sm">
-          Kami membuat tema eksklusif sesuai adat dan cerita Anda. Ceritakan konsepnya lewat
-          WhatsApp.
-        </p>
-        <a
-          href={DESIGN_CUSTOM_WA}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 inline-flex rounded-2xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white"
-        >
-          Chat desain custom
-        </a>
-      </section>
+        {/* 4. Slider undangan (demo resmi, ditandai contoh) */}
+        <ShowcaseSection items={showcase} />
 
-      <footer className="text-muted mt-10 border-t border-black/5 pt-4 text-xs">
-        Undangan Digital · dibuat dengan Next.js, konten dalam JSON, tema sebagai kulit.
-      </footer>
-    </main>
+        {/* 5. Katalog unggulan */}
+        <FeaturedSection themes={featuredThemes} />
+
+        {/* 6. Studio drag & drop: belum dibangun (P2) → tidak dirender. */}
+
+        {/* 7. Sebar ke tamu */}
+        <DistributeSection />
+
+        {/* 8. Dasbor */}
+        <DashboardSection />
+
+        {/* 9. Buku tamu digital */}
+        <GuestbookSection />
+
+        {/* 10. Harga */}
+        <PricingSection plans={plans} />
+
+        {/* 11. Testimoni: hanya bila ada ulasan nyata yang lolos moderasi */}
+        <TestimonialsSection items={REVIEWS} />
+
+        {/* 12. Lebih dari undangan */}
+        <BeyondSection />
+
+        {/* 13. FAQ */}
+        <FaqAccordion items={FAQ} title="Pertanyaan yang sering muncul" lead={HERO.note} />
+
+        {/* 14. CTA penutup */}
+        <ClosingCta />
+      </main>
+
+      <SiteFooter />
+      <WhatsAppFab />
+    </>
   );
 }

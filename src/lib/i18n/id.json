@@ -203,5 +203,70 @@
     "opening": "Pembuka",
     "sections": "Bagian",
     "detailLink": "Lihat detail"
+  },
+  "site": {
+    "nav": {
+      "home": "Beranda",
+      "design": "Desain",
+      "guestbook": "Buku Tamu",
+      "pricing": "Harga",
+      "vendor": "Vendor",
+      "more": "Produk lain",
+      "login": "Masuk",
+      "create": "Buat undangan",
+      "menuOpen": "Buka menu navigasi",
+      "menuClose": "Tutup menu navigasi",
+      "skipToContent": "Lewati ke konten utama",
+      "soon": "segera"
+    },
+    "footer": {
+      "productTitle": "Produk",
+      "helpTitle": "Bantuan",
+      "otherTitle": "Lainnya",
+      "legalTitle": "Legal",
+      "productDesign": "Katalog desain",
+      "productPricing": "Harga & paket",
+      "productGuestbook": "Buku tamu digital",
+      "productReveal": "Reveal Date",
+      "helpFaq": "Pertanyaan umum",
+      "helpContact": "Kontak",
+      "helpTerms": "Syarat & ketentuan",
+      "helpPrivacy": "Kebijakan privasi",
+      "otherVendor": "Program vendor",
+      "otherPortfolio": "Portofolio",
+      "otherTestimoni": "Testimoni",
+      "otherEvents": "Acara lain",
+      "legalNote": "Undangan pribadi tidak diindeks mesin pencari.",
+      "rights": "Hak cipta dilindungi.",
+      "socialTitle": "Sosial"
+    },
+    "pricing": {
+      "eyebrow": "Harga",
+      "title": "Paket undangan digital",
+      "lead": "Harga per undangan, bukan langganan. Pilih paket sesuai jumlah tamu dan fitur yang Anda perlukan.",
+      "productsTitle": "Tiga produk, satu langganan tidak diperlukan",
+      "products": {
+        "invitationTitle": "Undangan digital",
+        "invitationText": "Tema beranimasi, RSVP, ucapan, amplop digital, dan musik. Inti dari platform ini.",
+        "guestbookTitle": "Buku tamu digital",
+        "guestbookText": "Aplikasi usher untuk hari acara: check-in QR, layar sapa, catatan hadiah, laporan.",
+        "addonTitle": "Tambahan & perangkat",
+        "addonText": "Sewa perangkat, operator, dan tambahan per jam untuk acara besar.",
+        "soon": "Segera hadir",
+        "available": "Tersedia sekarang"
+      },
+      "compareTitle": "Perbandingan fitur lengkap",
+      "compareLead": "Tanda ✓ berarti termasuk. Angka berarti batas pemakaian.",
+      "termsTitle": "Ketentuan",
+      "faqTitle": "Pertanyaan sebelum memesan",
+      "cta": "Buat undangan sekarang",
+      "allFeatures": "Lihat semua {count} fitur",
+      "saving": "Hemat {percent}%",
+      "recommended": "Paling sering dipilih",
+      "perInvitation": "per undangan",
+      "listLabel": "Harga paket",
+      "tableScrollHint": "Geser tabel untuk melihat paket lain",
+      "allFeaturesTitle": "Fitur lengkap paket"
+    }
   }
 }

@@ -203,5 +203,70 @@
     "opening": "Opening",
     "sections": "Sections",
     "detailLink": "View details"
+  },
+  "site": {
+    "nav": {
+      "home": "Home",
+      "design": "Designs",
+      "guestbook": "Guestbook",
+      "pricing": "Pricing",
+      "vendor": "Vendors",
+      "more": "More",
+      "login": "Sign in",
+      "create": "Create invitation",
+      "menuOpen": "Open navigation menu",
+      "menuClose": "Close navigation menu",
+      "skipToContent": "Skip to main content",
+      "soon": "soon"
+    },
+    "footer": {
+      "productTitle": "Product",
+      "helpTitle": "Help",
+      "otherTitle": "More",
+      "legalTitle": "Legal",
+      "productDesign": "Design catalogue",
+      "productPricing": "Pricing & packages",
+      "productGuestbook": "Digital guestbook",
+      "productReveal": "Reveal Date",
+      "helpFaq": "Common questions",
+      "helpContact": "Contact",
+      "helpTerms": "Terms",
+      "helpPrivacy": "Privacy policy",
+      "otherVendor": "Vendor programme",
+      "otherPortfolio": "Portfolio",
+      "otherTestimoni": "Testimonials",
+      "otherEvents": "Other events",
+      "legalNote": "Private invitations are never indexed by search engines.",
+      "rights": "All rights reserved.",
+      "socialTitle": "Social"
+    },
+    "pricing": {
+      "eyebrow": "Pricing",
+      "title": "Digital invitation packages",
+      "lead": "Priced per invitation, never a subscription. Pick the package that matches your guest list and features.",
+      "productsTitle": "Three products, no subscription needed",
+      "products": {
+        "invitationTitle": "Digital invitation",
+        "invitationText": "Animated themes, RSVP, wishes, digital envelope and music — the core of the platform.",
+        "guestbookTitle": "Digital guestbook",
+        "guestbookText": "Usher app for the big day: QR check-in, welcome screen, gift log and reports.",
+        "addonTitle": "Add-ons & devices",
+        "addonText": "Device rental, operator and hourly add-ons for larger celebrations.",
+        "soon": "Coming soon",
+        "available": "Available now"
+      },
+      "compareTitle": "Full feature comparison",
+      "compareLead": "A ✓ means included. Numbers are usage limits.",
+      "termsTitle": "Terms",
+      "faqTitle": "Questions before ordering",
+      "cta": "Create an invitation now",
+      "allFeatures": "See all {count} features",
+      "saving": "Save {percent}%",
+      "recommended": "Most chosen",
+      "perInvitation": "per invitation",
+      "listLabel": "Package prices",
+      "tableScrollHint": "Scroll the table to see other packages",
+      "allFeaturesTitle": "Full package features"
+    }
   }
 }

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CatalogCard } from '@/components/catalog/CatalogCard';
+import { SiteFooter } from '@/components/marketing/SiteFooter';
+import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { ThemeGallery } from '@/components/catalog/ThemeGallery';
 import { buildCatalogThemes } from '@/lib/catalog/data';
 import { getTranslator } from '@/lib/i18n';
@@ -82,77 +84,83 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
     .slice(0, 4);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6">
-      <Link
-        href="/design"
-        className="text-muted text-xs underline underline-offset-4"
-        data-testid="detail-back"
-      >
-        ← {t('catalog.backToCatalog')}
-      </Link>
+    <>
+      <SiteHeader />
+      <main id="konten" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-24 sm:px-6">
+        <Link
+          href="/design"
+          className="text-muted text-xs underline underline-offset-4"
+          data-testid="detail-back"
+        >
+          ← {t('catalog.backToCatalog')}
+        </Link>
 
-      <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div>
-          <ThemeGallery theme={theme} />
-        </div>
-
-        <div className="space-y-6">
+        <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div>
-            <h1 className="font-display text-3xl leading-tight">{theme.name}</h1>
-            <p className="text-muted mt-2 text-sm">{theme.description}</p>
+            <ThemeGallery theme={theme} />
           </div>
 
-          <dl className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-2xl bg-black/[0.03] p-3">
-              <dt className="text-muted">{t('catalog.minPlan')}</dt>
-              <dd className="mt-0.5 text-sm font-semibold">{TIER_LABEL[theme.tier]}</dd>
+          <div className="space-y-6">
+            <div>
+              <h1 className="font-display text-3xl leading-tight">{theme.name}</h1>
+              <p className="text-muted mt-2 text-sm">{theme.description}</p>
             </div>
-            <div className="rounded-2xl bg-black/[0.03] p-3">
-              <dt className="text-muted">{t('catalog.variantLabel')}</dt>
-              <dd className="mt-0.5 text-sm font-semibold">{theme.variants.length} varian</dd>
-            </div>
-          </dl>
-          <p className="text-muted text-xs">{TIER_NOTE[theme.tier]}</p>
 
-          <section>
-            <h2 className="font-display text-lg">{t('catalog.features')}</h2>
-            <ul className="mt-2 space-y-1.5 text-xs">
-              {BASE_FEATURES.map((feature) => (
-                <li key={feature} className="flex gap-2">
+            <dl className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-2xl bg-black/[0.03] p-3">
+                <dt className="text-muted">{t('catalog.minPlan')}</dt>
+                <dd className="mt-0.5 text-sm font-semibold">{TIER_LABEL[theme.tier]}</dd>
+              </div>
+              <div className="rounded-2xl bg-black/[0.03] p-3">
+                <dt className="text-muted">{t('catalog.variantLabel')}</dt>
+                <dd className="mt-0.5 text-sm font-semibold">{theme.variants.length} varian</dd>
+              </div>
+            </dl>
+            <p className="text-muted text-xs">{TIER_NOTE[theme.tier]}</p>
+
+            <section>
+              <h2 className="font-display text-lg">{t('catalog.features')}</h2>
+              <ul className="mt-2 space-y-1.5 text-xs">
+                {BASE_FEATURES.map((feature) => (
+                  <li key={feature} className="flex gap-2">
+                    <span aria-hidden="true" className="text-emerald-600">
+                      ✓
+                    </span>
+                    <span>{feature}</span>
+                  </li>
+                ))}
+                <li className="flex gap-2">
                   <span aria-hidden="true" className="text-emerald-600">
                     ✓
                   </span>
-                  <span>{feature}</span>
+                  <span>
+                    {t('catalog.badgeFlexible')} — warna, font, dan tata letak bisa diubah.
+                  </span>
+                </li>
+              </ul>
+            </section>
+
+            <section>
+              <h2 className="font-display text-lg">{t('catalog.opening')}</h2>
+              <p className="text-muted mt-1 text-xs">{theme.opening}</p>
+            </section>
+          </div>
+        </div>
+
+        {similar.length > 0 ? (
+          <section className="mt-12" data-testid="detail-similar">
+            <h2 className="font-display text-xl">{t('catalog.similar')}</h2>
+            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {similar.map((item) => (
+                <li key={item.slug}>
+                  <CatalogCard theme={item} />
                 </li>
               ))}
-              <li className="flex gap-2">
-                <span aria-hidden="true" className="text-emerald-600">
-                  ✓
-                </span>
-                <span>{t('catalog.badgeFlexible')} — warna, font, dan tata letak bisa diubah.</span>
-              </li>
             </ul>
           </section>
-
-          <section>
-            <h2 className="font-display text-lg">{t('catalog.opening')}</h2>
-            <p className="text-muted mt-1 text-xs">{theme.opening}</p>
-          </section>
-        </div>
-      </div>
-
-      {similar.length > 0 ? (
-        <section className="mt-12" data-testid="detail-similar">
-          <h2 className="font-display text-xl">{t('catalog.similar')}</h2>
-          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {similar.map((item) => (
-              <li key={item.slug}>
-                <CatalogCard theme={item} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </main>
+        ) : null}
+      </main>
+      <SiteFooter />
+    </>
   );
 }
