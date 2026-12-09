@@ -179,15 +179,22 @@ export const guestRowSchema = z.object({
 
 export type GuestRow = z.infer<typeof guestRowSchema>;
 
-export function toGuestDTO(row: GuestRow): GuestDTO {
+/** Baris RPC get_guest_by_code tidak menyertakan invitation_id (sudah ditentukan pemanggil). */
+export const guestByCodeRowSchema = guestRowSchema.omit({ invitation_id: true });
+
+export type GuestByCodeRow = z.infer<typeof guestByCodeRowSchema>;
+
+export function toGuestDTO(row: GuestRow | GuestByCodeRow, invitationId?: string): GuestDTO {
   // Override divalidasi, tapi yang dipakai adalah nilai MENTAH dari DB supaya
   // field yang tidak di-override tidak tertimpa nilai default.
   const parsed = contentOverrideSchema.safeParse(row.content_override ?? {});
   const override = (parsed.success ? (row.content_override ?? {}) : {}) as ContentOverride;
 
+  const resolvedInvitationId = 'invitation_id' in row ? row.invitation_id : (invitationId ?? '');
+
   return {
     id: row.id,
-    invitationId: row.invitation_id,
+    invitationId: resolvedInvitationId,
     groupId: row.group_id,
     name: row.name,
     salutation: row.salutation ?? '',
@@ -202,9 +209,6 @@ export function toGuestDTO(row: GuestRow): GuestDTO {
     contentOverride: override,
   };
 }
-
-/** Baris hasil RPC get_guest_by_code punya kolom bernama sama dengan guests. */
-export const guestByCodeRowSchema = guestRowSchema;
 
 export const wishRowSchema = z.object({
   id: z.string(),

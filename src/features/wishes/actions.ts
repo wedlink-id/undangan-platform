@@ -83,7 +83,9 @@ export async function submitWishAction(
     return { status: 'success', code: 'success', wish };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Ucapan gagal dikirim.';
-    const code: ActionErrorCode = /tidak diperbolehkan/i.test(message) ? 'blocked_word' : 'invalid';
+    const code: ActionErrorCode = /tidak diperbolehkan|kata_terlarang/i.test(message)
+      ? 'blocked_word'
+      : 'invalid';
     return { status: 'error', code, message };
   }
 }

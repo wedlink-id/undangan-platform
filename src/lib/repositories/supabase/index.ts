@@ -60,7 +60,7 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
     });
     if (error) throw toRepositoryError(error);
     const row = firstOrNull(guestByCodeRowSchema.array().parse(data ?? []));
-    return row ? toGuestDTO(row) : null;
+    return row ? toGuestDTO(row, invitationId) : null;
   }
 
   async function listBlockedWords(): Promise<string[]> {
@@ -759,7 +759,7 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         return guestRowSchema
           .array()
           .parse(data ?? [])
-          .map(toGuestDTO);
+          .map((row) => toGuestDTO(row));
       },
       async count(invitationId) {
         const { count, error } = await client
@@ -809,7 +809,7 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         return guestRowSchema
           .array()
           .parse(data ?? [])
-          .map(toGuestDTO);
+          .map((row) => toGuestDTO(row));
       },
       async update(_actor, guestId, patch) {
         const update: Record<string, unknown> = {};
@@ -1197,7 +1197,15 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .map(toWishDTO);
       },
       async create(input) {
-        const words = await listBlockedWords();
+        // Daftar kata terlarang hanya boleh dibaca admin; anon tidak punya
+        // akses SELECT ke tabelnya. Filter utama ada di RPC submit_wish
+        // (SECURITY DEFINER); di sini cukup cek bila daftar berhasil dibaca.
+        let words: string[] = [];
+        try {
+          words = await listBlockedWords();
+        } catch {
+          words = [];
+        }
         const blocked = findBlockedWord(input.name + ' ' + input.message, words);
         if (blocked) {
           throw new RepositoryError(

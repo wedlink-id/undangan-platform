@@ -24,14 +24,23 @@ begin;
   declare
     v_total int;
     v_other int;
+    v_foreign int;
   begin
+    -- Client A memiliki `laras-bima` dan `tema-uji` (2 undangan, paritas mock).
     select count(*) into v_total from public.invitations;
     select count(*) into v_other
       from public.invitations
      where id = '66666666-6666-4666-8666-666666666666';
+    -- Pastikan semua yang terlihat memang milik client A (bukan kebetulan jumlah).
+    select count(*) into v_foreign
+      from public.invitations
+     where owner_id <> '33333333-3333-4333-8333-333333333333';
 
-    if v_total <> 1 then
-      raise exception 'RLS-01a gagal: client A melihat % undangan (harus 1)', v_total;
+    if v_total <> 2 then
+      raise exception 'RLS-01a gagal: client A melihat % undangan (harus 2)', v_total;
+    end if;
+    if v_foreign <> 0 then
+      raise exception 'RLS-01c gagal: client A melihat % undangan milik tenant lain', v_foreign;
     end if;
     if v_other <> 0 then
       raise exception 'RLS-01b gagal: client A bisa melihat undangan client B';
@@ -169,9 +178,16 @@ rollback;
 --         secara langsung — hanya lewat RPC.
 -- ---------------------------------------------------------------------------
 begin;
+  -- Baris belum disetujui untuk membuktikan RLS menyaring moderasi.
+  insert into public.wishes (invitation_id, name, message, is_approved)
+  values ('55555555-5555-4555-8555-555555555555', 'Uji Moderasi', 'Belum disetujui', false);
+
   set local role anon;
 
   do $$
+  declare
+    v_total int;
+    v_unapproved int;
   begin
     begin
       perform 1 from public.guests limit 1;
@@ -187,16 +203,28 @@ begin;
       when insufficient_privilege then null;
     end;
 
-    begin
-      perform 1 from public.wishes limit 1;
-      raise exception 'RLS-07c gagal: anon bisa membaca seluruh tabel wishes';
-    exception
-      when insufficient_privilege then null;
-    end;
+    -- Ucapan publik boleh dibaca (halaman undangan menampilkan daftar ucapan),
+    -- tetapi RLS hanya membuka baris yang sudah disetujui.
+    select count(*) filter (where not is_approved), count(*)
+      into v_unapproved, v_total
+      from public.wishes;
 
-    -- wishes untuk insert tetap boleh (kolom terbatas)
-    insert into public.wishes (invitation_id, name, message)
-    values ('55555555-5555-4555-8555-555555555555', 'Tamu Anon', 'Uji insert anon');
+    if v_unapproved > 0 then
+      raise exception 'RLS-07c gagal: anon bisa membaca ucapan belum disetujui';
+    end if;
+    if v_total = 0 then
+      raise exception 'RLS-07d gagal: anon tidak bisa membaca ucapan yang disetujui';
+    end if;
+
+    -- Ucapan publik masuk lewat RPC SECURITY DEFINER `submit_wish` (bukan
+    -- insert langsung; anon tidak punya SELECT pada invitations yang dipakai
+    -- policy insert langsung). Ini jalur yang dipakai aplikasi sebenarnya.
+    perform public.submit_wish(
+      '55555555-5555-4555-8555-555555555555',
+      null,
+      'Tamu Anon',
+      'Uji ucapan anon'
+    );
   end;
   $$;
 rollback;

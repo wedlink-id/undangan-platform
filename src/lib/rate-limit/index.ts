@@ -4,7 +4,7 @@ import { upstashRateLimit } from '@/lib/rate-limit/upstash';
 
 export type { RateLimitResult };
 
-export type RateLimitScope = 'rsvp' | 'wish';
+export type RateLimitScope = 'rsvp' | 'wish' | 'login';
 
 export interface RateLimitOptions {
   /** Kunci unik, mis. `rsvp:ip:1.2.3.4` */
@@ -39,6 +39,13 @@ export function rateLimitConfig(scope: RateLimitScope): { limit: number; windowS
     return {
       limit: envNumber('RATE_LIMIT_RSVP', 12),
       windowSec: envNumber('RATE_LIMIT_WINDOW', 600),
+    };
+  }
+  if (scope === 'login') {
+    // Perlambat brute-force kata sandi per IP (docs/10 §D).
+    return {
+      limit: envNumber('RATE_LIMIT_LOGIN', 10),
+      windowSec: envNumber('RATE_LIMIT_LOGIN_WINDOW', 600),
     };
   }
   return {

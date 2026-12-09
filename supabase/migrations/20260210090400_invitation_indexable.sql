@@ -8,6 +8,9 @@ alter table public.invitations
   add column is_indexable boolean not null default false;
 
 -- Perbarui RPC agar halaman publik bisa membaca status privasi.
+-- Drop dulu: `create or replace` tidak boleh mengubah tipe kembalian (OUT)
+-- pada database baru, jadi migrasi bersih butuh drop + create.
+drop function if exists public.public_invitation(text);
 create or replace function public.public_invitation(p_slug text)
 returns table (
   id uuid,
@@ -53,6 +56,15 @@ grant execute on function public.public_invitation(text) to anon, authenticated;
 update public.invitations set is_indexable = false where slug in ('laras-bima', 'rina-dito');
 
 -- Undangan uji tema tidak dikenal (fallback ke minimal-mono di registry).
+-- Dibungkus DO + cek profil: pada database BARU, migrasi berjalan sebelum seed
+-- sehingga profil pemilik belum ada. Tanpa penjaga ini, migrasi gagal FK dan
+-- `supabase db reset`/`db push` ke project baru tidak pernah selesai.
+-- Data contoh serupa juga ada di seed.sql untuk DB yang di-seed.
+do $$
+begin
+if exists (
+  select 1 from public.profiles where id = '33333333-3333-4333-8333-333333333333'
+) then
 insert into public.invitations (id, owner_id, slug, theme_slug, plan, status, activated_at, lang, content)
 values (
   '77777777-7777-4777-8777-777777777777',
@@ -72,3 +84,5 @@ values (
   }'::jsonb
 )
 on conflict (id) do nothing;
+end if;
+end $$;

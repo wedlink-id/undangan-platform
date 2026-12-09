@@ -50,6 +50,9 @@ values
 on conflict do nothing;
 
 -- --- Profiles --------------------------------------------------------------
+-- Upsert, bukan `do nothing`: trigger auth.users → profiles (handle_new_user)
+-- sudah membuat baris ini sebagai 'client', jadi INSERT ... DO NOTHING akan
+-- melewati role super_admin/reseller yang sebenarnya. Upsert menimpanya.
 insert into public.profiles (id, full_name, phone, role, reseller_id)
 values
   ('11111111-1111-4111-8111-111111111111', 'Super Admin', '081200000001', 'super_admin', null),
@@ -58,7 +61,11 @@ values
    '22222222-2222-4222-8222-222222222222'),
   ('44444444-4444-4444-8444-444444444444', 'Rina Maharani', '081200000004', 'client',
    '22222222-2222-4222-8222-222222222222')
-on conflict (id) do nothing;
+on conflict (id) do update set
+  full_name = excluded.full_name,
+  phone = excluded.phone,
+  role = excluded.role,
+  reseller_id = excluded.reseller_id;
 
 -- --- Plans (harga contoh, bisa diubah dari admin) --------------------------
 insert into public.plans (tier, name, price, price_before, gallery_limit, guest_limit, features, sort_order)
@@ -210,6 +217,27 @@ values
     '{"story":false,"gallery":false,"gift":false,"video":false,"livestream":false}'::jsonb,
     '{}'::jsonb
   )
+on conflict (id) do nothing;
+
+-- --- Undangan uji tema tidak dikenal (fallback ke minimal-mono) -----------
+insert into public.invitations (id, owner_id, slug, theme_slug, plan, status, activated_at, lang, content)
+values (
+  '77777777-7777-4777-8777-777777777777',
+  '33333333-3333-4333-8333-333333333333',
+  'tema-uji',
+  'royal-gold',
+  'basic',
+  'active',
+  now(),
+  'id',
+  '{
+    "couple": {
+      "groom": {"name":"Bima","full":"Bima Aditya Pratama","father":"Bapak H. Sutrisno","mother":"Ibu Hj. Endang","birthOrder":"Putra kedua","photo":"","instagram":""},
+      "bride": {"name":"Laras","full":"Laras Ayu Kinanti","father":"Bapak Ir. Haryanto","mother":"Ibu Sri Rahayu","birthOrder":"Putri pertama","photo":"","instagram":""}
+    },
+    "events": [{"key":"akad","title":"Akad Nikah","date":"2027-06-12","start":"08:00","end":"10:00","tz":"WIB","venue":"Masjid Al-Ikhlas","address":"Jl. Melati No. 12, Bandung","mapUrl":"","lat":null,"lng":null,"visibleForGroups":[]}]
+  }'::jsonb
+)
 on conflict (id) do nothing;
 
 -- --- Grup tamu (undangan Laras & Bima) ------------------------------------

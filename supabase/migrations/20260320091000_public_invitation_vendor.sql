@@ -4,6 +4,9 @@
 -- kolom yang aman ditampilkan (tanpa email, tanpa data internal vendor).
 -- ============================================================================
 
+-- Drop dulu: tipe kembalian (OUT) berubah vs versi sebelumnya, dan
+-- `create or replace` menolak perubahan tipe pada database baru.
+drop function if exists public.public_invitation(text);
 create or replace function public.public_invitation(p_slug text)
 returns table (
   id uuid,

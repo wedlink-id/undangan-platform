@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { createMockUser, verifyCredentials } from '@/lib/auth/mock-store';
 import { getRepositories } from '@/lib/repositories';
 import { clearSessionCookie, setSessionCookie } from '@/lib/auth/session';
+import { getClientIp, rateLimit, rateLimitConfig } from '@/lib/rate-limit';
 
 /**
  * Server action autentikasi (mock).
@@ -68,6 +69,17 @@ export async function loginAction(
       if (typeof key === 'string' && !fieldErrors[key]) fieldErrors[key] = issue.message;
     }
     return { status: 'error', message: 'Periksa kembali isian Anda.', fieldErrors };
+  }
+
+  // Rate limit per IP sebelum verifikasi kredensial (docs/10 §D).
+  const { limit, windowSec } = rateLimitConfig('login');
+  const ip = await getClientIp();
+  const limited = await rateLimit({ key: `login:ip:${ip}`, limit, windowSec });
+  if (!limited.success) {
+    return {
+      status: 'error',
+      message: 'Terlalu banyak percobaan masuk. Coba lagi beberapa menit lagi.',
+    };
   }
 
   const user = verifyCredentials(parsed.data.email, parsed.data.password);

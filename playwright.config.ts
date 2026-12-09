@@ -43,6 +43,9 @@ export default defineConfig({
           RATE_LIMIT_RSVP_CODE: '2',
           RATE_LIMIT_WISH: '60',
           RATE_LIMIT_WISH_CODE: '40',
+          // Banyak login paralel dalam satu run; longgarkan batas login.
+          RATE_LIMIT_LOGIN: '500',
+          RATE_LIMIT_LOGIN_WINDOW: '600',
           RATE_LIMIT_WINDOW: '600',
         },
       },

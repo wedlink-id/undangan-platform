@@ -8,6 +8,8 @@ const ENV_KEYS = [
   'RATE_LIMIT_WINDOW',
   'RATE_LIMIT_RSVP_CODE',
   'RATE_LIMIT_WISH_CODE',
+  'RATE_LIMIT_LOGIN',
+  'RATE_LIMIT_LOGIN_WINDOW',
 ];
 
 afterEach(() => {
@@ -80,6 +82,13 @@ describe('rateLimitPair', () => {
     expect(rateLimitConfig('rsvp')).toEqual({ limit: 7, windowSec: 120 });
     delete process.env.RATE_LIMIT_RSVP;
     expect(rateLimitConfig('rsvp').limit).toBe(12);
+  });
+
+  it('batas login punya default aman dan bisa diatur env', () => {
+    expect(rateLimitConfig('login')).toEqual({ limit: 10, windowSec: 600 });
+    process.env.RATE_LIMIT_LOGIN = '3';
+    process.env.RATE_LIMIT_LOGIN_WINDOW = '60';
+    expect(rateLimitConfig('login')).toEqual({ limit: 3, windowSec: 60 });
   });
 });
 
