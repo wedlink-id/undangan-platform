@@ -272,3 +272,28 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Uji ulang setelah perubahan UI: `pnpm lint` 0, `pnpm typecheck` 0, **416 unit lulus**, dan subset E2E yang terdampak (marketing-site, catalog, dashboard-frame, public-interactions, theme-opening, theme-10a) **182 lulus, 2 skip, 0 gagal**. E2E penuh sebelumnya: 538 lulus, 16 skip, 0 gagal.
 - Catatan lingkungan: RAM mesin ~15,8 GB (sisa ~4 GB saat uji) membuat run paralel bisa OOM; subset dijalankan `--workers=1`. Supabase lokal & Docker dimatikan setelah uji, `.next`, `test-results`, `playwright-report`, dan trace/video dibersihkan.
 - Belum / utang teknis: LCP undangan publik < 2,5 dtk (butuh render cover server-side atau prefetch chunk tema), verifikasi backup/restore & alert produksi, dan uji manusia checklist G.
+
+## Fase 24A — Optimasi LCP cover undangan (render server)
+- Tujuan: LCP halaman publik `/[slug]` dan `/[slug]/[guestCode]` turun dari ~3,6 dtk menjadi < 2,5 dtk di Lighthouse mobile, tanpa mengubah tampilan/perilaku tema.
+- Akar masalah: `ThemeRenderer` baru merender isi setelah `loadTheme()` (dynamic import) selesai di klien; HTML awal hanya teks "Memuat undangan…".
+- Perubahan:
+  - Setiap tema mengekspor `Cover` dari `sections.tsx`; `themes/_core/cover-registry.server.ts` memetakan slug → komponen cover. Halaman Server Component (`public-invitation-page`, `/dev/theme-preview`, `/design/coba/[slug]`, `/portofolio/preview/[kode]`) mengirim `coverComponent` ke `ThemeRenderer`.
+  - Karena `coverComponent` adalah *client reference* dari server, cover dirender **di HTML awal** (nama mempelai, tanggal, sapaan tamu, ornamen) dan hanya chunk tema yang dipakai yang dikirim ke browser — bukan seluruh registry/12 tema.
+  - Isi undangan (body) tetap lazy: bila cover sudah SSR, `loadTheme` baru dijalankan saat pengguna menekan "Buka Undangan". Bila tema belum selesai dimuat, cover tetap tampil sampai body siap (tidak ada layar kosong/kedip), lalu cover dilepas.
+  - Cover memakai referensi komponen yang stabil (tidak berganti saat chunk tema selesai dimuat) sehingga tidak ada kedip/CLS. `<main>` disembunyikan (`invisible`) sampai undangan dibuka agar section yang muncul belakangan tidak menggeser layout (CLS).
+  - Font cover (`cormorant`, `great-vibes`, `pinyon`, `cinzel`) di-preload; `display: swap` tetap. Amiri (Arab, isi undangan) tetap tidak di-preload. Foto cover `korean-polaroid` memakai `priority`.
+  - Partikel/canvas kini menunggu `requestIdleCallback` (timeout 1,8 dtk) atau interaksi pertama, bukan langsung saat hidrasi; musik sudah sejak awal hanya diputar setelah gestur "Buka Undangan".
+- Hasil Lighthouse mobile (produksi lokal, median 3 run; baseline 1 run sebelum perubahan):
+  | Rute | LCP sebelum | LCP sesudah | Perf sebelum | Perf sesudah | CLS sesudah | TBT sesudah |
+  |---|---|---|---|---|---|---|
+  | minimal-mono | 3,36 dtk | **1,06 dtk** | 88 | 100 | 0 | 50 ms |
+  | rose-garden | 3,64 dtk | **1,06 dtk** | 83 | 100 | 0 | 86 ms |
+  | vintage-letter | 1,06 dtk* | **1,06 dtk** | 98 | 100 | 0 | 67 ms |
+  | islami-geometric | 4,07 dtk | **1,06 dtk** | 84 | 100 | 0,001 | 63 ms |
+  | starry-night | 3,19 dtk | **1,06 dtk** | 90 | 100 | 0 | 52 ms |
+  | publik `/[slug]` | 3,51 dtk | **1,06 dtk** | 90 | 99 | 0 | 100 ms |
+  | publik `/[slug]/[guestCode]` | 3,52 dtk | **1,06 dtk** | 90 | 100 | 0 | 59 ms |
+  \*Baseline vintage-letter 1,06 dtk adalah teks loading yang sempat menjadi LCP; isi cover tetap muncul setelah chunk tema. A11y 100 & Best Practices 100 di halaman publik; A11y 95 di `/dev/theme-preview` (sama dengan baseline, berasal dari chrome halaman dev).
+- Trade-off yang dicatat jujur: First Load JS halaman publik naik 169 kB → 199 kB (+30 kB) karena cover butuh chunk tema aktif untuk hidrasi interaksi; JS bersama tetap 103 kB dan tema lain tidak ikut. Tanpa mengekstrak ulang semua cover ke modul terpisah, ini harga minimum untuk cover interaktif yang dirender server. Body section tidak lagi dirender saat LCP sehingga TBT tetap rendah.
+- Verifikasi: `pnpm lint` 0, `pnpm typecheck` 0, `pnpm test` **416 lulus**. E2E area terdampak (`theme-opening`, `public-page`, `public-interactions`) dengan `--workers=2`: **73 lulus, 1 skip, 0 gagal**. Log: `tmp/lh-before.log`, `tmp/lh-after.log`, `tmp/e2e-lcp.log`; JSON Lighthouse di `tmp/lh/`.
+- Catatan: CLS halaman publik 0.000 (diukur juga via PerformanceObserver). Pada `/dev/theme-preview` masih ada CLS ~0,042 dari catatan kaki halaman dev yang terdorong saat tinggi renderer berubah — bukan halaman publik dan bukan tema.
