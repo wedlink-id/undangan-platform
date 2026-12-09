@@ -7,6 +7,7 @@ import { withDemoPhotos } from '@/lib/demo/photos';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { MOCK_RAW_CONTENT_A } from '@/lib/repositories/mock/data';
 import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
+import { getCoverComponent } from '@/themes/_core/cover-registry.server';
 import { getThemeManifest, hasTheme } from '@/themes/_core/registry';
 import type { PublicInvitationDTO } from '@/types/dto';
 
@@ -118,7 +119,7 @@ export default async function ThemeDemoPage({
       )}
 
       <div className="mx-auto w-full max-w-[480px] bg-[var(--c-bg)]">
-        <ThemeRenderer invitation={demo} />
+        <ThemeRenderer invitation={demo} coverComponent={getCoverComponent(demo.themeSlug)} />
       </div>
     </div>
   );

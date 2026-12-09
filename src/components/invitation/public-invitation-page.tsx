@@ -10,6 +10,7 @@ import {
 } from '@/features/invitations/public-view';
 import { getRepositories } from '@/lib/repositories';
 import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
+import { getCoverComponent } from '@/themes/_core/cover-registry.server';
 
 /**
  * Halaman undangan publik (dipakai /[slug] dan /[slug]/[guestCode]).
@@ -56,6 +57,7 @@ export async function PublicInvitationPage({
         guest={view.guest}
         guestName={view.guestName}
         themeSlug={view.invitation.themeSlug}
+        coverComponent={getCoverComponent(view.invitation.themeSlug)}
       />
       {track ? <TrackOpen slug={slug} code={guest?.code} /> : null}
     </PhoneFrame>

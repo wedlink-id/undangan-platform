@@ -1,11 +1,11 @@
 'use client';
 
 import { m } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { cn } from '@/lib/utils';
 import type { GuestDTO, InvitationDTO, Lang, PublicInvitationDTO } from '@/types/dto';
 import type { SectionDataMap, SectionKey } from '@/types/section-data';
-import type { CoverActions, ThemeModule } from '@/themes/_core/contract';
+import type { CoverActions, SectionProps, ThemeModule } from '@/themes/_core/contract';
 import {
   getThemeManifest,
   loadTheme,
@@ -35,6 +35,11 @@ export interface ThemeRendererProps {
   guestName?: string;
   isPreview?: boolean;
   className?: string;
+  /**
+   * Cover tema yang sudah disiapkan Server Component (lihat `cover-registry.server`).
+   * Bila diisi, cover dirender di HTML awal sehingga LCP tidak menunggu chunk tema.
+   */
+  coverComponent?: ComponentType<SectionProps<'cover'>>;
 }
 
 const BILINGUAL_PLANS = new Set(['eksklusif', 'luxury']);
@@ -77,6 +82,7 @@ export function ThemeRenderer({
   guestName,
   isPreview = false,
   className,
+  coverComponent,
 }: ThemeRendererProps) {
   const slug = normalizeThemeSlug(themeSlug ?? invitation.themeSlug);
   const [theme, setTheme] = useState<ThemeModule | null>(() => peekTheme(slug));
@@ -85,25 +91,35 @@ export function ThemeRenderer({
   const [opening, setOpening] = useState(false);
   const [lang, setLang] = useState<Lang>(invitation.lang);
   const openTimer = useRef<number | null>(null);
+  const themeRequest = useRef<Promise<void> | null>(null);
   const reducedMotion = usePrefersReducedMotion();
 
   const music = useMusic(invitation.music?.url);
   useScrollLock(!opened);
 
-  useEffect(() => {
-    let active = true;
+  /**
+   * Muat tema (body section). Bila cover sudah dirender server, pemuatan
+   * ditunda sampai "Buka Undangan" supaya tugas render berat tidak menahan
+   * main thread saat LCP (docs/06 §5).
+   */
+  const requestTheme = useCallback(() => {
+    if (themeRequest.current) return themeRequest.current;
     setLoadError(false);
-    loadTheme(slug)
+    const request = loadTheme(slug)
       .then((module) => {
-        if (active) setTheme(module);
+        if (themeRequest.current === request) setTheme(module);
       })
       .catch(() => {
-        if (active) setLoadError(true);
+        if (themeRequest.current === request) setLoadError(true);
       });
-    return () => {
-      active = false;
-    };
+    themeRequest.current = request;
+    return request;
   }, [slug]);
+
+  useEffect(() => {
+    themeRequest.current = null;
+    if (!coverComponent) void requestTheme();
+  }, [slug, coverComponent, requestTheme]);
 
   useEffect(
     () => () => {
@@ -142,20 +158,21 @@ export function ThemeRenderer({
   }, [theme, invitation.sectionOrder, invitation.sectionVisible]);
 
   const coverFromOrder = coverSection(sections);
-  const cover = coverFromOrder ?? {
-    key: 'cover' as SectionKey,
-    source: 'shared' as const,
-    Component: sharedSections.cover as NonNullable<typeof sharedSections.cover>,
-  };
+  const fallbackCover =
+    coverFromOrder?.Component ?? (sharedSections.cover as NonNullable<typeof sharedSections.cover>);
+  // Cover dari server dipakai lebih dulu supaya referensi komponen stabil
+  // (tidak berganti saat chunk tema selesai dimuat → tanpa kedip/CLS).
+  const CoverComponent = coverComponent ?? (theme ? fallbackCover : null);
   const body = bodySections(sections);
   const canSwitchLanguage = BILINGUAL_PLANS.has(invitation.plan);
-  const showBottomNav = theme?.manifest.showBottomNav !== false;
+  const showBottomNav = manifest.showBottomNav !== false;
   const openingDuration = reducedMotion
     ? 320
-    : Math.round((OPENING_DURATIONS[theme?.manifest.opening ?? 'fade'] ?? 1200) * 1.05);
+    : Math.round((OPENING_DURATIONS[manifest.opening ?? 'fade'] ?? 1200) * 1.05);
 
   const handleOpen = () => {
     if (opening || opened) return;
+    void requestTheme();
     music.start();
     setOpening(true);
     openTimer.current = window.setTimeout(() => {
@@ -168,6 +185,7 @@ export function ThemeRenderer({
   /** Lewati animasi pembuka (docs/19 §A: opening harus bisa di-skip). */
   const handleSkip = () => {
     if (!opening) return;
+    void requestTheme();
     if (openTimer.current) window.clearTimeout(openTimer.current);
     openTimer.current = null;
     setOpened(true);
@@ -203,7 +221,7 @@ export function ThemeRenderer({
     );
   }
 
-  if (!theme) {
+  if (!theme && !CoverComponent) {
     return (
       <div
         data-testid="theme-loading"
@@ -227,7 +245,7 @@ export function ThemeRenderer({
     <LanguageProvider lang={lang} setLang={setLang} canSwitch={canSwitchLanguage}>
       <div
         data-testid="theme-root"
-        data-theme={theme.manifest.slug}
+        data-theme={manifest.slug}
         style={cssVars}
         className={cn(
           'relative mx-auto w-full max-w-[480px] overflow-x-hidden bg-[var(--c-bg)] font-[family-name:var(--f-body)] text-[var(--c-text)] antialiased',
@@ -237,7 +255,7 @@ export function ThemeRenderer({
         {isPreview ? <PreviewBanner /> : null}
         {opened ? <ScrollProgress /> : null}
 
-        {theme.Decor ? (
+        {theme?.Decor ? (
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
             <theme.Decor tokens={tokens} />
           </div>
@@ -246,7 +264,13 @@ export function ThemeRenderer({
         <main
           id="invitation-main"
           aria-hidden={!opened}
-          className={cn('relative z-10', showBottomNav && 'pb-16')}
+          className={cn(
+            'relative z-10',
+            // Sembunyikan isi di balik cover sampai dibuka: mencegah layout
+            // shift saat section tema selesai dimuat (CLS) dan menghemat paint.
+            !opened && 'invisible',
+            showBottomNav && 'pb-16',
+          )}
         >
           {body.map(({ key, Component }) => {
             const data = invitation.content[key] as SectionDataMap[SectionKey];
@@ -300,13 +324,13 @@ export function ThemeRenderer({
           </div>
         ) : null}
 
-        {!opened ? (
+        {(!opened || !theme) && CoverComponent ? (
           <div
             id="cover-layer"
             data-testid="cover-layer"
             className="fixed inset-0 z-50 overflow-y-auto"
           >
-            <cover.Component
+            <CoverComponent
               section="cover"
               data={invitation.content.cover}
               invitation={invitation}

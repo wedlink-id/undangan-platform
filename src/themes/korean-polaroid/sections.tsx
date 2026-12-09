@@ -21,6 +21,7 @@ function PolaroidCard({
   tilt = -3,
   art,
   className = '',
+  priority = false,
 }: {
   src?: string;
   alt: string;
@@ -28,13 +29,21 @@ function PolaroidCard({
   tilt?: number;
   art?: 'portrait' | 'scene' | 'gallery';
   className?: string;
+  priority?: boolean;
 }) {
   return (
     <figure
       className={`relative bg-[var(--c-surface)] p-2.5 pb-7 shadow-[0_18px_36px_-24px_rgba(0,0,0,0.55)] motion-safe:transition-transform motion-safe:duration-500 motion-safe:hover:-translate-y-1 ${className}`}
       style={{ rotate: `${tilt}deg` }}
     >
-      <Photo src={src} alt={alt} aspect="aspect-[4/5]" art={art} rounded="rounded-none" />
+      <Photo
+        src={src}
+        alt={alt}
+        aspect="aspect-[4/5]"
+        art={art}
+        rounded="rounded-none"
+        priority={priority}
+      />
       {caption ? (
         <figcaption className="font-script absolute inset-x-2 bottom-1.5 truncate text-center text-sm text-[var(--c-text)]/80">
           {caption}
@@ -67,7 +76,7 @@ function PolaroidDrop({ playing }: { playing: boolean }) {
   );
 }
 
-function Cover({ data, invitation, guest, coverActions, tokens }: SectionProps<'cover'>) {
+export function Cover({ data, invitation, guest, coverActions, tokens }: SectionProps<'cover'>) {
   const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];
@@ -96,6 +105,7 @@ function Cover({ data, invitation, guest, coverActions, tokens }: SectionProps<'
           alt={couple?.bride.name || 'Mempelai'}
           caption={`${couple?.bride.name || 'Laras'} & ${couple?.groom.name || 'Bima'}`}
           tilt={-3}
+          priority
         />
       </div>
 

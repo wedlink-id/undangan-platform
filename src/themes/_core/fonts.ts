@@ -26,30 +26,27 @@ const cormorant = Cormorant_Garamond({
   weight: ['300', '400', '600'],
   variable: '--font-cormorant',
   display: 'swap',
-  preload: false,
 });
 const greatVibes = Great_Vibes({
   subsets: ['latin'],
   weight: '400',
   variable: '--font-great-vibes',
   display: 'swap',
-  preload: false,
 });
 const pinyon = Pinyon_Script({
   subsets: ['latin'],
   weight: '400',
   variable: '--font-pinyon',
   display: 'swap',
-  preload: false,
 });
 const cinzel = Cinzel({
   subsets: ['latin'],
   weight: ['400', '600'],
   variable: '--font-cinzel',
   display: 'swap',
-  preload: false,
 });
 // Amiri memuat glyph Arab untuk ayat/kutipan RTL (docs/19 §4 islami-geometric).
+// Tidak di-preload: dipakai di isi undangan (bukan cover) dan berkas Arab besar.
 const amiri = Amiri({
   subsets: ['arabic', 'latin'],
   weight: ['400', '700'],

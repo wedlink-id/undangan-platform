@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useMotionLevel, allowsParticles } from '@/themes/_core/motion/useMotionLevel';
 import { usePageVisibility } from '@/themes/_core/motion/usePageVisibility';
@@ -50,7 +50,34 @@ export function Particles({ preset = 'petals', count, colors, className }: Parti
   const level = useMotionLevel('high');
   const reduced = usePrefersReducedMotion();
   const pageVisible = usePageVisibility();
-  const enabled = !reduced && pageVisible && allowsParticles(level);
+  // Canvas baru digambar setelah halaman idle atau interaksi pertama supaya
+  // tidak berebut main thread dengan LCP/hidrasi (docs/06 §6).
+  const [started, setStarted] = useState(false);
+  const enabled = started && !reduced && pageVisible && allowsParticles(level);
+
+  useEffect(() => {
+    let cancelled = false;
+    const start = () => {
+      if (!cancelled) setStarted(true);
+    };
+    const requestIdle = window.requestIdleCallback?.bind(window);
+    const cancelIdle = window.cancelIdleCallback?.bind(window);
+    const idle = requestIdle
+      ? requestIdle(start, { timeout: 1800 })
+      : window.setTimeout(start, 1200);
+    window.addEventListener('pointerdown', start, { once: true, passive: true });
+    window.addEventListener('keydown', start, { once: true });
+    window.addEventListener('scroll', start, { once: true, passive: true });
+
+    return () => {
+      cancelled = true;
+      if (cancelIdle) cancelIdle(idle);
+      else window.clearTimeout(idle);
+      window.removeEventListener('pointerdown', start);
+      window.removeEventListener('keydown', start);
+      window.removeEventListener('scroll', start);
+    };
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;

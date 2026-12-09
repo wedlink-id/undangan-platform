@@ -5,6 +5,7 @@ import { withDemoPhotos } from '@/lib/demo/photos';
 import { MOCK_RAW_CONTENT_A } from '@/lib/repositories/mock/data';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
+import { getCoverComponent } from '@/themes/_core/cover-registry.server';
 import { THEME_MANIFESTS, THEME_SLUGS, normalizeThemeSlug } from '@/themes/_core/registry';
 import type { GuestDTO, PublicInvitationDTO } from '@/types/dto';
 import { cn } from '@/lib/utils';
@@ -158,6 +159,7 @@ export default async function ThemePreviewPage({
             guest={{ ...guest, name: guestName }}
             themeSlug={slug}
             isPreview={isPreview}
+            coverComponent={getCoverComponent(slug)}
           />
         </div>
 

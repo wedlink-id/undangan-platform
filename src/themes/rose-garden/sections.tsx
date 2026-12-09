@@ -23,7 +23,7 @@ function ArchFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>) {
+export function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>) {
   const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];

@@ -27,7 +27,7 @@ function Tessellation({ tokens, className = '' }: { tokens: ThemeTokens; classNa
   );
 }
 
-function Cover({ data, invitation, guest, coverActions, tokens }: SectionProps<'cover'>) {
+export function Cover({ data, invitation, guest, coverActions, tokens }: SectionProps<'cover'>) {
   const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];

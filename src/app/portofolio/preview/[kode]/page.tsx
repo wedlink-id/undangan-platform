@@ -11,6 +11,7 @@ import { withDemoPhotos } from '@/lib/demo/photos';
 import { MOCK_RAW_CONTENT_A } from '@/lib/repositories/mock/data';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
+import { getCoverComponent } from '@/themes/_core/cover-registry.server';
 import { getThemeManifest, hasTheme } from '@/themes/_core/registry';
 import type { PublicInvitationDTO } from '@/types/dto';
 
@@ -112,7 +113,10 @@ export default async function PortfolioPreviewPage({
               data-testid="portfolio-preview-frame"
             >
               <div className="max-h-[80dvh] overflow-x-hidden overflow-y-auto rounded-[1.6rem]">
-                <ThemeRenderer invitation={demo} />
+                <ThemeRenderer
+                  invitation={demo}
+                  coverComponent={getCoverComponent(demo.themeSlug)}
+                />
               </div>
             </div>
             <p className="text-muted mt-2 text-center text-[0.65rem]">

@@ -39,7 +39,7 @@ function StarZoom({ playing }: { playing: boolean }) {
 /** Glow tipis untuk nama (text-shadow statis, tanpa animasi per frame). */
 const glow = { textShadow: '0 0 18px color-mix(in oklab, var(--c-accent) 45%, transparent)' };
 
-function Cover({ data, invitation, guest, coverActions, tokens }: SectionProps<'cover'>) {
+export function Cover({ data, invitation, guest, coverActions, tokens }: SectionProps<'cover'>) {
   const { t } = useLanguage();
   const couple = invitation?.content.couple;
   const mainEvent = invitation?.content.events[0];

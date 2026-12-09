@@ -152,6 +152,7 @@ export function Photo({
   monogram,
   art,
   rounded = 'rounded-[var(--radius)]',
+  priority = false,
 }: {
   src?: string;
   alt: string;
@@ -161,6 +162,8 @@ export function Photo({
   /** Variasi seni pengganti; default diturunkan dari rasio bingkai. */
   art?: DemoArtVariant;
   rounded?: string;
+  /** True untuk gambar di atas lipatan (mis. foto cover): muat lebih awal. */
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const showPlaceholder = !src || failed;
@@ -190,6 +193,7 @@ export function Photo({
           alt={alt}
           fill
           sizes="(max-width: 480px) 100vw, 380px"
+          priority={priority}
           onError={() => setFailed(true)}
           className="object-cover"
         />
