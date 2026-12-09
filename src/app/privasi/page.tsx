@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Eyebrow } from '@/components/marketing/ui';
+import { LegalReviewNotice } from '@/components/marketing/LegalReviewNotice';
 import { BRAND_NAME, BRAND_DOMAIN } from '@/lib/brand';
 import { WHATSAPP_ADMIN } from '@/lib/contact';
 
@@ -102,6 +103,8 @@ export default function PrivacyPage() {
           {BRAND_NAME} ({BRAND_DOMAIN}) menyimpan data seminimal mungkin untuk menjalankan undangan
           Anda. Berikut rinciannya.
         </p>
+
+        <LegalReviewNotice />
 
         <div className="mt-6 space-y-6">
           {SECTIONS.map((section) => (

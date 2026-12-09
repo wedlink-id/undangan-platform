@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Eyebrow } from '@/components/marketing/ui';
+import { LegalReviewNotice } from '@/components/marketing/LegalReviewNotice';
 
 export const metadata: Metadata = {
   title: 'Syarat & ketentuan',
@@ -88,6 +89,8 @@ export default function TermsPage() {
           Ringkasan aturan pemakaian platform. Ditulis dengan bahasa sehari-hari, bukan salinan
           dokumen pihak lain.
         </p>
+
+        <LegalReviewNotice />
 
         <nav
           aria-label="Daftar bagian"

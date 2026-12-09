@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { Eyebrow } from '@/components/marketing/ui';
+import { LegalReviewNotice } from '@/components/marketing/LegalReviewNotice';
 import { BRAND_DOMAIN, BRAND_NAME } from '@/lib/brand';
 import { waLinkFor } from '@/lib/contact';
 
@@ -67,6 +68,8 @@ export default function ContactPage() {
           Kami membalas pada jam kerja (Senin–Sabtu, 09.00–18.00 WIB) lewat WhatsApp. Sebutkan slug
           undangan Anda bila sudah punya agar kami tidak menanyakan hal yang sama dua kali.
         </p>
+
+        <LegalReviewNotice />
 
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {TOPICS.map((topic) => (
