@@ -115,7 +115,7 @@ export function DashboardHome({
             href={`/${invitation.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-2xl bg-white/15 px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-2xl bg-white/15 px-3 text-xs font-semibold"
           >
             Buka
           </a>
@@ -127,14 +127,14 @@ export function DashboardHome({
           </Button>
           <Link
             href={`/configuration/${invitation.id}/appearance`}
-            className="rounded-2xl bg-white/15 px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-2xl bg-white/15 px-3 text-xs font-semibold"
           >
             Ganti desain
           </Link>
           <Link
             href={`/configuration/${invitation.id}/content`}
             data-testid="edit-content"
-            className="rounded-2xl bg-white/15 px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-2xl bg-white/15 px-3 text-xs font-semibold"
           >
             Edit konten
           </Link>

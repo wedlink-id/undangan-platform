@@ -63,7 +63,7 @@ export function QrTicket({ value, guestName, code, className }: QrTicketProps) {
             height={176}
           />
         ) : (
-          <span className="text-[0.6rem] tracking-[0.2em] uppercase opacity-50">
+          <span className="text-[0.6rem] tracking-[0.2em] uppercase opacity-70">
             {error ? t('rsvp.genericError') : t('common.loading')}
           </span>
         )}

@@ -12,7 +12,7 @@ const base =
   'w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40 aria-[invalid=true]:border-red-400';
 
 export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(base, 'min-h-10', className)} {...props} />;
+  return <input className={cn(base, 'min-h-11', className)} {...props} />;
 }
 
 export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -21,7 +21,7 @@ export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(base, 'min-h-10', className)} {...props}>
+    <select className={cn(base, 'min-h-11', className)} {...props}>
       {children}
     </select>
   );

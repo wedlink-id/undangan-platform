@@ -124,7 +124,7 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
                 aria-pressed={index === activeIndex}
                 onClick={() => setActiveIndex(index)}
                 className={cn(
-                  'rounded-full border px-2.5 py-1 text-[0.66rem] font-medium transition-colors',
+                  'inline-flex min-h-11 items-center rounded-full border px-2.5 text-[0.66rem] font-medium transition-colors',
                   index === activeIndex
                     ? 'border-black bg-black text-white'
                     : 'border-black/10 bg-white text-black/60 hover:border-black/30',

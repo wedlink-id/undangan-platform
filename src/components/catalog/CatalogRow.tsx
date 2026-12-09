@@ -80,7 +80,7 @@ export function CatalogRow({ row }: { row: CatalogRowConfig }) {
               aria-label={t('catalog.rowPrev')}
               onClick={() => scrollBy(-1)}
               disabled={!canPrev}
-              className="flex size-8 items-center justify-center rounded-full border border-black/10 bg-white text-sm disabled:opacity-35"
+              className="flex size-11 items-center justify-center rounded-full border border-black/10 bg-white text-sm disabled:opacity-35"
             >
               ‹
             </button>
@@ -89,7 +89,7 @@ export function CatalogRow({ row }: { row: CatalogRowConfig }) {
               aria-label={t('catalog.rowNext')}
               onClick={() => scrollBy(1)}
               disabled={!canNext}
-              className="flex size-8 items-center justify-center rounded-full border border-black/10 bg-white text-sm disabled:opacity-35"
+              className="flex size-11 items-center justify-center rounded-full border border-black/10 bg-white text-sm disabled:opacity-35"
             >
               ›
             </button>

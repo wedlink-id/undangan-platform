@@ -288,7 +288,7 @@ export function ThemeRenderer({
                 </span>
               </a>
             ) : null}
-            <span className="text-[0.6rem] tracking-[0.2em] uppercase opacity-45">
+            <span className="text-[0.6rem] tracking-[0.2em] uppercase opacity-70">
               Undangan Digital
             </span>
           </footer>

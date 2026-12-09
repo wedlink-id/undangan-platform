@@ -190,7 +190,7 @@ export function Gift({ data }: SectionProps<'gift'>) {
                 type="button"
                 onClick={() => void copy(bank.number)}
                 aria-label={`${t('gift.copy')} ${bank.number}`}
-                className="min-h-9 shrink-0 rounded-full border border-current/25 px-3 text-xs font-medium"
+                className="min-h-11 shrink-0 rounded-full border border-current/25 px-3 text-xs font-medium"
               >
                 {copied === bank.number ? t('gift.copied') : t('gift.copy')}
               </button>
@@ -213,7 +213,7 @@ export function Gift({ data }: SectionProps<'gift'>) {
                 type="button"
                 onClick={() => void copy(wallet.number)}
                 aria-label={`${t('gift.copy')} ${wallet.number}`}
-                className="min-h-9 shrink-0 rounded-full border border-current/25 px-3 text-xs font-medium"
+                className="min-h-11 shrink-0 rounded-full border border-current/25 px-3 text-xs font-medium"
               >
                 {copied === wallet.number ? t('gift.copied') : t('gift.copy')}
               </button>

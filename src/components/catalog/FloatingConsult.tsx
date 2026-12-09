@@ -48,7 +48,7 @@ export function FloatingConsult({ waHref }: { waHref: string }) {
         target="_blank"
         rel="noreferrer"
         data-testid="floating-consult-cta"
-        className="shrink-0 rounded-full bg-emerald-700 px-3 py-2 text-[0.7rem] font-semibold text-white"
+        className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-emerald-700 px-3 text-[0.7rem] font-semibold text-white"
       >
         {t('catalog.consultCta')}
       </a>
@@ -57,7 +57,7 @@ export function FloatingConsult({ waHref }: { waHref: string }) {
         onClick={dismiss}
         aria-label={t('catalog.consultDismiss')}
         data-testid="floating-consult-close"
-        className="shrink-0 rounded-full p-1 text-black/40 hover:text-black/70"
+        className="grid size-11 shrink-0 place-items-center rounded-full text-black/40 hover:text-black/70"
       >
         ✕
       </button>

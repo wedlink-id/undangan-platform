@@ -76,7 +76,7 @@ export function FeaturedSection({ themes }: { themes: FeaturedTheme[] }) {
               data-testid={`featured-tab-${item.id}`}
               onClick={() => setTab(item.id)}
               className={cn(
-                'shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                'inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition-colors',
                 tab === item.id ? 'bg-white shadow-sm' : 'text-black/55',
               )}
             >

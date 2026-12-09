@@ -108,7 +108,7 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
                 })
               }
               className={cn(
-                'min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors',
+                'min-h-11 rounded-full px-3.5 text-xs font-semibold transition-colors',
                 filters.tab === tab.id ? 'bg-white shadow-sm' : 'text-black/60',
               )}
             >
@@ -128,7 +128,7 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
             value={query}
             onChange={(event) => onSearch(event.target.value)}
             placeholder={t('catalog.searchPlaceholder')}
-            className="min-h-10 w-full rounded-full border border-black/10 bg-white px-4 pr-9 text-sm"
+            className="min-h-11 w-full rounded-full border border-black/10 bg-white px-4 pr-9 text-sm"
           />
           <span
             aria-hidden="true"
@@ -170,7 +170,7 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
                       : toggle('gaya', chip.id)
                   }
                   className={cn(
-                    'min-h-9 rounded-full border px-3 text-xs font-medium transition-colors',
+                    'min-h-11 rounded-full border px-3 text-xs font-medium transition-colors',
                     selected
                       ? 'border-[#e11d48] bg-[#e11d48] text-white'
                       : 'border-black/10 bg-white hover:border-black/25',
@@ -200,7 +200,7 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
                   data-testid={`chip-paket-${chip.id}`}
                   onClick={() => toggle('paket', chip.id)}
                   className={cn(
-                    'min-h-9 rounded-full border px-3 text-xs font-medium transition-colors',
+                    'min-h-11 rounded-full border px-3 text-xs font-medium transition-colors',
                     selected
                       ? 'border-black bg-black text-white'
                       : 'border-black/10 bg-white hover:border-black/25',

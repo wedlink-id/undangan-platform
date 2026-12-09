@@ -38,7 +38,7 @@ export function QuickEditCard() {
                 return content;
               })
             }
-            className="focus-visible:ring-primary/40 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2"
+            className="focus-visible:ring-primary/40 min-h-11 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2"
           />
         </label>
 
@@ -55,7 +55,7 @@ export function QuickEditCard() {
                 return content;
               })
             }
-            className="focus-visible:ring-primary/40 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2"
+            className="focus-visible:ring-primary/40 min-h-11 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2"
           />
         </label>
       </div>
@@ -72,7 +72,7 @@ export function QuickEditCard() {
               return content;
             })
           }
-          className="focus-visible:ring-primary/40 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2"
+          className="focus-visible:ring-primary/40 min-h-11 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2"
         />
       </label>
     </Card>

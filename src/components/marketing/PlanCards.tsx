@@ -100,7 +100,7 @@ export function PlanCards({
                 type="button"
                 onClick={() => setOpenPlanId(plan.id)}
                 data-testid={`plan-${plan.tier}-all-features`}
-                className="mt-2 self-start text-[0.68rem] font-semibold text-[#e11d48] underline underline-offset-4"
+                className="mt-2 inline-flex min-h-11 items-center self-start text-[0.68rem] font-semibold text-[#e11d48] underline underline-offset-4"
               >
                 {t('site.pricing.allFeatures', { count: planFeatureCount(plan) })}
               </button>

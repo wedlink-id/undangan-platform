@@ -13,7 +13,7 @@ import { useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 
 function MonoLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[0.6rem] font-medium tracking-[0.42em] uppercase opacity-55">{children}</p>
+    <p className="text-[0.6rem] font-medium tracking-[0.42em] uppercase opacity-70">{children}</p>
   );
 }
 
@@ -36,7 +36,7 @@ function Cover({ data, invitation, guest, coverActions }: SectionProps<'cover'>)
       <div className="space-y-6">
         <h1 className="font-display text-[2.9rem] leading-[0.95] tracking-[-0.02em] uppercase">
           <span className="block">{couple?.bride.name || 'Mempelai'}</span>
-          <span className="my-1 block text-lg tracking-[0.4em] opacity-50">dan</span>
+          <span className="my-1 block text-lg tracking-[0.4em] opacity-70">dan</span>
           <span className="block">{couple?.groom.name || 'Mempelai'}</span>
         </h1>
         {mainEvent ? (
@@ -116,7 +116,7 @@ function Quote({ data }: SectionProps<'quote'>) {
   return (
     <section id="quote" data-testid="section-quote" className="border-x border-black/10 px-7 py-14">
       <div className="flex gap-4">
-        <span className="font-display text-xs tracking-[0.2em] opacity-50">01</span>
+        <span className="font-display text-xs tracking-[0.2em] opacity-70">01</span>
         <div className="space-y-3">
           <blockquote className="font-display text-xl leading-snug text-balance">
             “{data.text}”
@@ -145,7 +145,7 @@ function Couple({ data, invitation }: SectionProps<'couple'>) {
       <div className="mt-6 space-y-8">
         {people.map((person, index) => (
           <article key={index} className="flex gap-4 border-t border-current/20 pt-4">
-            <span className="font-display text-xs opacity-50">0{index + 1}</span>
+            <span className="font-display text-xs opacity-70">0{index + 1}</span>
             <div className="space-y-1">
               <p className="font-display text-2xl leading-none">{person.name}</p>
               <p className="text-sm font-medium">{person.full}</p>
@@ -192,7 +192,7 @@ function Gallery({ data }: SectionProps<'gallery'>) {
                 className="h-full w-full object-cover grayscale transition-[filter] duration-500 hover:grayscale-0"
               />
             ) : (
-              <div className="grid h-full place-items-center text-[0.6rem] tracking-[0.3em] uppercase opacity-50">
+              <div className="grid h-full place-items-center text-[0.6rem] tracking-[0.3em] uppercase opacity-70">
                 Foto {index + 1}
               </div>
             )}

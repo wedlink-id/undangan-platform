@@ -13,7 +13,8 @@ export const buttonVariants = cva(
       },
       size: {
         md: '',
-        sm: 'min-h-9 px-3 text-xs',
+        // Tetap 44px (docs/10 §E) meski paddingnya lebih rapat.
+        sm: 'px-3 text-xs',
       },
     },
     defaultVariants: { variant: 'primary', size: 'md' },

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { getTranslator } from '@/lib/i18n';
 
 const t = getTranslator('id');
@@ -42,7 +43,7 @@ export function Modal({ open, onClose, title, description, children, testId }: M
 
   if (!open) return null;
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/45 p-3 sm:items-center">
       <button
         type="button"
@@ -71,7 +72,7 @@ export function Modal({ open, onClose, title, description, children, testId }: M
             type="button"
             onClick={onClose}
             data-testid={testId ? `${testId}-close` : undefined}
-            className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-medium"
+            className="inline-flex min-h-11 items-center rounded-full border border-black/10 px-3 text-xs font-medium"
           >
             {t('common.close')}
           </button>
@@ -80,4 +81,8 @@ export function Modal({ open, onClose, title, description, children, testId }: M
       </div>
     </div>
   );
+
+  // Portal ke body: elemen `fixed` di dalam header ber-backdrop-blur akan
+  // terkurung oleh containing block header (dialog terpotong di layar HP).
+  return typeof document === 'undefined' ? content : createPortal(content, document.body);
 }

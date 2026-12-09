@@ -160,7 +160,7 @@ export function Events({ data, layout }: SectionProps<'events'>) {
                     <button
                       type="button"
                       onClick={() => downloadIcs(event.title, ics)}
-                      className="min-h-9 rounded-full border border-current/25 px-3 text-xs font-medium"
+                      className="min-h-11 rounded-full border border-current/25 px-3 text-xs font-medium"
                     >
                       {t('events.saveIcs')}
                     </button>
@@ -169,7 +169,7 @@ export function Events({ data, layout }: SectionProps<'events'>) {
                         href={googleUrl}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="inline-flex min-h-9 items-center rounded-full border border-current/25 px-3 text-xs font-medium"
+                        className="inline-flex min-h-11 items-center rounded-full border border-current/25 px-3 text-xs font-medium"
                       >
                         {t('events.googleCalendar')}
                       </a>
@@ -179,7 +179,7 @@ export function Events({ data, layout }: SectionProps<'events'>) {
                         href={event.mapUrl}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold"
+                        className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold"
                         style={{ backgroundColor: 'var(--c-primary)', color: 'var(--c-surface)' }}
                       >
                         {t('events.directions')}
@@ -229,7 +229,7 @@ export function Location({ data }: SectionProps<'location'>) {
                 href={directions}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="mt-1 inline-flex min-h-9 items-center rounded-full px-4 text-xs font-semibold"
+                className="mt-1 inline-flex min-h-11 items-center rounded-full px-4 text-xs font-semibold"
                 style={{ backgroundColor: 'var(--c-primary)', color: 'var(--c-surface)' }}
               >
                 {t('location.directions')}

@@ -95,7 +95,7 @@ export function DashboardFrame({
             href="/configuration"
             aria-label={t('dash.header.back')}
             data-testid="header-back"
-            className="text-ink/70 grid size-8 shrink-0 place-items-center rounded-full border border-black/10 text-sm"
+            className="text-ink/70 grid size-11 shrink-0 place-items-center rounded-full border border-black/10 text-sm"
           >
             <span aria-hidden="true">←</span>
           </Link>

@@ -74,19 +74,31 @@ export function Reveal({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
+  // Mulai `true` agar HTML dari server langsung terlihat: LCP tidak menunggu
+  // hidrasi JS. Bagian yang masih di luar layar disembunyikan sesudah hidrasi
+  // supaya animasi reveal tetap berjalan saat digulir.
+  const [shown, setShown] = useState(true);
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
 
+    // Konten yang sudah terlihat saat mount (mis. section pertama di balik
+    // cover) dibiarkan tampil. Ini menjaga LCP tetap cepat dan mencegah isi
+    // tertahan transparan bila observer belum sempat melapor.
+    const rect = element.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      return;
+    }
+
     const reduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced || typeof IntersectionObserver === 'undefined') {
-      setShown(true);
       return;
     }
+
+    setShown(false);
 
     const observer = new IntersectionObserver(
       (entries) => {

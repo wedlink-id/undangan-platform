@@ -75,7 +75,7 @@ export function DistributeSection() {
                     key={line.text}
                     className={
                       line.from === 'us'
-                        ? 'ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-emerald-600 px-2.5 py-1.5 text-[0.62rem] text-white'
+                        ? 'ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-emerald-700 px-2.5 py-1.5 text-[0.62rem] text-white'
                         : 'mr-auto max-w-[85%] rounded-2xl rounded-bl-sm bg-white px-2.5 py-1.5 text-[0.62rem]'
                     }
                   >

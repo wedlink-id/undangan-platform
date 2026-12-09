@@ -36,7 +36,7 @@ export function VisitChart({ stats7, stats30 }: { stats7: VisitStats; stats30: V
               aria-pressed={range === option}
               data-testid={`visit-range-${option}`}
               className={
-                'rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ' +
+                'inline-flex min-h-11 items-center rounded-full px-2.5 text-[0.65rem] font-semibold ' +
                 (range === option ? 'bg-[#e11d48] text-white' : 'text-ink/70 bg-black/[0.05]')
               }
             >

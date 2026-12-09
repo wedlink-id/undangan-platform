@@ -174,7 +174,7 @@ export function SiteHeader() {
             eventProps={{ from: 'navbar' }}
             href="/configuration/new"
             data-testid="nav-create"
-            className="rounded-full bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3.5 py-2 text-[0.78rem] font-semibold text-white sm:px-4"
+            className="inline-flex min-h-11 items-center rounded-full bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3.5 text-[0.78rem] font-semibold text-white sm:px-4"
           >
             {t('site.nav.create')}
           </TrackedLink>
@@ -185,7 +185,7 @@ export function SiteHeader() {
             aria-label={menuOpen ? t('site.nav.menuClose') : t('site.nav.menuOpen')}
             data-testid="nav-hamburger"
             onClick={() => setMenuOpen((open) => !open)}
-            className="ml-0.5 flex size-9 flex-col items-center justify-center gap-1 rounded-full border border-black/10 lg:hidden"
+            className="ml-0.5 flex size-11 flex-col items-center justify-center gap-1 rounded-full border border-black/10 lg:hidden"
           >
             <span
               aria-hidden="true"

@@ -63,16 +63,17 @@ export function HeaderActions({
         type="button"
         data-testid="header-version"
         onClick={() => setOpen('version')}
-        className="text-ink/75 rounded-full border border-black/10 bg-white px-2.5 py-1.5 text-[0.7rem] font-semibold"
+        className="text-ink/75 inline-flex min-h-11 shrink-0 items-center rounded-full border border-black/10 bg-white px-2.5 text-[0.7rem] font-semibold"
       >
-        {t('dash.header.version')} · {planLabelOf(plan)}
+        {t('dash.header.version')}
+        <span className="hidden sm:inline"> · {planLabelOf(plan)}</span>
       </button>
       <button
         type="button"
         data-testid="header-history"
         onClick={() => setOpen('history')}
         aria-label={t('dash.header.history')}
-        className="text-ink/75 grid size-8 place-items-center rounded-full border border-black/10 bg-white text-[0.75rem]"
+        className="text-ink/75 grid size-11 shrink-0 place-items-center rounded-full border border-black/10 bg-white text-[0.75rem]"
       >
         <span aria-hidden="true">🕘</span>
       </button>
@@ -80,7 +81,7 @@ export function HeaderActions({
         type="button"
         data-testid="header-share"
         onClick={() => setOpen('share')}
-        className="rounded-full bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-1.5 text-[0.7rem] font-semibold text-white"
+        className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 text-[0.7rem] font-semibold text-white"
       >
         {t('dash.header.share')}
       </button>
@@ -148,7 +149,7 @@ export function HeaderActions({
             type="button"
             onClick={() => void copy()}
             data-testid="share-copy"
-            className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white"
+            className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 text-xs font-semibold text-white"
           >
             {copied ? t('dash.header.copied') : t('dash.header.copy')}
           </button>
@@ -156,7 +157,7 @@ export function HeaderActions({
             href={publicUrl}
             target="_blank"
             rel="noreferrer"
-            className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
           >
             {t('dash.header.open')}
           </a>
@@ -164,14 +165,14 @@ export function HeaderActions({
             href={waLinkFor(`Halo, ini tautan undangan kami: ${publicUrl}`)}
             target="_blank"
             rel="noreferrer"
-            className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
           >
             {t('dash.header.whatsapp')}
           </a>
           <button
             type="button"
             onClick={() => void shareNative()}
-            className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
           >
             {t('dash.header.shareNative')}
           </button>
