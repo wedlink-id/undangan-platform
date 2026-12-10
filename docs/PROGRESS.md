@@ -518,3 +518,50 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Lighthouse mobile build segar (median 3): `/design` **perf 100 / a11y 100 / BP 100**, LCP 1,22
   dtk, CLS 0, TBT 42â€“48 ms; `/design/kuis` **perf 100 / a11y 100 / BP 100**, LCP 1,07 dtk, CLS 0.
 - Belum: kalkulator biaya pembeli (Fase 26C) dan ambang bukti sosial tambahan.
+
+## Fase 26C — Verifikasi staging Supabase (alur nyata)
+
+- Jadi:
+  - **Bug integrasi ditemukan & diperbaiki**: repository dashboard/admin/mitra memakai klien
+    anon tanpa sesi, sehingga RLS memblokir data milik pengguna (undangan, order, profil).
+    Ditambah `src/lib/repositories/server.ts`: `getUserRepositories()` (cookie sesi request,
+    `cache()` per request) dan `getAdminRepositories()` (service role, hanya untuk onboarding
+    tanpa sesi, provisioning setelah registrasi, dan cron). Seluruh call site privat memakai
+    provider yang tepat; halaman publik tetap memakai `getRepositories()` anon.
+  - **Verifikasi email order nyata**: `SessionUser.emailVerified` diisi dari
+    `email_confirmed_at`/`confirmed_at` Supabase; `createOrderAction` tidak lagi memakai
+    `isEmailVerified()` mock yang selalu `false` di mode Supabase.
+  - **Tautan pemulihan/magic link memakai OTP server**: `createRecoveryLink` sekarang mengirim
+    `token_hash` + `type` ke `/auth/callback` (alur implicit `#access_token` tidak bisa dibaca
+    Route Handler); callback menerima `?code=` (PKCE) maupun `?token_hash=&type=`.
+  - Registrasi kini menampilkan pesan sukses "cek email" saat konfirmasi email aktif.
+  - Migrasi baru `20260605090000_storage_buckets_fix.sql` (idempoten) memperbaiki migrasi
+    storage lama yang gagal `comment on table storage.buckets` (role migrasi bukan owner tabel
+    internal). Migrasi lama tidak diubah, hanya di-repair sebagai `applied`.
+- Bukti terhadap proyek **staging** (`paksqeozpqruxzjosqff`):
+  - 16 migrasi tercatat remote; `seed.prod.sql` dijalankan per bagian (koneksi pooler memutus
+    satu transaksi panjang): `plans` 4, `themes` 12, `blocked_words` 16, bucket `public-media`
+    (public) & `private-media` (private). `seed.dev.sql` **tidak** dijalankan.
+  - `pnpm test:integration`: **12/12 lulus** (REST plans, bucket, unggah publik, URL publik,
+    unggah privat, URL publik privat ditolak, signed URL privat, Admin API + trigger profil,
+    login kata sandi, RLS profil sendiri).
+  - `tests/e2e/staging-real.spec.ts` (opt-in `E2E_STAGING=1`, hanya terhadap staging):
+    **9/9 lulus** — registrasi + konfirmasi email, login, reset kata sandi lewat tautan
+    pemulihan, onboarding `/design/buat/minimal-mono` tanpa kata sandi, unggah foto mempelai ke
+    `public-media`, magic link, buat order + unggah bukti ke `private-media`, admin melihat bukti
+    via **signed URL** (HTTP 200, token `exp-iat` <= 300 dtk, URL tanpa token ditolak) lalu
+    menyetujui order (undangan otomatis AKTIF), isolasi tenant (client A mendapat 404 dan RLS
+    mengembalikan 0 baris untuk undangan/order/bukti client B), dan logout menghapus sesi.
+  - Data uji (20 akun `stg-*`, 4 undangan, 5 berkas storage) dihapus setelah uji.
+  - `pnpm lint` 0 error (1 warning lama `no-console` di logger cron), `pnpm typecheck` 0,
+    `pnpm test` **561 lulus** (55 berkas).
+- Catatan jujur / tersisa:
+  - **`AUTH_SECRET` masih kosong** di `.env.local`; dev berjalan (rahasia acak), tetapi build
+    produksi (`ENV_STRICT=1` / `NODE_ENV=production`) akan gagal sampai diisi minimal 32 karakter.
+  - `supabase link` resmi belum dijalankan karena tidak ada `SUPABASE_ACCESS_TOKEN`; migrasi
+    didorong dengan `supabase db push --remote="$DATABASE_URL"` (Session pooler).
+  - `pnpm admin:create` belum dijalankan manusia (butuh kata sandi diketik interaktif). Jalur
+    admin tetap teruji: user uji dipromosikan ke `super_admin` lewat service role, lalu seluruh
+    alur admin (daftar pesanan, signed URL, setujui order) dijalankan lewat UI nyata.
+  - Email transaksional (konfirmasi/reset) bergantung pada Resend + template Supabase. Uji ini
+    memakai tautan yang dibuat Admin API, jadi tidak membuktikan pengiriman email sungguhan.
