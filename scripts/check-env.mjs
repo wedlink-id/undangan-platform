@@ -1,47 +1,31 @@
 #!/usr/bin/env node
 /**
- * Pemeriksaan env sebelum build/deploy (Fase 14).
- *   node scripts/check-env.mjs            → memeriksa sebagai produksi bila NODE_ENV=production
- *   node scripts/check-env.mjs --production → paksa mode produksi
- * Keluar dengan kode 1 dan pesan jelas bila ada yang kurang.
+ * Pemeriksaan env sebelum build/deploy (Fase 14, diperluas Fase 26D).
+ *
+ *   node scripts/check-env.mjs                 → development (berkas .env.local)
+ *   node scripts/check-env.mjs --production    → aturan produksi ketat
+ *   node scripts/check-env.mjs --production --env-file .env.production.local
+ *
+ * Keluar dengan kode 1 dan pesan jelas bila ada yang kurang. Nilai kunci tidak
+ * pernah dicetak.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { loadEnv } from './lib/env-file.mjs';
 
-const forced = process.argv.includes('--production');
-const production = forced || process.env.NODE_ENV === 'production';
+const { args, env: raw, label, exists } = loadEnv();
+const production = args.includes('--production');
+const quiet = args.includes('--quiet');
 
-function loadEnvFile(file) {
-  if (!fs.existsSync(file)) return {};
-  const result = {};
-  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const index = trimmed.indexOf('=');
-    if (index === -1) continue;
-    const key = trimmed.slice(0, index).trim();
-    let value = trimmed.slice(index + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    result[key] = value;
-  }
-  return result;
+if (!exists) {
+  console.error(`✖ Berkas env tidak ditemukan: ${label}`);
+  console.error('  Salin .env.example, atau pilih berkas dengan --env-file.');
+  process.exit(1);
 }
-
-const raw = {
-  ...loadEnvFile(path.join(process.cwd(), '.env')),
-  ...loadEnvFile(path.join(process.cwd(), '.env.local')),
-  ...process.env,
-};
 
 const required = production ? ['NEXT_PUBLIC_APP_URL'] : [];
 const productionRequired = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+  'SUPABASE_SERVICE_ROLE_KEY',
   'AUTH_SECRET',
 ];
 
@@ -59,15 +43,21 @@ if (production) {
   if (raw.RESEND_API_KEY && !raw.RESEND_FROM) {
     missing.push('RESEND_FROM (diperlukan bila RESEND_API_KEY diisi)');
   }
+  if (raw.ALLOW_MOCK === '1') {
+    missing.push('ALLOW_MOCK (tidak boleh "1" di produksi)');
+  }
 }
 
 if (missing.length > 0) {
-  console.error(`✖ Env belum lengkap (${production ? 'produksi' : 'development'}):`);
+  console.error(`✖ Env belum lengkap (${production ? 'produksi' : 'development'}) — ${label}:`);
   for (const key of missing) console.error(`  - ${key}`);
-  console.error('  Lihat .env.example dan docs/DEPLOY-CHECKLIST.md.');
+  console.error('  Lihat .env.example dan docs/DEPLOY-CHECKLIST.md §4.');
   process.exit(1);
 }
 
-process.stdout
-  .write(`✔ Env ${production ? 'produksi' : 'development'} lengkap (${required.length + (production ? productionRequired.length : 0)} variabel wajib).
-`);
+if (!quiet) {
+  const total = required.length + (production ? productionRequired.length : 0);
+  process.stdout.write(
+    `✔ Env ${production ? 'produksi' : 'development'} lengkap (${total} variabel wajib) — ${label}\n`,
+  );
+}

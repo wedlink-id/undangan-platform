@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=20"
+    "node": "20.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -17,7 +18,7 @@
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:push": "supabase db push",
+    "db:push": "node scripts/db-push.mjs",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --linked > src/types/database.types.ts",
     "prepare": "husky",
@@ -25,8 +26,8 @@
     "themes:mockups": "node scripts/themes-mockups.mjs",
     "env:check": "node scripts/check-env.mjs",
     "env:check:prod": "node scripts/check-env.mjs --production",
-    "db:seed:prod": "psql \"$DATABASE_URL\" -f supabase/seed.prod.sql",
-    "db:seed:dev": "psql \"$DATABASE_URL\" -f supabase/seed.dev.sql",
+    "db:seed:prod": "node scripts/db-seed.mjs --prod",
+    "db:seed:dev": "node scripts/db-seed.mjs --dev",
     "admin:create": "node scripts/create-admin.mjs",
     "test:integration": "node scripts/integration-test.mjs"
   },

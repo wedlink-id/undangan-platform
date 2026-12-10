@@ -15,17 +15,23 @@ import { expect, test, type Page } from '@playwright/test';
  *
  * Akun uji memakai email ber-timestamp; tidak ada reset database. Hasil uji
  * dilaporkan apa adanya — kegagalan berarti bug nyata pada integrasi Supabase.
+ *
+ * Pengaman produksi (Fase 26D): uji ini MENOLAK berjalan bila berkas env
+ * menandai produksi (`DEPLOY_ENV=production` atau nama berkas memuat
+ * "production"), atau bila E2E_BASE_URL bukan localhost tanpa
+ * `E2E_ALLOW_NONLOCAL=1` (mis. domain staging).
  */
 
 const STAGING = process.env.E2E_STAGING === '1';
 const APP_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
+const ENV_FILE = process.env.E2E_ENV_FILE ?? '.env.local';
 const stamp = Date.now().toString(36);
 const PASSWORD = `Stg-${randomBytes(9).toString('hex')}!`;
 
-function loadEnv(): Record<string, string> {
+function loadEnv(file: string): Record<string, string> {
   const result: Record<string, string> = {};
-  if (!existsSync('.env.local')) return result;
-  for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
+  if (!existsSync(file)) return result;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
     const index = trimmed.indexOf('=');
@@ -42,7 +48,31 @@ function loadEnv(): Record<string, string> {
   return result;
 }
 
-const env = loadEnv();
+const env = loadEnv(ENV_FILE);
+
+if (STAGING) {
+  const declared = (env.DEPLOY_ENV ?? '').trim().toLowerCase();
+  const fileSaysProduction = /(^|[._-])prod(uction)?([._-]|$)/.test(ENV_FILE.toLowerCase());
+  if (declared === 'production' || declared === 'prod' || fileSaysProduction) {
+    throw new Error(
+      `DITOLAK: ${ENV_FILE} menandai target PRODUKSI. staging-real.spec.ts hanya untuk staging ` +
+        '(membuat akun & berkas uji). Gunakan .env.staging.local atau .env.local.',
+    );
+  }
+  let host = '';
+  try {
+    host = new URL(APP_URL).hostname;
+  } catch {
+    host = '';
+  }
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  if (!isLocal && process.env.E2E_ALLOW_NONLOCAL !== '1') {
+    throw new Error(
+      `DITOLAK: E2E_BASE_URL (${host || 'tidak valid'}) bukan localhost. Bila ini domain staging ` +
+        'yang disengaja, set E2E_ALLOW_NONLOCAL=1. Jangan arahkan ke produksi.',
+    );
+  }
+}
 const SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 const ANON_KEY = env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';

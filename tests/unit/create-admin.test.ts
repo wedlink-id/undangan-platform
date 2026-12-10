@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -11,6 +12,23 @@ function run(args: string[], env: Record<string, string> = {}) {
     encoding: 'utf8',
     env: { ...process.env, ...env },
   });
+}
+
+/**
+ * Berkas env sementara untuk menguji skrip tanpa bergantung pada `.env.local`.
+ * Sejak skrip mendukung `--env-file` (Fase 26D), nilai dari berkas menang atas
+ * process.env — jadi test harus memilih berkasnya sendiri, bukan menimpa env.
+ */
+function tempEnvFile(values: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'undangan-admin-'));
+  const file = join(dir, '.env.test');
+  writeFileSync(
+    file,
+    Object.entries(values)
+      .map(([key, value]) => `${key}=${value}`)
+      .join('\n') + '\n',
+  );
+  return file;
 }
 
 describe('pnpm admin:create', () => {
@@ -27,19 +45,25 @@ describe('pnpm admin:create', () => {
   });
 
   it('menolak bila env Supabase tidak diisi', () => {
-    const result = run(['admin@contoh.id'], {
-      NEXT_PUBLIC_SUPABASE_URL: '',
-      SUPABASE_SERVICE_ROLE_KEY: '',
-    });
+    const result = run([
+      'admin@contoh.id',
+      '--env-file',
+      tempEnvFile({ NEXT_PUBLIC_SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '' }),
+    ]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('NEXT_PUBLIC_SUPABASE_URL');
   });
 
   it('mode kering berhenti tanpa menyentuh database', () => {
-    const result = run(['admin@contoh.id', '--dry-run'], {
-      NEXT_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co',
-      SUPABASE_SERVICE_ROLE_KEY: 'service-role-palsu-1234',
-    });
+    const result = run([
+      'admin@contoh.id',
+      '--dry-run',
+      '--env-file',
+      tempEnvFile({
+        NEXT_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co',
+        SUPABASE_SERVICE_ROLE_KEY: 'service-role-palsu-1234',
+      }),
+    ]);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('Mode kering');
     expect(result.stdout).toContain('admin@contoh.id');

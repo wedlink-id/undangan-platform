@@ -10,6 +10,8 @@ next-env.d.ts
 # env & secrets
 .env
 .env.*
+# Kunci produksi boleh disimpan di sini; jangan pernah di-commit.
+.env.production.local
 !.env.example
 
 # tests & reports

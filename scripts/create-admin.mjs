@@ -15,13 +15,21 @@
  *   3. menolak bila sudah ada super admin — kecuali `--force` disertai konfirmasi.
  *
  * Yang dibutuhkan di env: NEXT_PUBLIC_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.
+ *
+ * Sejak Fase 26D, skrip menerima `--env-file` / `ENV_FILE` supaya kunci produksi
+ * bisa disimpan terpisah dari `.env.local`:
+ *
+ *   pnpm admin:create you@example.com --env-file .env.production.local
+ *
+ * Target produksi mewajibkan konfirmasi mengetik nama proyek (DEPLOY_PROJECT_NAME).
  */
 import { createClient } from '@supabase/supabase-js';
 import { createInterface } from 'node:readline';
+import { confirmProduction, describeTarget, formatTarget, loadEnv } from './lib/env-file.mjs';
 
 const MIN_PASSWORD = 12;
 
-const argv = process.argv.slice(2);
+const { args: argv, env: fileEnv, label: envFileLabel, exists: envFileExists } = loadEnv();
 const email = argv
   .find((arg) => !arg.startsWith('-'))
   ?.trim()
@@ -96,16 +104,25 @@ function fail(message, hint) {
 }
 
 function readEnv(name) {
-  const value = process.env[name]?.trim();
+  const value = fileEnv[name]?.trim();
   return value && value.length > 0 ? value : undefined;
 }
 
 async function main() {
   if (!email) {
-    fail('Email wajib: pnpm admin:create you@example.com', 'Lihat docs/DEPLOY-CHECKLIST.md §3.');
+    fail(
+      'Email wajib: pnpm admin:create you@example.com [--env-file <berkas>]',
+      'Lihat docs/DEPLOY-CHECKLIST.md §3.',
+    );
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     fail(`Email tidak valid: ${email}`);
+  }
+  if (!envFileExists) {
+    fail(
+      `Berkas env tidak ditemukan: ${envFileLabel}`,
+      'Salin .env.example atau pakai --env-file.',
+    );
   }
 
   const url = readEnv('NEXT_PUBLIC_SUPABASE_URL');
@@ -117,10 +134,23 @@ async function main() {
     );
   }
 
+  const target = describeTarget(fileEnv, envFileLabel);
+
+  if (!dryRun) {
+    try {
+      const confirmed = await confirmProduction(target);
+      if (!confirmed) {
+        fail('Dibatalkan: nama proyek tidak cocok. Tidak ada akun yang dibuat.');
+      }
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   if (dryRun) {
     console.log('Mode kering (--dry-run): tidak ada perubahan pada database.');
+    console.log(formatTarget(target));
     console.log(`  email         : ${email}`);
-    console.log(`  supabase url  : ${url}`);
     console.log(`  service role  : ${serviceKey.slice(0, 4)}… (tidak ditampilkan)`);
     console.log(
       '  langkah       : cek super admin → buat auth user → upsert profiles.role=super_admin',
