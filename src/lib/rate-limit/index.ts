@@ -4,7 +4,7 @@ import { upstashRateLimit } from '@/lib/rate-limit/upstash';
 
 export type { RateLimitResult };
 
-export type RateLimitScope = 'rsvp' | 'wish' | 'login';
+export type RateLimitScope = 'rsvp' | 'wish' | 'login' | 'signup';
 
 export interface RateLimitOptions {
   /** Kunci unik, mis. `rsvp:ip:1.2.3.4` */
@@ -48,6 +48,14 @@ export function rateLimitConfig(scope: RateLimitScope): { limit: number; windowS
       windowSec: envNumber('RATE_LIMIT_LOGIN_WINDOW', 600),
     };
   }
+  if (scope === 'signup') {
+    // Onboarding publik tanpa kata sandi (Fase 25B): pintu masuk baru, jadi
+    // lebih ketat daripada RSVP.
+    return {
+      limit: envNumber('RATE_LIMIT_SIGNUP', 6),
+      windowSec: envNumber('RATE_LIMIT_SIGNUP_WINDOW', 600),
+    };
+  }
   return {
     limit: envNumber('RATE_LIMIT_WISH', 8),
     windowSec: envNumber('RATE_LIMIT_WINDOW', 600),
@@ -65,7 +73,11 @@ export async function rateLimitPair(params: {
 
   if (params.code) {
     const codeLimit = envNumber(
-      params.scope === 'rsvp' ? 'RATE_LIMIT_RSVP_CODE' : 'RATE_LIMIT_WISH_CODE',
+      params.scope === 'rsvp'
+        ? 'RATE_LIMIT_RSVP_CODE'
+        : params.scope === 'signup'
+          ? 'RATE_LIMIT_SIGNUP_EMAIL'
+          : 'RATE_LIMIT_WISH_CODE',
       Math.max(2, Math.ceil(limit / 2)),
     );
     checks.push(

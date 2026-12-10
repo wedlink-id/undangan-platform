@@ -85,6 +85,55 @@ export function createMockUser({
   return { ok: true, user };
 }
 
+/**
+ * Akun tanpa kata sandi (onboarding 25B, docs/21 §3).
+ *
+ * Kata sandi tidak pernah diketahui siapa pun: hash-nya dibuat dari nilai acak
+ * yang dibuang. Pengguna masuk lewat magic link / sesi cookie, dan bisa membuat
+ * kata sandi belakangan lewat tautan di email. Ini membuat "akun tanpa kata
+ * sandi" bukan berarti "kata sandi kosong" (yang akan berbahaya).
+ */
+export function createPasswordlessUser({
+  email,
+  fullName,
+  role = 'client',
+}: {
+  email: string;
+  fullName: string;
+  role?: Extract<UserRole, 'client' | 'reseller'>;
+}): CreateUserResult {
+  if (findUserByEmail(email)) {
+    return { ok: false, message: 'Email sudah terdaftar.' };
+  }
+  const unguessable = crypto.randomUUID() + crypto.randomUUID();
+  const user: MockAuthUser = {
+    id: crypto.randomUUID(),
+    email: email.trim().toLowerCase(),
+    fullName: fullName.trim(),
+    role,
+    resellerId: null,
+    passwordHash: hashPassword(unguessable),
+    emailVerified: false,
+  };
+  store().set(user.id, user);
+  return { ok: true, user };
+}
+
+/** Tandai email terverifikasi (dipakai saat pengguna membuka magic link). */
+export function markEmailVerified(userId: string): boolean {
+  const user = store().get(userId);
+  if (!user) return false;
+  user.emailVerified = true;
+  return true;
+}
+
+/** Apakah akun sudah memverifikasi emailnya? Akun lama seed dianggap terverifikasi. */
+export function isEmailVerified(userId: string): boolean {
+  const user = store().get(userId);
+  if (!user) return false;
+  return user.emailVerified !== false;
+}
+
 /** Hanya untuk test: kembalikan store ke kondisi seed. */
 export function resetMockUsers(): void {
   store().clear();

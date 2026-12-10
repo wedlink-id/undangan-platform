@@ -28,6 +28,11 @@ export interface MockAuthUser {
   resellerId: string | null;
   /** Hash sha256(password) — mock saja, bukan penyimpanan produksi. */
   passwordHash: string;
+  /**
+   * `false` untuk akun onboarding tanpa kata sandi (Fase 25B) sampai pemilik
+   * membuka magic link. Akun seed tidak mengisi field ini (= terverifikasi).
+   */
+  emailVerified?: boolean;
 }
 
 export const SUPER_ADMIN_ID = '11111111-1111-4111-8111-111111111111';

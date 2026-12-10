@@ -31,10 +31,14 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
+        // Port dibebaskan dulu (lihat scripts/free-port.mjs): `next start` yang
+        // tertinggal dari run sebelumnya membuat test mengukur build basi.
         // Build produksi agar tidak ada kompilasi on-demand yang membuat test flaky.
-        command: 'pnpm build && pnpm start --port 3000',
+        command: `node scripts/free-port.mjs ${PORT} && pnpm build && pnpm start --port ${PORT}`,
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        // Jangan pernah memakai ulang server lama: build harus dari kode terbaru.
+        // Set E2E_REUSE_SERVER=1 bila memang ingin mengulang di server yang sama.
+        reuseExistingServer: process.env.E2E_REUSE_SERVER === '1',
         timeout: 120_000,
         env: {
           // Batas longgar per-IP: semua test paralel datang dari 127.0.0.1, jadi

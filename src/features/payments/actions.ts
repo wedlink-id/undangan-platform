@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { requireRole, requireSession } from '@/lib/auth/session';
+import { isEmailVerified } from '@/lib/auth/mock-store';
 import { getRepositories } from '@/lib/repositories';
 import { RepositoryError } from '@/lib/repositories/types';
 import { quoteOrder } from '@/lib/payments/pricing';
@@ -38,6 +39,16 @@ export async function createOrderAction(input: unknown): Promise<CreateOrderResu
   const parsed = createOrderSchema.safeParse(input);
   if (!parsed.success) {
     return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
+  }
+
+  // Akun dari onboarding tanpa kata sandi (Fase 25B) wajib memverifikasi email
+  // sebelum mengaktifkan undangan; draf tetap bisa dipakai selama trial.
+  if (!isEmailVerified(session.id)) {
+    return {
+      status: 'error',
+      message:
+        'Verifikasi email Anda dulu: buka tautan masuk yang kami kirim ke email tersebut, lalu ulangi aktivasi.',
+    };
   }
 
   const limit = await rateLimit({ key: `order:${session.id}`, limit: 20, windowSec: 600 });

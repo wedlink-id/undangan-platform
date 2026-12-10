@@ -339,3 +339,21 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 ## Keputusan pemilik — consent portofolio (docs §5.4 no. 4)
 - **Portofolio klien WAJIB opt-in.** Undangan klien hanya boleh tampil di blok "Dipakai oleh" pada halaman tema bila pemiliknya memberi izin eksplisit (`portfolio_consent = true`, dicatat `consent_at`). Checkbox **tidak tercentang default**, klien dapat mencabut izin kapan saja dari dashboard, dan blok disembunyikan seluruhnya bila tidak ada data berizin. Data sensitif (alamat lengkap, nomor HP, daftar tamu) tidak pernah dikirim ke halaman publik.
 - Konsekuensi: tidak ada portofolio yang muncul sampai ada klien yang mencentang. Seed data contoh diberi izin agar blok bisa diuji.
+
+## Fase 25B — Onboarding tanpa kata sandi (docs/21 §3)
+- Jadi:
+  - **Halaman `/design/buat/[slug]`** (statis per tema): satu layar berisi nama kalian (wajib), email (wajib), tanggal acara (opsional), poster tema terpilih, dan tiga langkah. **Tidak ada field kata sandi.**
+  - **Server action `startOnboardingAction`**: validasi Zod → honeypot → rate limit per IP **dan** per email (`RATE_LIMIT_SIGNUP` = 6/10 menit, `RATE_LIMIT_SIGNUP_EMAIL`) → akun tanpa kata sandi → undangan trial dengan tema dari halaman detail → sesi cookie langsung aktif → redirect ke `/configuration/{id}`.
+  - **Akun tanpa kata sandi dibuat aman**: `createPasswordlessUser` menyimpan hash dari nilai acak yang dibuang, jadi "tanpa kata sandi" bukan berarti "kata sandi kosong".
+  - **Magic link** (`lib/auth/magic-link.ts`): token 32 byte acak, sekali pakai, berlaku 15 menit. Dibuka lewat Route Handler `/masuk/[token]` (harus route handler karena menulis cookie) yang juga menandai email terverifikasi. Dikirim lewat adapter email yang ada — bila `RESEND_API_KEY` kosong, masuk ke outbox lokal (bukan hilang diam-diam).
+  - **Email sudah terdaftar** tidak pernah diberi sesi baru: tautan masuk dikirim ke pemilik sahnya dan pengunjung menerima pesan netral. Ini mencegah pengambilalihan akun lewat email orang lain.
+  - **Batas akun belum verifikasi**: `createOrderAction` menolak aktivasi sampai email diverifikasi (server-side, bukan hanya UI).
+  - CTA halaman detail tema kini menuju `/design/buat/[slug]`; jalur lama `/configuration/new?theme=` tetap tersedia sebagai tautan "sudah punya akun".
+- Uji: **460 unit lulus** (23 baru: magic-link 8, onboarding logic 15); E2E `onboarding-free` + `theme-detail` + `catalog` dengan `--workers=2`: **58 lulus, 0 gagal**. Lint 0 error, typecheck 0. Lighthouse: `/design/rose-garden` perf 100 / a11y 100 / BP 100 / SEO 100 (LCP 1,67 dtk), `/design/buat/rose-garden` perf 100 / a11y 100 / BP 100 (SEO 69 karena sengaja `noindex`).
+- Asumsi yang diambil (opsi paling sederhana yang aman):
+  1. **Captcha belum dipasang** (butuh akun Cloudflare/penyedia). Penggantinya honeypot + rate limit per IP (`RATE_LIMIT_SIGNUP`, default 6/10 menit) dan per email (`RATE_LIMIT_SIGNUP_EMAIL`). Ini **wajib diganti sebelum rilis publik**.
+   - 2. Akun tanpa kata sandi disimpan dengan hash acak yang dibuang, bukan kata sandi kosong.
+  2. Email yang sudah terdaftar **tidak** diberi sesi baru; magic link dikirim ke pemiliknya dan pesan ke pengunjung dibuat netral. Konsekuensi jujur: pengunjung masih bisa menyimpulkan sebuah email terdaftar dari tidak adanya redirect. Dibatasi rate limit per email; captcha akan menutup ini.
+  3. Aktivasi undangan diblokir sampai email diverifikasi (`isEmailVerified`), dicek di server action.
+  5. Pembersihan draf 7 hari: predikat `isStaleDraft` sudah diimplementasikan + diuji, tetapi **belum dijadwalkan** (butuh cron/uptime scheduler). Belum ada penghapusan otomatis.
+- Infrastruktur tes: `scripts/free-port.mjs` (mematikan listener port / memilih port acak) dan `scripts/lighthouse.mjs` (selalu port bersih + server baru). `playwright.config.ts` tidak lagi memakai `reuseExistingServer` kecuali `E2E_REUSE_SERVER=1`.
