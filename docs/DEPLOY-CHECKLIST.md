@@ -169,6 +169,33 @@ Bila Supabase belum dikonfigurasi, skrip berhenti dengan status 0 dan pesan **SK
 (bukan gagal). Bila ada pemeriksaan yang gagal, skrip keluar dengan status 1 dan
 menyebut pemeriksaan mana yang bermasalah.
 
+### 3d. Uji alur nyata (E2E) terhadap staging
+
+Uji ini menjalankan aplikasi sungguhan (dev/prod server) melawan project staging, memakai
+akun ber-timestamp dan menghapus datanya di akhir. **Jangan** arahkan ke project produksi.
+
+```bash
+# prasyarat: .env.local berisi URL + anon key + service role key project STAGING
+pnpm dev                      # terminal 1
+$env:E2E_STAGING="1"          # terminal 2 (PowerShell)
+$env:E2E_BASE_URL="http://localhost:3000"
+npx playwright test tests/e2e/staging-real.spec.ts --project=desktop-chromium --workers=1
+```
+
+9 skenario: registrasi + konfirmasi email, login, reset kata sandi, onboarding tanpa kata
+sandi, unggah foto, magic link, order + bukti transfer, admin membuka signed URL lalu
+menyetujui, isolasi tenant (client A tidak bisa membaca data client B) dan logout.
+
+Prasyarat konfigurasi Supabase yang diperiksa uji ini:
+- **Auth → Email**: "Confirm email" boleh aktif; uji mengonfirmasi akun lewat Admin API.
+- **Auth → URL Configuration**: `Site URL` = URL aplikasi, dan `Redirect URLs` memuat
+  `{APP_URL}/auth/callback`. Tanpa ini tautan pemulihan/magic link ditolak.
+- **Email transaksional** (Resend + template Supabase) tidak diuji; uji memakai tautan yang
+  dibuat Admin API. Untuk memeriksa pengiriman sungguhan, daftar dengan email nyata lalu
+  lihat kotak masuk/spam, atau buka **Supabase → Auth → Users → … → Send magic link**.
+- `AUTH_SECRET` wajib diisi (min. 32 karakter) untuk build/`next start` produksi; nilai kosong
+  hanya aman untuk `next dev`.
+
 ---
 
 ## 4. Vercel
