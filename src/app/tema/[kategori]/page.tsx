@@ -12,11 +12,15 @@ import { getRepositories } from '@/lib/repositories';
 import { THEME_CATEGORY_PAGES, findThemeCategory, themesForCategory } from '@/lib/seo/categories';
 import { breadcrumbJsonLd, collectionJsonLd, faqJsonLd, marketingOgImage } from '@/lib/seo/jsonld';
 
-export const revalidate = 3600;
-
-export function generateStaticParams() {
-  return THEME_CATEGORY_PAGES.map((page) => ({ kategori: page.slug }));
-}
+/**
+ * Dirender per permintaan, bukan saat build.
+ *
+ * Isi halaman ini berasal dari tabel `themes`. Bila halaman diprerender, satu
+ * gangguan jaringan ke Supabase saat `next build` menggagalkan seluruh deploy.
+ * Daftar kategori sendiri tetap statis (`THEME_CATEGORY_PAGES`); yang dinamis
+ * hanya daftar temanya, dan hasilnya ringan (satu query kecil).
+ */
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,

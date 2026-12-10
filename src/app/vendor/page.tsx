@@ -12,6 +12,13 @@ import { PAYMENT_SETTINGS } from '@/lib/payments/pricing';
 import { getRepositories } from '@/lib/repositories';
 import { REWARD_TIERS, VENDOR_LEVELS } from '@/lib/vendor/profit';
 
+/**
+ * Harga modal vendor dihitung dari tabel `plans`, jadi halaman ini dirender per
+ * permintaan — sekaligus mencegah `next build` gagal saat database tidak
+ * terjangkau.
+ */
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Program vendor & reseller',
   description:

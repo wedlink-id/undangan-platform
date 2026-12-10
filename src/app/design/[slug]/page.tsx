@@ -13,6 +13,7 @@ import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { ThemeGallery } from '@/components/catalog/ThemeGallery';
 import { COLOR_CHIPS } from '@/lib/catalog/colors';
 import { buildCatalogThemes } from '@/lib/catalog/data';
+import { publishedThemeSlugs } from '@/lib/catalog/static-params';
 import { GAYA_CHIPS, themeColorFamilies } from '@/lib/catalog/query';
 import { waLinkFor } from '@/lib/contact';
 import { getTranslator } from '@/lib/i18n';
@@ -79,8 +80,8 @@ const GAYA_LABEL = new Map(GAYA_CHIPS.map((chip) => [chip.id, chip.label]));
 const WARNA_LABEL = new Map(COLOR_CHIPS.map((chip) => [chip.id, chip.label]));
 
 export async function generateStaticParams() {
-  const records = await getRepositories().themes.listPublished();
-  return records.map((record) => ({ slug: record.slug }));
+  // Tidak boleh menggagalkan seluruh build bila database tidak terjangkau.
+  return (await publishedThemeSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({

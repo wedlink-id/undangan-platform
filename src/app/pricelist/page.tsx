@@ -18,6 +18,13 @@ import { BRAND_NAME, BRAND_TAGLINE } from '@/lib/brand';
 
 const t = getTranslator('id');
 
+/**
+ * Harga & fitur dibaca dari tabel `plans` setiap permintaan: data tidak boleh
+ * basi, dan `next build` tidak boleh gagal hanya karena database belum bisa
+ * dihubungi. Lihat catatan yang sama di `/design/kuis`.
+ */
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Harga & paket undangan digital',
   description:

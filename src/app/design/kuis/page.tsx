@@ -9,6 +9,13 @@ import { getRepositories } from '@/lib/repositories';
 
 const t = getTranslator('id');
 
+/**
+ * Dirender per permintaan: daftar tema berasal dari database. Kalau halaman ini
+ * diprerender, gangguan jaringan ke Supabase saat `next build` menggagalkan
+ * seluruh deploy — bukan hanya membuat satu halaman kosong.
+ */
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Kuis pilih desain undangan — 3 pertanyaan',
   description:

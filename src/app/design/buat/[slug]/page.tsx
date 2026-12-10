@@ -6,6 +6,7 @@ import { OnboardingForm } from '@/app/design/buat/[slug]/onboarding-form';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { buildCatalogThemes } from '@/lib/catalog/data';
+import { publishedThemeSlugs } from '@/lib/catalog/static-params';
 import { getTranslator } from '@/lib/i18n';
 import { getRepositories } from '@/lib/repositories';
 import { hasTheme } from '@/themes/_core/registry';
@@ -14,8 +15,8 @@ import { turnstileSiteKey } from '@/lib/captcha/turnstile';
 const t = getTranslator('id');
 
 export async function generateStaticParams() {
-  const records = await getRepositories().themes.listPublished();
-  return records.map((record) => ({ slug: record.slug }));
+  // Tidak boleh menggagalkan seluruh build bila database tidak terjangkau.
+  return (await publishedThemeSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
