@@ -468,3 +468,26 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Belum (butuh database nyata): skrip integrasi & migrasi storage belum dijalankan ke Supabase
   sungguhan di sesi ini (Docker Desktop tidak aktif, tidak ada kredensial). Jalur Supabase
   (auth/storage/RLS) diverifikasi lewat typecheck + unit test dengan klien tiruan, bukan DB nyata.
+
+## Fase 26A — Hero interaktif (docs/22 §1)
+- Jadi:
+  - **Rotasi otomatis** mockup tema di hero beranda tiap **6 detik**, dijeda saat kursor/fokus
+    berada di pratinjau, saat pengguna memilih tema manual, dan **nonaktif total** bila
+    `prefers-reduced-motion` (transisi ikut dimatikan). Pemilih tema manual tetap ada.
+  - **Demo "Coba dengan nama kalian"**: dua input nama (mempelai 1 & 2) langsung mengubah overlay
+    nama di cover ponsel (font script), dengan contoh bawaan `Laras & Bima` sebagai placeholder.
+  - **CTA "Lanjutkan dengan desain ini"** membawa nama ke form onboarding lewat
+    `/design/buat/[slug]?nama=…`; field "Nama kalian" di form terisi otomatis (dibatasi 80 karakter).
+  - Hanya memakai data/mockup sendiri; tidak ada angka atau foto karangan.
+- Uji: **539 unit lulus** (tidak berubah); e2e `marketing-site` + `onboarding-free` (2 proyek,
+  `--workers=2`): **60 lulus, 0 gagal** — termasuk dua skenario baru: ketik nama → overlay cover
+  berubah + CTA membawa `?nama=` dan form terisi; dan rotasi otomatis berhenti setelah pilih
+  manual. Lint 0 error (1 warning lama `no-console`), typecheck 0.
+- Lighthouse (build segar) `/`: **perf 97 / a11y 100 / BP 100 / SEO 100**, LCP 1,22 dtk, CLS 0.
+- Infrastruktur tes: `playwright.config.ts` kini menyuntik `AUTH_SECRET` khusus e2e (build produksi
+  `next start` mewajibkan penanda tangan cookie sesi mock — tanpa ini alur onboarding gagal di
+  server e2e meski kode benar) dan menaikkan `webServer.timeout` ke 300 dtk karena build produksi
+  di mesin ini ~2 menit.
+- Belum: `frame-sequence` hero (opsional di roadmap) tidak dikerjakan; varian mobile tetap satu
+  tema per rotasi (bukan tema statis terpisah) — perilaku ini sudah benar karena rotasi hormati
+  reduced-motion dan berhenti saat interaksi.
