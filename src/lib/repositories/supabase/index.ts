@@ -768,6 +768,17 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         void actor;
         return true;
       },
+      /** Cron: RPC security definer, hanya untuk service_role (lihat migrasi). */
+      async purgeStaleDrafts(before) {
+        const { data, error } = await client.rpc('purge_stale_drafts', {
+          p_before: before.toISOString(),
+        });
+        if (error) throw toRepositoryError(error);
+        const slugs = (data ?? [])
+          .map((row: { slug?: string | null }) => row.slug)
+          .filter((slug: string | null | undefined): slug is string => Boolean(slug));
+        return { deleted: slugs.length, slugs };
+      },
       async getPublic(slug) {
         const { data, error } = await client.rpc('public_invitation', { p_slug: slug });
         if (error) throw toRepositoryError(error);

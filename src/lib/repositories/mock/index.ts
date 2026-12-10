@@ -22,6 +22,7 @@ import { withDemoPhotos } from '@/lib/demo/photos';
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { slugify } from '@/lib/utils';
 import { findBlockedWord } from '@/lib/moderation/filter';
+import { isEmailVerified } from '@/lib/auth/mock-store';
 import {
   MOCK_GROUPS,
   MOCK_GUESTS,
@@ -583,6 +584,24 @@ export function createMockRepositories(): Repositories {
         invitation.portfolioConsent = consent;
         invitation.consentAt = new Date().toISOString();
         return true;
+      },
+      /** Cron: hapus draf milik akun belum-terverifikasi yang lewat 7 hari. */
+      async purgeStaleDrafts(before) {
+        const cutoff = before.getTime();
+        const removed: string[] = [];
+        for (let index = invitations.length - 1; index >= 0; index -= 1) {
+          const invitation = invitations[index];
+          if (!invitation) continue;
+          if (invitation.status !== 'draft') continue;
+          if (isEmailVerified(invitation.ownerId)) continue;
+          if (new Date(invitation.createdAt).getTime() >= cutoff) continue;
+          removed.push(invitation.slug);
+          invitations.splice(index, 1);
+          for (let guestIndex = guests.length - 1; guestIndex >= 0; guestIndex -= 1) {
+            if (guests[guestIndex]?.invitationId === invitation.id) guests.splice(guestIndex, 1);
+          }
+        }
+        return { deleted: removed.length, slugs: removed };
       },
       async getPublic(slug) {
         const invitation = invitations.find(

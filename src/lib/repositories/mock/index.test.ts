@@ -488,3 +488,31 @@ describe('portofolio publik — wajib opt-in (docs/ROADMAP §5.4 no. 4)', () => 
     expect(await repo.invitations.listPortfolioByTheme('tema-tidak-dikenal')).toEqual([]);
   });
 });
+
+describe('repository mock — pembersihan draf (cron)', () => {
+  it('hanya menghapus draf akun belum-terverifikasi yang lewat 7 hari', async () => {
+    const repo = createMockRepositories();
+    const clientA = actor(CLIENT_ID, 'client');
+
+    // Draf baru milik client A (akun seed → terverifikasi) tidak boleh hilang.
+    const before = await repo.invitations.list(clientA);
+    const result = await repo.invitations.purgeStaleDrafts(new Date(Date.now() + 86_400_000));
+    const after = await repo.invitations.list(clientA);
+
+    expect(result.deleted).toBe(0);
+    expect(result.slugs).toEqual([]);
+    expect(after).toHaveLength(before.length);
+  });
+
+  it('tidak menyentuh undangan trial atau aktif', async () => {
+    const repo = createMockRepositories();
+    const admin = actor(SUPER_ADMIN_ID, 'super_admin');
+    const all = await repo.invitations.list(admin);
+    const kept = all.filter((item) => item.status !== 'draft').map((item) => item.slug);
+
+    await repo.invitations.purgeStaleDrafts(new Date(Date.now() + 365 * 86_400_000));
+
+    const remaining = (await repo.invitations.list(admin)).map((item) => item.slug);
+    for (const slug of kept) expect(remaining).toContain(slug);
+  });
+});

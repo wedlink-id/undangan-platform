@@ -144,6 +144,18 @@ export interface InvitationRepository {
   transferOwner(actor: RepoActor, id: string, ownerId: string): Promise<boolean>;
   /** Publik: padanan RPC `public_invitation(slug)`. Hanya status trial/active. */
   getPublic(slug: string): Promise<PublicInvitationDTO | null>;
+  /**
+   * Hapus draf milik akun belum-terverifikasi yang lebih tua dari `before`.
+   * Dipakai cron pembersihan; undangan trial/aktif tidak pernah ikut terhapus.
+   */
+  purgeStaleDrafts(before: Date): Promise<StaleDraftPurgeResult>;
+}
+
+export interface StaleDraftPurgeResult {
+  /** Jumlah draf yang benar-benar dihapus. */
+  deleted: number;
+  /** Slug yang dihapus, untuk log — bukan data pribadi. */
+  slugs: string[];
 }
 
 export interface GuestUpdateInput {

@@ -196,3 +196,32 @@ email, jadi captcha **tidak wajib**. Pasang Turnstile bila mulai ada spam pendaf
 - Nyalakan Sentry (`SENTRY_DSN`) dan cek dashboard setelah 24 jam pertama.
 - Cek log Vercel untuk error 500; halaman error sudah rapi dan menyebut kode `digest`.
 - Catat tanggal rilis + commit SHA di `docs/PROGRESS.md`.
+
+---
+
+## 10. Cron pembersihan draf (opsional tapi disarankan)
+
+Akun yang dibuat lewat onboarding tanpa kata sandi bisa meninggalkan draf undangan
+(`status = 'draft'`) yang tidak pernah diverifikasi. Endpoint `/api/cron/cleanup-drafts`
+menghapus draf seperti itu setelah **7 hari** — hanya draf milik akun yang emailnya belum
+terverifikasi; undangan trial/aktif dan draf milik akun terverifikasi tidak pernah disentuh.
+
+1. Buat rahasia: `openssl rand -hex 32` → isi sebagai `CRON_SECRET` di Environment Variables
+   Vercel (Production). **Tanpa `CRON_SECRET`, endpoint menolak semua permintaan (401)** —
+   sengaja fail-closed agar salah konfigurasi tidak membuka penghapusan data.
+2. Jadwal ada di `vercel.json`: `0 19 * * *` (02:00 WIB, saat trafik paling sepi).
+   Vercel Cron mengirim `Authorization: Bearer $CRON_SECRET` otomatis.
+3. Migrasi `20260603090000_purge_stale_drafts.sql` harus sudah jalan (bagian dari `pnpm db:push`).
+   RPC `purge_stale_drafts` hanya boleh dieksekusi `service_role`.
+4. Uji manual:
+
+   ```bash
+   curl -s -H "Authorization: Bearer $CRON_SECRET" \
+     https://domainanda.com/api/cron/cleanup-drafts
+   # {"ok":true,"before":"2026-06-03T12:00:00.000Z","deleted":0}
+   ```
+
+5. Cek **Vercel → Cron Jobs → Logs** tiap minggu. Setiap eksekusi menulis satu baris
+   `[cron] cleanup-drafts before=… deleted=N`, dan kegagalan menulis `[cron] cleanup-drafts gagal: …`.
+6. Bila memakai scheduler lain (EasyCron/UptimeRobot), arahkan ke URL yang sama dengan header
+   Authorization yang sama — `vercel.json` boleh dihapus, endpoint tetap berfungsi.

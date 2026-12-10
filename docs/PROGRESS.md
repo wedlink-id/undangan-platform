@@ -397,3 +397,30 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   alur onboarding tetap jalan tanpa captcha. Lint & typecheck 0 error.
 - Catatan: verifikasi ke Cloudflare sungguhan belum diuji karena belum ada kunci; jalur itu
   hanya diuji lewat unit test dengan respons tiruan.
+
+## Fase 25B butir 5 — Cron pembersihan draf 7 hari
+- Jadi:
+  - **Aturan murni** `lib/invitations/cleanup.ts`: `draftCutoff()` (mundur 7 hari), `isPurgeableDraft()`
+    (harus `status = 'draft'` **dan** pemilik belum verifikasi email **dan** lebih tua dari batas),
+    `selectPurgeableDrafts()`, serta `isAuthorizedCron()` (perbandingan waktu-konstan, fail-closed bila
+    `CRON_SECRET` kosong). Undangan trial/aktif dan draf milik akun terverifikasi tidak pernah dipilih.
+  - **Repository** `invitations.purgeStaleDrafts(before)` di kedua lapisan. Mock memeriksa
+    `isEmailVerified` pemilik lalu ikut menghapus tamu terkait; Supabase memanggil RPC
+    `purge_stale_drafts(p_before)` (`supabase/migrations/20260603090000_purge_stale_drafts.sql`,
+    `security definer`, hanya `service_role` yang boleh eksekusi — `anon`/`authenticated` dicabut).
+  - **Route** `GET /api/cron/cleanup-drafts`: wajib `Authorization: Bearer <CRON_SECRET>`; tanpa
+    `CRON_SECRET` endpoint menolak semua permintaan (401, fail-closed). Setiap eksekusi menulis satu
+    baris log `[cron] cleanup-drafts before=… deleted=N` dan kegagalan menulis
+    `[cron] cleanup-drafts gagal: …`; respons JSON `{ ok, before, deleted }` tanpa data pribadi.
+  - **Jadwal** `vercel.json`: `0 19 * * *` (02:00 WIB). Scheduler lain tetap bisa dipakai — cukup
+    memanggil URL yang sama dengan header yang sama.
+  - **Dokumentasi**: `.env.example` (`CRON_SECRET`) dan `docs/DEPLOY-CHECKLIST.md` §10 (cara membuat
+    rahasia, verifikasi migrasi, uji `curl`, tempat melihat log).
+- Uji: **511 unit lulus**, termasuk 15 baru di `cleanup.test.ts` (batas tepat 7 hari belum dihapus,
+  trial/aktif/terverifikasi aman, tanggal rusak tidak dihapus, otorisasi cron) dan 5 di
+  `route.test.ts` (401 tanpa/kunci salah/rahasia kosong, 200 + batas ≈7 hari, 500 saat repository
+  gagal), plus 2 di repository mock (draf milik akun terverifikasi tetap utuh; undangan non-draft
+  tidak tersentuh). Lint 0 error (2 warning `no-console` sengaja untuk logger cron), typecheck 0.
+- Catatan: RPC `purge_stale_drafts` belum dijalankan ke Supabase (tidak ada database di sesi ini);
+  jalur Supabase hanya diuji lewat typecheck. E2E tidak dijalankan karena perubahan ini tidak
+  menyentuh UI.
