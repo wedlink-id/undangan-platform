@@ -95,6 +95,8 @@ Panel admin dijaga di tiga lapis: layout (`requireRole`), setiap server action, 
    | `RESEND_API_KEY`, `RESEND_FROM` | opsional | email order; tanpa ini email masuk outbox |
    | `RATE_LIMIT_*` | opsional | batas rate limit |
    | `UPSTASH_REDIS_REST_URL/_TOKEN` | opsional | rate limit lintas instans |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` | opsional | captcha Turnstile di form onboarding; aktif hanya bila **keduanya** diisi |
+   | `CRON_SECRET` | disarankan | rahasia cron pembersihan draft 7 hari (`/api/cron/cleanup-drafts`) |
    | `SENTRY_DSN` | opsional | aktifkan pelaporan error |
    | `NEXT_PUBLIC_VERCEL_ANALYTICS` | opsional | `on` untuk analitik Vercel |
    | `NEXT_PUBLIC_PAYMENT_*` | ya | rekening tujuan & biaya admin |
@@ -130,6 +132,25 @@ Panel admin dijaga di tiga lapis: layout (`requireRole`), setiap server action, 
    Bila gagal, tombol **Kirim ulang email** tersedia per pesanan.
 5. Tanpa kunci Resend, sistem **tidak** berpura-pura mengirim: email masuk outbox lokal dan
    admin melihat catatan itu.
+
+---
+
+## 6b. Cloudflare Turnstile (captcha opsional)
+
+Form onboarding (`/design/buat/[slug]`) sudah dilindungi honeypot + rate limit per IP dan per
+email, jadi captcha **tidak wajib**. Pasang Turnstile bila mulai ada spam pendaftaran.
+
+1. Cloudflare Dashboard → **Turnstile** → *Add widget*:
+   - hostname: domain produksi (tambahkan juga domain preview Vercel bila perlu)
+   - widget mode: *Managed*
+2. Salin **Site Key** → `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, **Secret Key** →
+   `TURNSTILE_SECRET_KEY` (Environment Variables di Vercel, lalu redeploy).
+3. Captcha aktif **hanya bila kedua kunci terisi**. Bila hanya satu yang ada, widget tidak
+   dirender dan verifikasi server dilewati — tidak akan ada form yang mustahil dikirim.
+4. Uji: buka `/design/buat/rose-garden`, widget Turnstile harus muncul di atas tombol kirim.
+   Kirim form → undangan dibuat. Bila token gagal diverifikasi, muncul pesan
+   "Verifikasi keamanan gagal" dan tidak ada akun yang dibuat.
+5. Gagal jaringan saat verifikasi diperlakukan **gagal** (fail-closed), bukan lolos.
 
 ---
 

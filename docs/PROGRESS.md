@@ -381,3 +381,19 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Uji: **480 unit lulus** (15 baru di `options.test.ts`, termasuk aturan ganti tema dan manifest 4 tema); E2E area terdampak (`display-options`, `onboarding-free`, `theme-opening`, `public-page`, `theme-detail`) dengan `--workers=2`: **96 lulus, 0 gagal**. Lint 0 error, typecheck 0.
 - Lighthouse (build segar): `/design/coba/rose-garden` **perf 100 / a11y 100 / BP 100** (SEO 63 karena demo sengaja `noindex`), LCP 1,06 dtk; `/design/rose-garden` **100/100/100/100**, LCP 1,66 dtk, CLS 0.
 - Perbaikan infrastruktur: `scripts/lighthouse.mjs` kini juga **mematikan listener di port terpilih** sebelum start. Sebelumnya server lama yang hanya listen di IPv6 lolos dari `canBind` sehingga Lighthouse mendarat di build lama (a11y 96 / BP 88 palsu, chunk 400).
+
+## Fase 25B lanjutan — Captcha Turnstile (opsional) di form onboarding
+- Jadi: adapter Cloudflare Turnstile di `lib/captcha/turnstile.ts` + `components/forms/TurnstileWidget.tsx`.
+  Captcha **hanya aktif bila `NEXT_PUBLIC_TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` keduanya
+  terisi**; kalau tidak, widget tidak dirender dan honeypot + rate limit yang sudah ada tetap
+  menjadi penjaga — lingkungan lokal/CI tidak butuh akun Cloudflare. Token diverifikasi di server
+  (`siteverify`), kegagalan jaringan diperlakukan **gagal (fail-closed)** supaya captcha tidak bisa
+  dilewati dengan memutus koneksi, dan email pengguna tidak pernah dibuat saat verifikasi gagal.
+- Dokumentasi: entri kunci baru di `.env.example` (Turnstile + `CRON_SECRET`) dan langkah
+  pemasangan widget di `docs/DEPLOY-CHECKLIST.md` §6b.
+- Uji: 9 unit test baru (`turnstile.test.ts`) untuk matriks konfigurasi (hanya site key / hanya
+  secret / keduanya), parsing respons siteverify, dan fail-closed. Total **489 unit lulus**.
+  E2E area terdampak (`onboarding-free`, `display-options`) **22 lulus, 0 gagal** — membuktikan
+  alur onboarding tetap jalan tanpa captcha. Lint & typecheck 0 error.
+- Catatan: verifikasi ke Cloudflare sungguhan belum diuji karena belum ada kunci; jalur itu
+  hanya diuji lewat unit test dengan respons tiruan.

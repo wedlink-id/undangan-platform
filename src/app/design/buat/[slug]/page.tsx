@@ -9,6 +9,7 @@ import { buildCatalogThemes } from '@/lib/catalog/data';
 import { getTranslator } from '@/lib/i18n';
 import { getRepositories } from '@/lib/repositories';
 import { hasTheme } from '@/themes/_core/registry';
+import { turnstileSiteKey } from '@/lib/captcha/turnstile';
 
 const t = getTranslator('id');
 
@@ -78,6 +79,7 @@ export default async function OnboardingPage({
                 themeSlug={theme.slug}
                 themeName={theme.name}
                 optionsParam={opsi ?? ''}
+                turnstileSiteKey={turnstileSiteKey()}
               />
             </div>
 

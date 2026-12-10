@@ -14,6 +14,7 @@ import { getClientIp, isHoneypotFilled, rateLimitPair } from '@/lib/rate-limit';
 import { draftSlug, firstFreeSlug, splitCoupleName } from '@/features/onboarding/logic';
 import { validateSlug } from '@/lib/slug/blocklist';
 import { getThemeManifest } from '@/themes/_core/registry';
+import { TURNSTILE_FIELD, isTurnstileEnabled, verifyTurnstile } from '@/lib/captcha/turnstile';
 import { parseOptionsParam, resolveThemeOptions } from '@/themes/_core/options';
 
 /**
@@ -82,6 +83,19 @@ export async function startOnboardingAction(
 
   // Rate limit per IP dan per email sebelum menyentuh repository/email.
   const ip = await getClientIp();
+
+  // Captcha hanya aktif bila kedua kunci Turnstile diisi. Tanpa captcha,
+  // honeypot + rate limit di bawah tetap menjadi penjaga utama.
+  if (isTurnstileEnabled()) {
+    const verdict = await verifyTurnstile(formData.get(TURNSTILE_FIELD)?.toString(), ip);
+    if (!verdict.ok) {
+      return {
+        status: 'error',
+        message: 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.',
+      };
+    }
+  }
+
   const limited = await rateLimitPair({ scope: 'signup', ip, code: email });
   if (!limited.success) {
     return {

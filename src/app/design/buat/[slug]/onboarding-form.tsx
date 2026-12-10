@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { startOnboardingAction, type OnboardingState } from '@/features/onboarding/actions';
+import { TurnstileWidget } from '@/components/forms/TurnstileWidget';
 
 const INITIAL: OnboardingState = { status: 'idle' };
 
@@ -14,11 +15,14 @@ export function OnboardingForm({
   themeSlug,
   themeName,
   optionsParam = '',
+  turnstileSiteKey = null,
 }: {
   themeSlug: string;
   themeName: string;
   /** Pilihan "Atur tampilan" dari halaman demo (`?opsi=`). */
   optionsParam?: string;
+  /** Site key Turnstile; null bila captcha tidak dikonfigurasi. */
+  turnstileSiteKey?: string | null;
 }) {
   const [state, action, pending] = useActionState(startOnboardingAction, INITIAL);
   const errors = state.fieldErrors ?? {};
@@ -109,6 +113,8 @@ export function OnboardingForm({
           className="mt-1 min-h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-sm"
         />
       </div>
+
+      <TurnstileWidget siteKey={turnstileSiteKey} />
 
       {state.status === 'error' && state.message ? (
         <p className="text-xs font-medium text-red-700" data-testid="onboarding-error" role="alert">
