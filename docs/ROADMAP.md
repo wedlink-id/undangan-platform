@@ -74,6 +74,9 @@ Total ±70 sesi. Urutan baca = urutan kerja yang disarankan.
 Turunan P0 = **bisa dijual**: undangan + tema + katalog + dashboard + pembayaran + deploy.
 P1 = menaikkan nilai jual & mengurangi kerja manual. P2 = produk baru/add-on.
 
+> Fase **25A–28** berasal dari riset lanjutan (docs/20–24) dan dibahas terpisah di **§5**.
+> Urutan yang disarankan: 24 ✔ → 8B → 25A → 25B → 25C → 26A–26C → 20A–20C/27/28.
+
 ---
 
 ## 3. Detail per fase
@@ -237,6 +240,9 @@ notifikasi error, dan review performa tema (bundle, LCP, fps 4× throttle).
 
 ## 4. Gap analysis
 
+> **Sebagian tabel di bawah ditulis pada baseline Fase 7 dan sudah usang** (mis. kolom katalog
+> masih menyebut 3 keluarga tema, padahal sekarang 12). Untuk keadaan terkini pakai **§5.1**.
+
 Legenda: ✔ sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 
 ### 4.1 Dashboard — docs/15
@@ -314,9 +320,221 @@ Legenda: ✔ sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 
 ---
 
-## 5. Yang saya butuhkan dari Anda (akun / aset / keputusan)
+## 5. Fase tambahan dari riset lanjutan (docs/20–24)
 
-### 5.1 Akun & kunci (blocker untuk fase tertentu)
+> **Catatan kejujuran dokumen.** §1 di atas masih mendeskripsikan baseline Fase 0–7 dan sudah
+> usang. Seluruh gap di bawah diukur pada **kondisi kode nyata commit `3f20bcf`**: 12 keluarga
+> tema, 13 migrasi Supabase, 416 unit + ±538 e2e, panel admin & area vendor selesai, dan LCP
+> undangan publik 1,06 dtk (Fase 24A/24B). Jangan memakai tabel §1 untuk memutuskan pekerjaan.
+
+### 5.1 Gap analysis
+
+Legenda: ✔ ada sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
+
+#### 5.1.1 docs/21 — Halaman detail tema, panel opsi demo, onboarding tanpa password
+
+| Elemen | Kondisi kode sekarang | Dokumen minta | Gap | Fase |
+|---|---|---|---|---|
+| Halaman `/design/[slug]` | ✔ galeri, deskripsi, tier, jumlah varian, daftar fitur, opening, desain serupa, JSON-LD Product/Breadcrumb | 11 blok | ◐ isi dasar ada, blok konversi belum | 25A |
+| "Dipakai **N** undangan" + avatar pasangan (angka nyata, sembunyikan bila < 5) | ✗ tidak ada hitungan per tema; `usageCount30d` baru dipakai untuk Top 10 & statistik marketing; tidak ada kolom `invitations.portfolio_consent` | angka + avatar | ✗ | 25A (+ migrasi) |
+| Tag gaya & warna sebagai tautan filter; `?warna=` | ◐ `?gaya=`, `?paket=`, `?q=`, `?tab=` sudah jalan (`src/lib/catalog/query.ts`); `?warna=` belum ada | 2 dimensi filter | ✗ warna | 25A |
+| "Tersedia di paket" + harga dari `plans` | ◐ hanya label tier (`TIER_LABEL`) tanpa harga & tanpa tautan bandingkan | daftar paket + harga | ◐ | 25A |
+| Dua CTA: **Buat undangan dengan tema ini** + **Pesan via WhatsApp** (pesan terisi otomatis) | ✗ halaman detail hanya punya tautan "kembali ke katalog"; helper `wa.me` sudah ada di `src/lib/contact.ts` | 2 CTA | ✗ | 25A |
+| Pratinjau hidup tersemat (iframe `/design/coba/[slug]?varian=`) | ✗ pengguna harus membuka tab demo sendiri | iframe + catatan data contoh | ✗ | 25A |
+| 3 langkah (nama+email → tema terpasang → isi data & aktifkan) | ✗ | 3 langkah | ✗ | 25A (bergantung 25B) |
+| "Dipakai oleh": kartu undangan asli yang memakai tema | ✗ `/portofolio/preview/[kode]` ada tetapi `kode` = slug tema (data contoh), bukan undangan klien | kartu foto + nama + bulan | ✗ | 25A (butuh consent) |
+| Desain serupa | ✔ `data-testid="detail-similar"` | — | — | — |
+| `ThemeManifest.options` + `invitations.design.options` (Zod, kunci asing diabaikan, ganti tema tidak mengubah konten) | ✗ `contract.ts` belum punya `options`; `design` baru punya `colorwayId` + `layouts` | model data opsi | ✗ | 25C |
+| Panel **Atur tampilan** di halaman demo (10 opsi: overlay cover, opacity, warna teks, gaya cover, foto cover, nama tamu, skema warna, letak Maps/RSVP, letak amplop, mode gambar) | ✗ demo hanya menerima `?varian=`; varian & preset tata letak dari Fase 9 sudah ada sebagai bahan | panel opsi real-time | ✗ | 25C |
+| Opsi demo terbawa ke undangan baru (`?opsi=`) | ✗ | wajib | ✗ | 25C |
+| `/design/buat/[slug]` onboarding: nama + email, **tanpa kata sandi**, tanggal boleh menyusul | ✗ hanya `/register` email+kata sandi | alur < 30 dtk | ✗ | 25B |
+| Akun tanpa password + magic link + tautan "buat kata sandi" | ✗ tidak ada `signInWithOtp`/token sekali pakai; Supabase Auth baru dipakai untuk email+password | magic link | ✗ | 25B |
+| Turnstile/captcha ringan + rate limit per IP/email | ◐ `src/lib/rate-limit` (memori/Upstash) ada dan dipakai RSVP/ucapan/login; captcha belum ada sama sekali | captcha + rate limit | ◐ | 25B |
+| Akun belum verifikasi dibatasi; draf tak terverifikasi dihapus setelah 7 hari | ✗ | wajib | ✗ | 25B |
+| Slug otomatis dari nama + langsung `trial` 3 hari | ◐ wizard 3 langkah & trial ada; pembuatan slug dari nama otomatis belum | otomatis | ◐ | 25B |
+| Pesan netral (tidak membocorkan email terdaftar), token berumur pendek, log audit | ✗ | wajib | ✗ | 25B |
+
+#### 5.1.2 docs/22 — Beranda premium & fitur pembeda
+
+| Elemen | Kondisi kode sekarang | Dokumen minta | Gap | Fase |
+|---|---|---|---|---|
+| 14 section beranda | ✔ hero, stats, marquee, showcase, featured, distribute, dashboard, guestbook, pricing, testimonials, beyond, FAQ, closing CTA, footer (`src/app/page.tsx`) | 14 section | — | — |
+| Hero: pratinjau tema berganti **otomatis tiap 6 dtk** | ◐ pemilih tema manual (`activeIndex` + tombol), tanpa rotasi/interval | rotasi otomatis + fade | ◐ | 26A |
+| Demo interaktif "Coba dengan nama kalian" (ketik nama → pratinjau berubah) | ✗ tidak ada input nama di hero | input 2 kolom + preview | ✗ | 26A |
+| "Lanjutkan dengan desain ini" membawa nama ke `/design/buat/[slug]` | ✗ bergantung 25B | wajib | ✗ | 26A |
+| Frame-sequence hero (maks 60 frame WebP ≤ 40KB, bertahap, nonaktif di HP lemah) | ✗ | opsional | ✗ | 26A |
+| Tiga pilar bernomor + garis progres otomatis | ✔ di `HeroSection` | wajib | — | — |
+| Angka bukti sosial hanya bila ≥ 100 data nyata; toast bukti sosial bisa dimatikan | ◐ `StatsSection` menampilkan angka dari data nyata; ambang 100 & toast belum | ambang + toast | ◐ | 26C |
+| Kuis 3 pertanyaan pencari tema | ✗ | wajib | ✗ | 26B |
+| Bandingkan tema (maks 3, tampilan berdampingan) | ✗ | wajib | ✗ | 26B |
+| Favorit (ikon hati, `localStorage` dengan try/catch, dibawa saat daftar) | ✗ | wajib | ✗ | 26B |
+| Kalkulator biaya (paket + add-on + biaya admin) | ✗ baru ada `ProfitCalculator` untuk untung vendor di `/vendor` | kalkulator biaya pembeli | ✗ | 26C |
+| Proses 4 langkah, jaminan, blok "untuk vendor" | ◐ `BeyondSection` & `DistributeSection` menutup sebagian | 3 blok | ◐ | 26C |
+| Semua angka/testimoni/portofolio nyata atau disembunyikan | ✔ `TestimonialsSection` hanya dari ulasan lolos moderasi | wajib | — | — |
+| Lighthouse mobile beranda ≥ 90 | ✔ terukur 96–100 | ≥ 90 | — | — |
+
+#### 5.1.3 docs/23 — Reveal Date (mengubah rencana Fase 21)
+
+| Elemen | Kondisi kode sekarang | Dokumen minta | Gap | Fase |
+|---|---|---|---|---|
+| Landing `/reveal-date` | ✔ `src/app/reveal-date/page.tsx` (157 baris, marketing) | landing + input nama + galeri tema | ◐ hanya landing | 27 |
+| Builder `/reveal-date/buat` (pilih tema → isi data → ganti gambar → pratinjau) | ✗ route belum ada | wajib | ✗ | 27 |
+| Katalog tema video (target 17; 8 pada rilis pertama), tiap tema 4 adegan 22–32 dtk | ✗ | 8 → 17 | ✗ | 27 |
+| Render **di browser** (WebCodecs `VideoEncoder` + `mp4-muxer`, fallback `MediaRecorder`) | ✗ Fase 21 di roadmap masih merencanakan render worker Remotion/ffmpeg + job queue | render di klien, tanpa worker | ✗ **arsitektur berubah** | 27 |
+| Tabel `reveal_videos` + `reveal_assets` + `watch_token` (bukan ID berurutan) | ✗ belum ada migrasi | wajib | ✗ | 27 |
+| Pratinjau berwatermark (watermark di kanvas, bukan CSS) + bayar saat unduh | ✗ | wajib | ✗ | 27 |
+| Batas ganti nama 2× **ditegakkan di server** | ✗ | wajib | ✗ | 27 |
+| Kuota gratis Luxury + harga produk | ✗ belum ada di `plans` | konfigurasi | ✗ | 27 (butuh keputusan) |
+| Fallback "Bantu buatkan lewat WhatsApp" | ✗ | wajib | ✗ | 27 |
+
+**Konsekuensi roadmap:** Fase 21 (2 sesi, render worker) **diganti** Fase 27 (3 sesi, render
+browser + fallback). Sesi bertambah karena WebCodecs harus diuji di Chrome Android dan Safari iOS
+nyata, dan hasil `MediaRecorder`/WebM perlu jalur konversi.
+
+#### 5.1.4 docs/24 — Buku tamu: paket layanan & alur (melengkapi docs/18 & Fase 20A–20C)
+
+| Elemen | Kondisi kode sekarang | Dokumen minta | Gap | Fase |
+|---|---|---|---|---|
+| Landing `/buku-tamu-digital` | ✔ `src/app/buku-tamu-digital/page.tsx` (210 baris) | landing + alur | ◐ hanya landing | 20A |
+| Aplikasi usher PWA + PIN per acara | ✗ | wajib | ✗ | 20A |
+| QR terbit **setelah** RSVP hadir + kartu QR PDF massal | ✗ | wajib | ✗ | 20A |
+| Cari nama, input manual, struk kedatangan, selfie check-in | ✗ | wajib | ✗ | 20A/20B |
+| Mode offline (antrean IndexedDB, sinkron tanpa duplikat) + layar sapa | ✗ | wajib | ✗ | 20A |
+| Meja & menu, souvenir, catat hadiah, laporan Excel/PDF, doorprize | ✗ | wajib | ✗ | 20B |
+| Denah ruangan drag & drop (kapasitas & kursi terisi) | ✗ | wajib | ✗ | 20B |
+| Tabel `guestbook_packages` + `service_orders` + jadwal/penugasan usher | ✗ belum ada migrasi | **baru dari docs/24** | ✗ | 28 |
+| Paket jasa lapangan (Online / Device / All In / All In Doubled) + layanan per 4 jam | ✗ | baru, bisnis | ✗ | 28 |
+| Admin mengelola paket jasa tanpa mengubah kode | ◐ `/admin/paket` baru untuk `plans` undangan | paket jasa terpisah | ◐ | 28 |
+
+Dokumen 24 **tidak mengubah** lingkup Fase 20A–20C; ia menambah produk jasa (tabel paket +
+jadwal usher) dan mempertegas struk kedatangan & doorprize yang sudah tercakup 20B.
+
+### 5.2 Usulan fase baru
+
+| Fase | Nama | Prioritas | Ketergantungan | Sesi |
+|---|---|---|---|---|
+| 25A | Halaman detail tema yang mengonversi (docs/21 §1) | **P0** | 11, `plans`, 25B untuk CTA | 2 |
+| 25B | Onboarding tanpa password `/design/buat/[slug]` (docs/21 §3) | **P0** | 8A, Supabase Auth, Resend | 2 |
+| 25C | Panel opsi demo + `manifest.options` / `design.options` (docs/21 §2) | **P0** | 9, 11 | 2 |
+| 26A | Hero interaktif + rotasi tema (docs/22 §1) | P1 | 25B, `PreviewPanel` | 1.5 |
+| 26B | Kuis tema + bandingkan + favorit (docs/22 §2) | P1 | 11 | 2 |
+| 26C | Kalkulator biaya + ambang bukti sosial + proses/jaminan (docs/22 §2) | P1 | 12A, `plans` | 1 |
+| 27 | Reveal Date v2 — render di browser (docs/23, **menggantikan Fase 21**) | P2 | 8B, 12B | 3 |
+| 28 | Buku tamu: paket jasa & jadwal usher (docs/24) | P2 | 20A–20C, 14/15 | 1 |
+
+Total ±14,5 sesi. **Urutan yang disarankan: 8B → 25A → 25B → 25C**, lalu 26A–26C, lalu P2.
+Alasannya: 8B membuat pembayaran otomatis hidup, dan 25A/25B/25C adalah rangkaian konversi
+klien pertama (detail tema → daftar 30 detik → kustomisasi demo) yang tidak berguna jika dipisah.
+
+### 5.3 Detail fase baru
+
+#### Fase 25A — Halaman detail tema yang mengonversi (2 sesi, P0)
+- Lengkapi `/design/[slug]` menjadi 11 blok docs/21 §1: "Dipakai N undangan" (nyata, sembunyikan
+  bila < 5), tag gaya **dan** warna sebagai tautan filter (`?gaya=`, `?warna=`), daftar paket + harga
+  dari `plans` + tautan "Bandingkan paket", CTA **Buat undangan** (→ 25B) dan **Pesan via WhatsApp**
+  (pesan terisi otomatis memakai `src/lib/contact.ts`), iframe pratinjau hidup, 3 langkah, blok
+  "Dipakai oleh", desain serupa, CTA penutup + tombol WA mengambang.
+- Migrasi: `invitations.portfolio_consent boolean default false` + index hitungan pemakaian tema;
+  RLS tetap: hanya undangan `active` **dan** consent `true` yang tampil di blok "Dipakai oleh".
+- `?warna=` ditambahkan ke `parseCatalogSearch` + chip warna di katalog (dibaca juga oleh tautan
+  dari halaman detail).
+- Tes: unit (parse `?warna=`, hitungan pemakaian menyembunyikan angka < 5, consent `false` tidak
+  tampil), e2e (detail → filter warna, CTA WA berisi nama tema, blok "Dipakai oleh" hanya untuk
+  data berconsent), Lighthouse detail ≥ 85.
+- Risiko: iframe pratinjau dapat menurunkan LCP — muat `loading="lazy"` + poster mockup.
+
+#### Fase 25B — Onboarding tanpa password (2 sesi, P0)
+- Route `/design/buat/[slug]`: form nama panggilan + email (+ tanggal opsional), tanpa kata sandi,
+  opsi Google. Server action: Zod, rate limit per IP **dan** per email, captcha, buat akun
+  passwordless + undangan `trial` 3 hari dengan `theme_slug`, `colorwayId`, dan `design.options`
+  bawaan dari demo; slug otomatis dari nama (cek ketersediaan + daftar kata terlarang).
+- Magic link (Supabase `signInWithOtp`) + tautan "buat kata sandi"; pengguna langsung masuk
+  dashboard lewat sesi cookie, email untuk pemulihan.
+- Pembatasan akun belum verifikasi: tidak boleh bagikan massal/aktivasi sampai verifikasi; draf
+  tak terverifikasi dihapus setelah 7 hari (job/manual, dicatat di log admin).
+- Pesan netral untuk email terdaftar, token sekali pakai berumur pendek, log audit.
+- Tes: unit (validasi form, normalisasi email, pembuatan slug), e2e (daftar tanpa password →
+  dashboard < 30 dtk → tema sudah terpasang; rate limit; email terdaftar tidak membocorkan status).
+- Risiko keamanan: ini pintu masuk publik baru — wajib captcha + rate limit sebelum rilis, dan
+  RLS harus tetap menutup undangan draf milik akun lain.
+
+#### Fase 25C — Panel opsi demo + model data opsi (2 sesi, P0)
+- `ThemeManifest.options: OptionDef[]` (key, label, type, default, choices) di `contract.ts`;
+  `invitations.design.options: Record<string, unknown>` divalidasi Zod terhadap manifest aktif,
+  kunci asing diabaikan saat ganti tema, nilai yang kuncinya sama dipertahankan.
+- Panel melayang **Atur tampilan** di `/design/coba/[slug]` dengan opsi docs/21 §2 (mulai dari
+  subset yang benar-benar didukung tema — lihat keputusan §5.4 no. 5), tombol **Terapkan**,
+  catatan "ini hanya demo", pilihan terbawa lewat `?opsi=` ke 25B.
+- Renderer menerapkan opsi tanpa mengubah konten (uji regresi seperti Fase 9).
+- Tes: unit (validasi opsi, kunci asing dibuang, ganti tema tidak menghapus konten), e2e
+  (ubah opsi → pratinjau berubah → buat undangan → opsi tersimpan).
+- Risiko: 10 opsi × 12 tema = 120 kombinasi tampilan. Kerjakan subset, bukan semuanya, agar tidak
+  merusak storyboard docs/19 tiap keluarga.
+
+#### Fase 26A — Hero interaktif (1,5 sesi, P1)
+- Rotasi otomatis tiap 6 dtk (fade) + kontrol manual yang sudah ada; hormati `prefers-reduced-motion`.
+- Demo "Coba dengan nama kalian": 2 input nama → pratinjau HP ikut berubah (pakai infrastruktur
+  `PreviewPanel`/postMessage yang sudah ada) → tombol "Lanjutkan dengan desain ini" ke
+  `/design/buat/[slug]?nama=`.
+- Mobile: satu tema statis; pratinjau dimuat setelah LCP (lazy) dengan fallback mockup.
+- Frame-sequence opsional (maks 60 frame WebP ≤ 40KB, bertahap, nonaktif di HP lemah).
+- Tes: e2e (ketik nama → teks pratinjau berubah; tombol membawa nama ke form), Lighthouse ≥ 90.
+
+#### Fase 26B — Kuis, bandingkan, favorit (2 sesi, P1)
+- Kuis 3 pertanyaan (gaya, suasana, warna) → 3–6 tema cocok + tautan filter; bobot di data, bukan kode.
+- Bandingkan maks 3 tema: mockup, paket, fitur, varian berdampingan; state di URL agar bisa dibagikan.
+- Favorit: ikon hati di kartu katalog & detail, `localStorage` dengan try/catch, dibawa saat daftar.
+- Tes: unit (skor kuis, batas 3, serialisasi favorit), e2e (kuis → hasil, pilih 3 → tabel, favorit bertahan).
+
+#### Fase 26C — Kalkulator biaya & bukti sosial (1 sesi, P1)
+- Kalkulator: paket + add-on (buku tamu, Reveal Date, domain) → total transparan termasuk biaya
+  admin bayar otomatis; angka dari `plans`/konfigurasi, bukan hardcode.
+- Ambang bukti sosial ≥ 100 data nyata; sebelum itu tampilkan "N tema siap pakai".
+- Proses 4 langkah + blok jaminan + cuplikan untung vendor.
+- Tes: unit (perhitungan total, ambang), e2e (ubah paket/add-on → total berubah).
+
+#### Fase 27 — Reveal Date v2, render di browser (3 sesi, P2) — menggantikan Fase 21
+- Builder `/reveal-date/buat`: pilih tema → isi nama/tanggal/tempat (video berubah real-time) →
+  ganti gambar pasangan (crop otomatis) → pratinjau berwatermark.
+- Render kanvas/DOM → `VideoEncoder` (WebCodecs) + `mp4-muxer`; fallback `MediaRecorder` + konversi
+  ffmpeg.wasm; tanpa audio default, opsi lagu berlisensi.
+- Migrasi `reveal_videos` (+ `watch_token`, `name_edits`) & `reveal_assets` (≤5 MB, whitelist tipe,
+  hapus EXIF, storage privat + signed URL). Batas ganti nama 2× di server.
+- Pembayaran via 8B / kuota gratis Luxury; unduh ulang gratis; fallback "bantu lewat WhatsApp".
+- Tes: unit (batas ganti nama, token, validasi aset), e2e (alur pratinjau → bayar → unduh; watermark
+  tidak bisa dilepas dari file pratinjau). Uji manual wajib di Chrome Android + Safari iOS.
+- Risiko tertinggi di roadmap: dukungan WebCodecs tidak merata. Siapkan jalur fallback sejak awal.
+
+#### Fase 28 — Buku tamu: paket jasa & jadwal usher (1 sesi, P2)
+- Migrasi `guestbook_packages` (Online/Device/All In/All In Doubled + layanan per 4 jam) dan
+  `service_orders` (pelanggan, tanggal acara, paket, add-on, status, akomodasi); jadwal & penugasan
+  usher.
+- Admin: kelola paket jasa tanpa mengubah kode; harga dari konfigurasi.
+- Tautan layar sapa bertoken dengan kedaluwarsa setelah acara.
+- Tes: unit (validasi pesanan jasa, perhitungan total per 4 jam), e2e (admin menambah paket →
+  tampil di `/buku-tamu-digital`).
+- Catatan: sisa lingkup (QR setelah RSVP, check-in, offline, laporan, doorprize) tetap di 20A–20C.
+
+### 5.4 Yang saya butuhkan dari Anda untuk fase tambahan
+
+| # | Kebutuhan | Untuk fase | Jenis |
+|---|---|---|---|
+| 1 | Pilihan captcha: **Cloudflare Turnstile** (disarankan, gratis, ramah privasi), hCaptcha, atau honeypot+rate limit saja | 25B | keputusan |
+| 2 | Konfirmasi magic link memakai Supabase Auth + Resend (yang sudah ada) sebagai pengirim | 25B | keputusan |
+| 3 | Setuju draf akun belum verifikasi dihapus setelah **7 hari**; sesuaikan bila ingin lain | 25B | keputusan |
+| 4 | Kebijakan consent portofolio: apakah "Dipakai oleh" wajib izin tertulis klien (disarankan **ya**, kolom `portfolio_consent`), dan ambang sembunyi < 5 undangan | 25A | keputusan |
+| 5 | Daftar opsi tampilan yang benar-benar kita janjikan (docs/21 menyebut 10). Saran subset rilis pertama: skema warna, gaya cover, pakai foto cover, tampilkan nama tamu, letak Maps/RSVP, mode gambar | 25C | keputusan |
+| 6 | Nomor WhatsApp bisnis + template pesan "Pesan via WhatsApp" per tema | 25A | akun/aset |
+| 7 | Foto/ilustrasi hero & gambar pasangan untuk blok detail tema dan Reveal Date (orisinal/berlisensi, bukan milik referensi) | 25A, 26A, 27 | aset |
+| 8 | Harga Reveal Date + kuota gratis Luxury (docs/23 contoh Rp25.000) | 27 | keputusan bisnis |
+| 9 | Harga 4 paket jasa buku tamu + tarif layanan per 4 jam + kebijakan akomodasi | 28 | keputusan bisnis |
+| 10 | Pertanyaan & bobot kuis tema (gaya/suasana/warna) — kami usulkan draf, Anda setujui | 26B | keputusan produk |
+| 11 | Konfirmasi angka bukti sosial hanya dari data nyata (docs/20 §5 melarang angka karangan) | 26C | keputusan |
+| 12 | Font/aset brand untuk halaman detail (logo, OG default, ornamen sudut) bila belum ada | 25A | aset |
+
+## 6. Yang saya butuhkan dari Anda (akun / aset / keputusan)
+
+### 6.1 Akun & kunci (blocker untuk fase tertentu)
 | Kebutuhan | Untuk fase | Catatan |
 |---|---|---|
 | Proyek Supabase produksi + `SUPABASE_URL`/`ANON_KEY`/`SERVICE_ROLE_KEY` | 1, 14 | dev saat ini pakai repository mock |
@@ -327,7 +545,7 @@ Legenda: ✔ sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 | Dompet/akun penyedia musik bebas royalti (Pixabay/Uppbeat) | 13B | lisensi komersial wajib |
 | Akun Sentry (opsional) | 14 | monitoring |
 
-### 5.2 Aset (tidak bisa saya karang)
+### 6.2 Aset (tidak bisa saya karang)
 | Aset | Dipakai di | Fase |
 |---|---|---|
 | 4–10 MP3 instrumental royalty-free (≤3 MB, 128 kbps) — lihat `docs/ASET-MUSIK.md` | pustaka musik, preview musik | 13B |
@@ -338,7 +556,7 @@ Legenda: ✔ sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 | Foto portofolio klien + **izin tertulis** | `/portofolio`, beranda | 12B |
 | Teks testimoni nyata + nama/bulan | `/testimoni`, beranda | 12B |
 
-### 5.3 Keputusan bisnis/teknis yang harus Anda tetapkan
+### 6.3 Keputusan bisnis/teknis yang harus Anda tetapkan
 1. **Harga & fitur final per paket** (tabel `plans`): Basic/Premium/Eksklusif/Luxury, harga coret,
    biaya admin, kuota tamu/galeri, add-on buku tamu. Ini mengunci gating semua fase lain.
 2. **Batas trial**: 3 hari (docs/13) vs masa tenggang 30 hari — konfirmasi.
@@ -356,7 +574,7 @@ Legenda: ✔ sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 
 ---
 
-## 6. Aturan kerja per fase (tidak berubah)
+## 7. Aturan kerja per fase (tidak berubah)
 1. Baca `CLAUDE.md` + dokumen fase terkait (`docs/05`, `docs/10`, `docs/19` untuk tema).
 2. Tampilkan rencana singkat: file dibuat/diubah + risiko, **tunggu persetujuan** bila fase > 2 sesi.
 3. Kerjakan hanya lingkup fase. Jangan mencampur refactor lintas fase.
@@ -364,7 +582,10 @@ Legenda: ✔ sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 5. Cocokkan ke `docs/10-CHECKLIST-QA.md` bagian relevan + screenshot 390px untuk perubahan visual.
 6. Commit `feat(scope): …` / `fix(scope): …`, perbarui `docs/PROGRESS.md`, lalu **berhenti**.
 
-## 7. Langkah berikutnya
-Rekomendasi urutan mulai: **7x → 8A → 9 → 10A**. Alasannya: 8A membuat produk bisa dijual,
-9 membuka jalan 37 template tanpa utang teknis, lalu 10A mulai memproduksi tema.
+## 8. Langkah berikutnya
+Fase 0–24 sudah selesai (hardening 24 + optimasi LCP 24A/24B). Rekomendasi urutan selanjutnya:
+**8B → 25A → 25B → 25C → 26A–26C**, lalu P2 (20A–20C, 27, 28).
+Alasannya: 8B menutup pembayaran otomatis, sedangkan 25A–25C adalah satu rangkaian konversi
+klien pertama (detail tema → daftar tanpa password → kustomisasi demo) yang sebaiknya dikerjakan
+berurutan sebelum menerima klien nyata.
 Menunggu persetujuan Anda sebelum mengeksekusi fase mana pun.
