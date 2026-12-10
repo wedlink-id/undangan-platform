@@ -37,6 +37,7 @@ Melengkapi docs/14. Semua visual, teks, dan angka ORISINAL dan NYATA.
 
 ## 5. Kriteria selesai
 - [ ] Hero interaktif berfungsi (nama berubah di pratinjau) di desktop; versi ringan di HP.
-- [ ] Kuis tema, bandingkan, favorit, kalkulator biaya berjalan dan teruji.
+- [x] Kuis tema, bandingkan, favorit berjalan dan teruji (Fase 26B).
+- [ ] Kalkulator biaya berjalan dan teruji (Fase 26C).
 - [ ] Semua angka/testimoni/portofolio nyata atau disembunyikan.
 - [ ] Lighthouse mobile ≥ 90 pada beranda.

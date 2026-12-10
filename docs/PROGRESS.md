@@ -491,3 +491,30 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Belum: `frame-sequence` hero (opsional di roadmap) tidak dikerjakan; varian mobile tetap satu
   tema per rotasi (bukan tema statis terpisah) — perilaku ini sudah benar karena rotasi hormati
   reduced-motion dan berhenti saat interaksi.
+
+## Fase 26B — Kuis, bandingkan, favorit (docs/22 §2)
+- Jadi:
+  - **Kuis 3 pertanyaan** di `/design/kuis`: gaya, suasana, warna. Bobot pencocokan hidup di
+    `lib/catalog/quiz.ts` (data, bukan alur UI), memakai dimensi katalog yang sudah ada
+    (`themeMatchesGaya`, `themeMatchesWarna`, tag). Hasil 3–6 tema, tombol "Lihat semua dengan
+    filter ini" membawa `?gaya=&warna=#semua-desain`. Satu pertanyaan per layar agar nyaman di HP.
+  - **Bandingkan** maks 3 tema: tombol di setiap kartu & halaman detail menyimpan pilihan di
+    `localStorage`; bar melayang menautkan ke `/design/bandingkan?banding=slug1,slug2,slug3`
+    sehingga tabel bisa dibagikan. Halaman tabel membandingkan mockup, paket, harga mulai (dari
+    `plans`), fitur/bagian, varian warna, pembuka, dan pemakaian 30 hari. Bila URL kosong,
+    `CompareSync` mengambil pilihan terakhir dari peramban lalu menulis URL.
+  - **Favorit**: ikon hati di kartu katalog, halaman detail, dan tabel bandingkan; disimpan di
+    `localStorage` dengan try/catch (mode privat tetap jalan). Filter "Lihat favorit" menulis
+    `?favorit=1` dan hanya menampilkan tema yang disimpan; keadaan kosong menjelaskan cara
+    menyimpan favorit. Semua kartu/filter tersinkron lewat event ringan, tanpa context global.
+  - CTA kuis muncul di header katalog dan di bar filter; `/design/kuis` ditambahkan ke sitemap.
+  - Tidak ada angka karangan: harga dari `plans`, pemakaian dari `usage_count_30d`, rekomendasi
+    dari data tema nyata.
+- Uji: `pnpm lint` 0 error (1 warning lama `no-console`), `pnpm typecheck` 0, unit **561 lulus**
+  (55 berkas; +19 tes baru untuk skor kuis, batas 3, parse/serialisasi favorit, filter `favorit`).
+  E2E `catalog-differentiators` + `catalog` dengan `--workers=2` di dua proyek: **44 lulus, 0
+  gagal** (kuis → hasil → filter, pilih 3 → tabel bertahan setelah reload, hapus tema → URL
+  berubah, favorit bertahan & filter kosong).
+- Lighthouse mobile build segar (median 3): `/design` **perf 100 / a11y 100 / BP 100**, LCP 1,22
+  dtk, CLS 0, TBT 42–48 ms; `/design/kuis` **perf 100 / a11y 100 / BP 100**, LCP 1,07 dtk, CLS 0.
+- Belum: kalkulator biaya pembeli (Fase 26C) dan ambang bukti sosial tambahan.
