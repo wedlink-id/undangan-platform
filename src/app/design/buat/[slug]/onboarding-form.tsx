@@ -15,12 +15,15 @@ export function OnboardingForm({
   themeSlug,
   themeName,
   optionsParam = '',
+  defaultCoupleName = '',
   turnstileSiteKey = null,
 }: {
   themeSlug: string;
   themeName: string;
   /** Pilihan "Atur tampilan" dari halaman demo (`?opsi=`). */
   optionsParam?: string;
+  /** Nama dari demo hero (Fase 26A) — mengisi field otomatis. */
+  defaultCoupleName?: string;
   /** Site key Turnstile; null bila captcha tidak dikonfigurasi. */
   turnstileSiteKey?: string | null;
 }) {
@@ -60,6 +63,7 @@ export function OnboardingForm({
           type="text"
           required
           autoComplete="name"
+          defaultValue={defaultCoupleName}
           placeholder="Laras & Bima"
           aria-invalid={Boolean(errors.coupleName)}
           aria-describedby={errors.coupleName ? 'onboarding-name-error' : undefined}

@@ -105,6 +105,43 @@ test.describe('Website marketing (Fase 12A)', () => {
     await expect(page.locator('text=Undangan').first()).toBeVisible();
   });
 
+  test('hero: demo nama mengubah overlay cover dan membawa nama ke onboarding', async ({
+    page,
+  }) => {
+    await open(page, '/');
+
+    // Sebelum mengetik: contoh nama bawaan tema.
+    const preview = page.getByTestId('hero-name-preview');
+    await expect(preview).toContainText('Laras');
+
+    // Ketik nama → overlay cover ikut berubah.
+    await page.getByTestId('hero-name-bride').fill('Ani');
+    await page.getByTestId('hero-name-groom').fill('Joko');
+    await expect(preview).toContainText('Ani');
+    await expect(preview).toContainText('Joko');
+
+    // CTA membawa nama lewat `?nama=` ke form onboarding tema aktif.
+    const cta = page.getByTestId('hero-continue-cta');
+    await expect(cta).toHaveAttribute('href', /\/design\/buat\/[^?]+\?nama=/);
+    await cta.click();
+    await expect(page.getByTestId('onboarding-form')).toBeVisible();
+    await expect(page.locator('input[name="coupleName"]')).toHaveValue('Ani & Joko');
+  });
+
+  test('hero: rotasi tema otomatis berhenti saat pengguna memilih manual', async ({ page }) => {
+    await open(page, '/');
+    const buttons = page.locator('[data-testid^="hero-theme-switch-"]');
+    // Minimal dua tema agar tombol pilih ada.
+    if ((await buttons.count()) < 2) test.skip();
+
+    // Pilih tema kedua secara manual → aria-pressed pindah dan tetap stabil.
+    await buttons.nth(1).click();
+    await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    // Tetap terpilih setelah jeda singkat (rotasi otomatis dijeda).
+    await page.waitForTimeout(1500);
+    await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('angka bukti sosial berasal dari data nyata (katalog & paket)', async ({ page }) => {
     await open(page, '/');
     const stats = page.getByTestId('stats-grid');

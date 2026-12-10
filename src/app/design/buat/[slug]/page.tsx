@@ -45,10 +45,12 @@ export default async function OnboardingPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ opsi?: string }>;
+  searchParams: Promise<{ opsi?: string; nama?: string }>;
 }) {
   const { slug } = await params;
-  const { opsi } = await searchParams;
+  const { opsi, nama } = await searchParams;
+  // Nama dari demo hero (Fase 26A) mengisi field otomatis; batasi panjangnya.
+  const defaultCoupleName = (nama ?? '').trim().slice(0, 80);
   if (!hasTheme(slug)) notFound();
 
   const records = await getRepositories().themes.listPublished();
@@ -79,6 +81,7 @@ export default async function OnboardingPage({
                 themeSlug={theme.slug}
                 themeName={theme.name}
                 optionsParam={opsi ?? ''}
+                defaultCoupleName={defaultCoupleName}
                 turnstileSiteKey={turnstileSiteKey()}
               />
             </div>
