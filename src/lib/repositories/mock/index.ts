@@ -304,6 +304,9 @@ export function createMockRepositories(): Repositories {
           adminFee: input.adminFee,
           amount: input.amount,
           status: 'pending',
+          provider: null,
+          providerRef: null,
+          paidAt: null,
           note: input.note?.trim() ? input.note.trim() : null,
           reviewNote: null,
           reviewedAt: null,
@@ -363,6 +366,65 @@ export function createMockRepositories(): Repositories {
         }
 
         return { ok: true, status: decided.nextStatus, alreadyApplied: false };
+      },
+      async findByProviderRef(providerRef) {
+        const order = orders.find((item) => item.providerRef === providerRef);
+        return order ? clone(order) : null;
+      },
+      async attachProviderRef(actor, orderId, ref) {
+        const order = orders.find((item) => item.id === orderId);
+        if (!order || !canAccessOwner(actor, order.ownerId)) return false;
+        if (order.status !== 'pending' && order.status !== 'pending_review') return false;
+        order.provider = ref.provider;
+        order.providerRef = ref.providerRef;
+        order.updatedAt = new Date().toISOString();
+        return true;
+      },
+      async settleFromProvider(input) {
+        const order = orders.find((item) => item.providerRef === input.providerRef);
+        if (!order) return { ok: false, code: 'not_found' };
+
+        const target = input.outcome === 'approved' ? 'approved' : 'rejected';
+        if (order.status === target) {
+          return {
+            ok: true,
+            orderId: order.id,
+            invitationId: order.invitationId,
+            alreadyApplied: true,
+          };
+        }
+        if (order.status !== 'pending' && order.status !== 'pending_review') {
+          return { ok: false, code: 'invalid_state' };
+        }
+
+        const now = new Date().toISOString();
+        order.status = target;
+        order.reviewNote =
+          input.outcome === 'approved'
+            ? 'Lunas otomatis lewat Midtrans.'
+            : `Pembayaran gagal/kedaluwarsa (${input.providerStatus}).`;
+        order.reviewedAt = now;
+        order.updatedAt = now;
+        if (input.outcome === 'approved') order.paidAt = input.paidAt ?? now;
+
+        if (target === 'approved') {
+          const invitation = invitations.find((item) => item.id === order.invitationId);
+          if (invitation) {
+            const effect = approvalEffect(order);
+            invitation.plan = effect.plan;
+            invitation.status = effect.status;
+            invitation.activatedAt = effect.activatedAt;
+            invitation.trialEndsAt = effect.trialEndsAt;
+            invitation.updatedAt = effect.activatedAt;
+          }
+        }
+
+        return {
+          ok: true,
+          orderId: order.id,
+          invitationId: order.invitationId,
+          alreadyApplied: false,
+        };
       },
     },
 

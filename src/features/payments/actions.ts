@@ -7,7 +7,15 @@ import { requireRole, requireSession } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { quoteOrder } from '@/lib/payments/pricing';
+import {
+  createSnapTransaction,
+  midtransSettings,
+  MIDTRANS_PROVIDER,
+  parseAttemptFromProviderRef,
+  snapRequestBody,
+} from '@/lib/payments/midtrans';
 import { buildProofKey, validateProofFile, type ProofExtension } from '@/lib/payments/proof';
+import { isOpenOrder } from '@/lib/payments/orders';
 import { getPrivateStorage } from '@/lib/storage';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendOrderDecisionEmail } from '@/lib/email';
@@ -283,4 +291,70 @@ export async function approveOrderAction(input: unknown): Promise<ReviewOrderRes
 
 export async function rejectOrderAction(input: unknown): Promise<ReviewOrderResult> {
   return reviewOrder(input, 'reject');
+}
+
+export type SnapPaymentResult =
+  { status: 'ok'; redirectUrl: string } | { status: 'error'; message: string };
+
+/**
+ * Mulai pembayaran otomatis Midtrans Snap (Fase 8B).
+ *
+ * Order tetap dibuat lewat `createOrderAction` (nominal dihitung server); action
+ * ini hanya membuat transaksi Snap untuk order yang sudah ada lalu menyimpan
+ * `provider_ref`-nya agar notifikasi webhook bisa mencocokkan order.
+ * Tanpa `MIDTRANS_SERVER_KEY` action menolak — pembayaran manual tetap tersedia.
+ */
+export async function startSnapPaymentAction(input: unknown): Promise<SnapPaymentResult> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+
+  const parsed = z.object({ orderId: z.string().uuid('Order tidak valid.') }).safeParse(input);
+  if (!parsed.success) {
+    return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
+  }
+
+  const limit = await rateLimit({ key: `snap:${session.id}`, limit: 10, windowSec: 600 });
+  if (!limit.success) {
+    return { status: 'error', message: 'Terlalu banyak percobaan. Coba lagi beberapa saat.' };
+  }
+
+  const settings = midtransSettings();
+  if (!settings.enabled) {
+    return {
+      status: 'error',
+      message: 'Pembayaran otomatis belum aktif. Gunakan transfer manual di halaman ini.',
+    };
+  }
+
+  const repositories = await getUserRepositories();
+  const order = await repositories.orders.get(actor, parsed.data.orderId);
+  if (!order) return { status: 'error', message: 'Order tidak ditemukan.' };
+  if (!isOpenOrder(order.status)) {
+    return { status: 'error', message: 'Order ini sudah tidak bisa dibayar. Buat order baru.' };
+  }
+
+  const plan = await repositories.plans.get(order.tier);
+  const attempt = (parseAttemptFromProviderRef(order.providerRef ?? '') ?? 0) + 1;
+  const body = snapRequestBody({
+    order,
+    planLabel: plan?.name ?? order.tier,
+    attempt,
+    customer: { name: session.fullName, email: session.email },
+    finishUrl: `${env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, '')}/configuration/${order.invitationId}/activate`,
+  });
+
+  const result = await createSnapTransaction({ settings, body });
+  if (!result.ok) {
+    return { status: 'error', message: result.message };
+  }
+
+  const attached = await repositories.orders.attachProviderRef(actor, order.id, {
+    provider: MIDTRANS_PROVIDER,
+    providerRef: result.providerRef,
+  });
+  if (!attached) {
+    return { status: 'error', message: 'Order sudah berubah. Muat ulang halaman lalu coba lagi.' };
+  }
+
+  return { status: 'ok', redirectUrl: result.redirectUrl };
 }

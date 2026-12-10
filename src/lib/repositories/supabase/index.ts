@@ -13,6 +13,7 @@ import {
   toGuestDTO,
   toInvitationDTO,
   toOrderDTO,
+  toOrderStatus,
   toPlanRecord,
   toProfileDTO,
   toPublicInvitationDTO,
@@ -547,6 +548,100 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         }
 
         return { ok: true, status: decided.nextStatus, alreadyApplied: false };
+      },
+      async findByProviderRef(providerRef) {
+        const { data, error } = await client
+          .from('orders')
+          .select('*, invitations(slug), payment_proofs(*)')
+          .eq('provider_ref', providerRef)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toOrderDTO(orderRowSchema.parse(data)) : null;
+      },
+      async attachProviderRef(_actor, orderId, ref) {
+        const { data, error } = await client
+          .from('orders')
+          .update({ provider: ref.provider, provider_ref: ref.providerRef })
+          .eq('id', orderId)
+          .in('status', ['pending', 'pending_review'])
+          .select('id');
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).length > 0;
+      },
+      async settleFromProvider(input) {
+        const found = await this.findByProviderRef(input.providerRef);
+        if (!found) return { ok: false, code: 'not_found' };
+
+        const target = input.outcome === 'approved' ? 'approved' : 'rejected';
+        if (found.status === target) {
+          return {
+            ok: true,
+            orderId: found.id,
+            invitationId: found.invitationId,
+            alreadyApplied: true,
+          };
+        }
+        if (found.status !== 'pending' && found.status !== 'pending_review') {
+          return { ok: false, code: 'invalid_state' };
+        }
+
+        const now = new Date().toISOString();
+        const { data, error } = await client
+          .from('orders')
+          .update({
+            status: target,
+            review_note:
+              input.outcome === 'approved'
+                ? 'Lunas otomatis lewat Midtrans.'
+                : `Pembayaran gagal/kedaluwarsa (${input.providerStatus}).`,
+            reviewed_at: now,
+            ...(input.outcome === 'approved' ? { paid_at: input.paidAt ?? now } : {}),
+          })
+          .eq('id', found.id)
+          .in('status', ['pending', 'pending_review'])
+          .select('id');
+        if (error) throw toRepositoryError(error);
+
+        if ((data ?? []).length === 0) {
+          // Balapan dengan webhook lain: sudah berubah, laporkan idempoten.
+          const reread = await client
+            .from('orders')
+            .select('status')
+            .eq('id', found.id)
+            .maybeSingle();
+          if (reread.error) throw toRepositoryError(reread.error);
+          const status = toOrderStatus(reread.data?.status as Parameters<typeof toOrderStatus>[0]);
+          if (status === target) {
+            return {
+              ok: true,
+              orderId: found.id,
+              invitationId: found.invitationId,
+              alreadyApplied: true,
+            };
+          }
+          return { ok: false, code: 'invalid_state' };
+        }
+
+        if (target === 'approved') {
+          const effect = approvalEffect(found);
+          const { error: activationError } = await client
+            .from('invitations')
+            .update({
+              plan: effect.plan,
+              status: effect.status,
+              activated_at: effect.activatedAt,
+              trial_ends_at: null,
+            })
+            .eq('id', found.invitationId);
+          if (activationError) throw toRepositoryError(activationError);
+        }
+
+        return {
+          ok: true,
+          orderId: found.id,
+          invitationId: found.invitationId,
+          alreadyApplied: false,
+        };
       },
     },
 

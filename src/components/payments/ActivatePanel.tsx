@@ -13,13 +13,19 @@ import {
   describeOrder,
   isOpenOrder,
 } from '@/lib/payments/orders';
-import { createOrderAction, submitProofAction } from '@/features/payments/actions';
+import {
+  createOrderAction,
+  startSnapPaymentAction,
+  submitProofAction,
+} from '@/features/payments/actions';
 import type { InvitationDTO, OrderDTO, PlanRecord, PlanTier } from '@/types/dto';
 
 interface ActivatePanelProps {
   invitation: InvitationDTO;
   plans: PlanRecord[];
   orders: OrderDTO[];
+  /** True bila MIDTRANS_SERVER_KEY tersedia → tombol bayar otomatis dirender. */
+  snapEnabled: boolean;
 }
 
 const MAX_PROOF_BYTES = PAYMENT_SETTINGS.maxProofBytes;
@@ -34,13 +40,14 @@ function defaultTier(invitation: InvitationDTO, plans: PlanRecord[]): PlanTier |
   return plans[0]?.tier ?? null;
 }
 
-export function ActivatePanel({ invitation, plans, orders }: ActivatePanelProps) {
+export function ActivatePanel({ invitation, plans, orders, snapEnabled }: ActivatePanelProps) {
   const router = useRouter();
   const [selected, setSelected] = useState<PlanTier | null>(defaultTier(invitation, plans));
   const [pending, setPending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   const currentPlan = plans.find((plan) => plan.tier === invitation.plan) ?? null;
   const targetPlan = plans.find((plan) => plan.tier === selected) ?? null;
@@ -59,6 +66,20 @@ export function ActivatePanel({ invitation, plans, orders }: ActivatePanelProps)
   const quoteError = quote && !quote.ok ? quote.message : null;
   const openOrder = orders.find((order) => isOpenOrder(order.status)) ?? null;
   const history = orders.filter((order) => order.status !== 'cancelled');
+
+  /** Pembayaran otomatis (Midtrans Snap): order sudah ada, tinggal dibayar. */
+  const payOnline = async (): Promise<void> => {
+    if (!openOrder) return;
+    setPaying(true);
+    setNotice(null);
+    const result = await startSnapPaymentAction({ orderId: openOrder.id });
+    if (result.status === 'ok') {
+      window.location.href = result.redirectUrl;
+      return;
+    }
+    setPaying(false);
+    setNotice({ tone: 'error', text: result.message });
+  };
 
   const createOrder = async (): Promise<void> => {
     if (!selected) return;
@@ -169,6 +190,25 @@ export function ActivatePanel({ invitation, plans, orders }: ActivatePanelProps)
               diverifikasi.
             </p>
           </div>
+
+          {snapEnabled ? (
+            <div className="border-primary/30 bg-primary/[0.04] rounded-2xl border p-3 text-sm">
+              <p className="font-semibold">Bayar otomatis (kartu, QRIS, e-wallet)</p>
+              <p className="text-muted mt-1 text-xs">
+                Undangan langsung aktif setelah pembayaran dikonfirmasi penyedia — tidak perlu
+                menunggu verifikasi admin.
+              </p>
+              <Button
+                size="sm"
+                className="mt-2"
+                onClick={() => void payOnline()}
+                disabled={paying}
+                data-testid="pay-online"
+              >
+                {paying ? 'Membuka pembayaran…' : 'Bayar sekarang'}
+              </Button>
+            </div>
+          ) : null}
 
           <form className="space-y-2" onSubmit={uploadProof} data-testid="proof-form">
             <input type="hidden" name="orderId" value={openOrder.id} />

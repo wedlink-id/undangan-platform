@@ -393,6 +393,9 @@ export const orderRowSchema = z.object({
   admin_fee: z.coerce.number().catch(0),
   amount: z.coerce.number().catch(0),
   status: orderStatusRowSchema,
+  provider: z.string().nullable().optional(),
+  provider_ref: z.string().nullable().optional(),
+  paid_at: z.string().nullable().optional(),
   note: z.string().nullable().optional(),
   review_note: z.string().nullable().optional(),
   reviewed_at: z.string().nullable().optional(),
@@ -405,7 +408,7 @@ export const orderRowSchema = z.object({
 export type OrderRow = z.infer<typeof orderRowSchema>;
 
 /** Status provider otomatis (Fase 8B) dipetakan ke status order manual. */
-function toOrderStatus(status: z.infer<typeof orderStatusRowSchema>): OrderDTO['status'] {
+export function toOrderStatus(status: z.infer<typeof orderStatusRowSchema>): OrderDTO['status'] {
   switch (status) {
     case 'paid':
       return 'approved';
@@ -433,6 +436,9 @@ export function toOrderDTO(row: OrderRow): OrderDTO {
     adminFee: row.admin_fee,
     amount: row.amount,
     status: toOrderStatus(row.status),
+    provider: row.provider ?? null,
+    providerRef: row.provider_ref ?? null,
+    paidAt: row.paid_at ?? null,
     note: row.note ?? null,
     reviewNote: row.review_note ?? null,
     reviewedAt: row.reviewed_at ?? null,

@@ -288,6 +288,12 @@ export interface OrderDTO {
   /** Total yang harus ditransfer = base − credit + admin_fee. */
   amount: number;
   status: OrderStatus;
+  /** Penyedia pembayaran otomatis ('midtrans') bila order dibayar online. */
+  provider: string | null;
+  /** `order_id` penyedia (unik) untuk mencocokkan notifikasi/webhook. */
+  providerRef: string | null;
+  /** Waktu pelunasan dari penyedia (null = belum lunas). */
+  paidAt: string | null;
   note: string | null;
   reviewNote: string | null;
   reviewedAt: string | null;

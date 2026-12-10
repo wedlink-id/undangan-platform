@@ -5,6 +5,7 @@ import { ActivatePanel } from '@/components/payments/ActivatePanel';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { withSignedProofs } from '@/lib/storage/proof-urls';
+import { midtransSettings } from '@/lib/payments/midtrans';
 
 export const metadata: Metadata = {
   title: 'Aktivasi undangan',
@@ -41,10 +42,15 @@ export default async function ActivatePage({ params }: { params: Promise<{ inv: 
         </Link>
         <h1 className="font-display mt-1 text-xl">Aktivasi &amp; pembayaran</h1>
         <p className="text-muted text-xs">
-          Transfer manual dengan verifikasi admin. Pembayaran otomatis menyusul.
+          Transfer manual dengan verifikasi admin, atau bayar otomatis (kartu/QRIS) bila aktif.
         </p>
       </div>
-      <ActivatePanel invitation={invitation} plans={plans} orders={orders} />
+      <ActivatePanel
+        invitation={invitation}
+        plans={plans}
+        orders={orders}
+        snapEnabled={midtransSettings().enabled}
+      />
     </div>
   );
 }

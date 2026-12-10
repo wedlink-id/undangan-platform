@@ -284,7 +284,34 @@ export interface OrderRepository {
     orderId: string,
     decision: { action: 'approve' | 'reject'; note?: string | null },
   ): Promise<OrderReviewResult>;
+  /**
+   * Cari order dari `order_id` penyedia (webhook Midtrans). Tanpa aktor karena
+   * dipanggil dari route server yang memverifikasi tanda tangan, bukan sesi.
+   */
+  findByProviderRef(providerRef: string): Promise<OrderDTO | null>;
+  /** Catat referensi transaksi penyedia saat transaksi Snap dibuat. */
+  attachProviderRef(
+    actor: RepoActor,
+    orderId: string,
+    ref: { provider: string; providerRef: string },
+  ): Promise<boolean>;
+  /**
+   * Terapkan hasil notifikasi penyedia. Idempoten: notifikasi yang sama dua kali
+   * tidak mengaktifkan dua kali. Aktor = sistem (`super_admin` tidak dipakai).
+   */
+  settleFromProvider(input: ProviderSettlement): Promise<ProviderSettlementResult>;
 }
+
+export interface ProviderSettlement {
+  providerRef: string;
+  outcome: 'approved' | 'rejected';
+  providerStatus: string;
+  paidAt?: string | null;
+}
+
+export type ProviderSettlementResult =
+  | { ok: true; orderId: string; invitationId: string; alreadyApplied: boolean }
+  | { ok: false; code: 'not_found' | 'invalid_state' };
 
 export interface ProfileRepository {
   get(id: string): Promise<ProfileDTO | null>;
