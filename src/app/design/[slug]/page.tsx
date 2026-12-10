@@ -4,7 +4,10 @@ import { breadcrumbJsonLd, collectionJsonLd, marketingOgImage } from '@/lib/seo/
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CatalogCard } from '@/components/catalog/CatalogCard';
+import { CompareToggle } from '@/components/catalog/CompareToggle';
+import { FavoriteButton } from '@/components/catalog/FavoriteButton';
 import { EmbeddedDemo } from '@/components/catalog/EmbeddedDemo';
+import { CompareBar } from '@/components/marketing/CompareBar';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { ThemeGallery } from '@/components/catalog/ThemeGallery';
@@ -205,6 +208,10 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
                   {t('catalog.usageCount', { count: theme.usageCount30d })}
                 </p>
               ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="detail-actions">
+                <CompareToggle slug={theme.slug} />
+                <FavoriteButton slug={theme.slug} className="border border-black/10" />
+              </div>
             </div>
 
             {/* "Buat undangan" sudah jadi CTA utama di galeri (ThemeGallery),
@@ -426,6 +433,7 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
           </p>
         </section>
       </main>
+      <CompareBar />
       <SiteFooter />
     </>
   );

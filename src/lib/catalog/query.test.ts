@@ -115,6 +115,12 @@ describe('parseCatalogSearch', () => {
   it('membatasi panjang q', () => {
     expect(parseCatalogSearch({ q: 'a'.repeat(200) }).q).toHaveLength(60);
   });
+
+  it('membaca filter favorit dari URL', () => {
+    expect(parseCatalogSearch({ favorit: '1' }).favorit).toBe(true);
+    expect(parseCatalogSearch({ favorit: '0' }).favorit).toBe(false);
+    expect(parseCatalogSearch({}).favorit).toBe(false);
+  });
 });
 
 describe('toCatalogSearch', () => {
@@ -141,8 +147,13 @@ describe('toCatalogSearch', () => {
       warna: ['kuning'],
       paket: ['luxury'],
       q: 'emas',
+      favorit: false,
     };
     expect(parseCatalogSearch(new URLSearchParams(toCatalogSearch(filters)))).toEqual(filters);
+  });
+
+  it('menulis favorit=1 hanya saat aktif', () => {
+    expect(toCatalogSearch({ ...EMPTY_FILTERS, favorit: true })).toBe('?favorit=1');
   });
 });
 

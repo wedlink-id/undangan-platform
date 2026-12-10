@@ -8,6 +8,8 @@ import { useState } from 'react';
 import { getTranslator } from '@/lib/i18n';
 import type { CatalogTheme } from '@/lib/catalog/types';
 import { cn } from '@/lib/utils';
+import { CompareToggle } from '@/components/catalog/CompareToggle';
+import { FavoriteButton } from '@/components/catalog/FavoriteButton';
 
 const t = getTranslator('id');
 
@@ -107,17 +109,11 @@ export function CatalogCard({
         ))}
       </div>
       <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-white/85 shadow-sm"
+        className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5"
+        data-testid={`card-actions-${theme.slug}`}
       >
-        <svg viewBox="0 0 24 24" className="size-3.5" fill="none">
-          <path
-            d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-          <circle cx="12" cy="12" r="2.6" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
+        <FavoriteButton slug={theme.slug} />
+        <CompareToggle slug={theme.slug} compact />
       </span>
 
       <div className="flex flex-1 flex-col gap-2 p-3.5">

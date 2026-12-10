@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }> = [
     { path: '/', priority: 1, changeFrequency: 'weekly' },
     { path: '/design', priority: 0.9, changeFrequency: 'weekly' },
+    { path: '/design/kuis', priority: 0.5, changeFrequency: 'monthly' },
     { path: '/pricelist', priority: 0.9, changeFrequency: 'monthly' },
     { path: '/portofolio', priority: 0.8, changeFrequency: 'weekly' },
     { path: '/testimoni', priority: 0.6, changeFrequency: 'weekly' },

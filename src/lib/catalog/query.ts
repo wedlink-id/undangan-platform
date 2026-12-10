@@ -50,6 +50,8 @@ export interface CatalogFilters {
   warna: string[];
   paket: string[];
   q: string;
+  /** Hanya tampilkan tema yang disimpan di favorit (localStorage, Fase 26B). */
+  favorit?: boolean;
 }
 
 export const EMPTY_FILTERS: CatalogFilters = {
@@ -58,6 +60,7 @@ export const EMPTY_FILTERS: CatalogFilters = {
   warna: [],
   paket: [],
   q: '',
+  favorit: false,
 };
 
 function splitList(value: unknown): string[] {
@@ -92,6 +95,7 @@ export function parseCatalogSearch(
     warna: [...new Set(rawWarna.filter((id) => COLOR_IDS.has(id)))],
     paket: [...new Set(rawPaket.filter((id) => PAKET_IDS.has(id)))],
     q: (qValue ?? '').trim().slice(0, 60),
+    favorit: get('favorit') === '1',
   };
 }
 
@@ -105,6 +109,7 @@ export function toCatalogSearch(filters: CatalogFilters): string {
   if (filters.warna.length > 0) parts.push(`warna=${[...filters.warna].sort().join(',')}`);
   if (filters.paket.length > 0) parts.push(`paket=${[...filters.paket].sort().join(',')}`);
   if (filters.q) parts.push(`q=${encodeURIComponent(filters.q)}`);
+  if (filters.favorit) parts.push('favorit=1');
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 
@@ -113,7 +118,8 @@ export function isFilterActive(filters: CatalogFilters): boolean {
     filters.gaya.length > 0 ||
     filters.warna.length > 0 ||
     filters.paket.length > 0 ||
-    filters.q.length > 0
+    filters.q.length > 0 ||
+    Boolean(filters.favorit)
   );
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getTranslator } from '@/lib/i18n';
 import { COLOR_CHIPS } from '@/lib/catalog/colors';
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { CatalogCard } from '@/components/catalog/CatalogCard';
 import { CatalogRow } from '@/components/catalog/CatalogRow';
 import { LazyRow } from '@/components/catalog/LazyRow';
+import { useFavorites } from '@/components/catalog/useFavorites';
 
 const t = getTranslator('id');
 
@@ -80,7 +82,14 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
 
   const counts = chipCounts(themes);
   const active = isFilterActive(filters);
-  const results = active ? filterThemes(themes, filters) : [];
+  const favorites = useFavorites();
+  const favoriteSet = new Set(favorites.slugs);
+  const baseResults = active ? filterThemes(themes, filters) : [];
+  // Filter favorit diterapkan setelah filter katalog biasa: semantiknya tetap
+  // AND (tema harus cocok filter DAN tersimpan di peramban ini).
+  const results = filters.favorit
+    ? baseResults.filter((theme) => favoriteSet.has(theme.slug))
+    : baseResults;
   const suggestions = emptyStateSuggestions(filters, themes);
 
   return (
@@ -138,6 +147,41 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
             ⌕
           </span>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          data-testid="catalog-favorites-toggle"
+          aria-pressed={Boolean(filters.favorit)}
+          onClick={() => navigate({ ...filters, favorit: !filters.favorit, q: query })}
+          className={cn(
+            'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+            filters.favorit
+              ? 'border-[#e11d48] bg-[#e11d48] text-white'
+              : 'border-black/10 bg-white text-black/70 hover:border-[#e11d48]',
+          )}
+        >
+          <span aria-hidden="true">♥</span>
+          {t('catalog.favoritesShow')}
+          {favorites.ready && favorites.count > 0 ? (
+            <span
+              className={cn(
+                'rounded-full px-1.5 text-[0.62rem] tabular-nums',
+                filters.favorit ? 'bg-white/20' : 'bg-black/[0.06]',
+              )}
+            >
+              {favorites.count}
+            </span>
+          ) : null}
+        </button>
+        <Link
+          href="/design/kuis"
+          data-testid="catalog-quiz-link"
+          className="inline-flex min-h-10 items-center rounded-full border border-black/10 bg-white px-3.5 text-xs font-semibold text-black/70 hover:border-black/30"
+        >
+          {t('catalog.quizCta')}
+        </Link>
       </div>
 
       {filters.tab === 'acara-lain' ? (
@@ -274,6 +318,24 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
                 </li>
               ))}
             </ul>
+          ) : filters.favorit ? (
+            <div
+              data-testid="catalog-favorites-empty"
+              className="rounded-[20px] border border-dashed border-black/15 bg-white/70 p-8 text-center"
+            >
+              <p className="font-display text-lg">{t('catalog.favoritesTitle')}</p>
+              <p className="text-muted mx-auto mt-1 max-w-sm text-sm">
+                {t('catalog.favoritesEmpty')}
+              </p>
+              <p className="text-muted mt-2 text-[0.68rem]">{t('catalog.favoritesSavedLocally')}</p>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="mt-4 rounded-full bg-black px-4 py-1.5 text-xs font-semibold text-white"
+              >
+                {t('catalog.clearAll')}
+              </button>
+            </div>
           ) : (
             <div
               data-testid="catalog-empty"

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { marketingOgImage } from '@/lib/seo/jsonld';
 import { CatalogBrowser } from '@/components/catalog/CatalogBrowser';
+import { CompareBar } from '@/components/marketing/CompareBar';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { FloatingConsult } from '@/components/catalog/FloatingConsult';
@@ -56,6 +58,13 @@ export default async function DesignCatalogPage({
             <span className="font-script text-primary">{t('catalog.titleAccent')}</span>
           </h1>
           <p className="text-muted mt-2 text-sm">{t('catalog.intro')}</p>
+          <Link
+            href="/design/kuis"
+            data-testid="quiz-cta"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#be123c]/40 bg-[#e11d48]/[0.06] px-4 text-xs font-semibold text-[#be123c]"
+          >
+            {t('catalog.quizCta')}
+          </Link>
         </section>
 
         <div className="mt-6">
@@ -79,6 +88,7 @@ export default async function DesignCatalogPage({
         <FloatingConsult waHref={DESIGN_CUSTOM_WA} />
         <SocialProofToast stats={socialProof} />
       </main>
+      <CompareBar />
       <SiteFooter />
     </>
   );
