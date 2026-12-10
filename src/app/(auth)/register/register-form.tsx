@@ -104,6 +104,9 @@ export function RegisterForm({ next, asVendor = false }: { next?: string; asVend
         </Field>
 
         {state.status === 'error' && state.message ? <Alert>{state.message}</Alert> : null}
+        {state.status === 'success' && state.message ? (
+          <Alert tone="success">{state.message}</Alert>
+        ) : null}
 
         <Button type="submit" disabled={isPending} className="w-full">
           {isPending ? 'Mendaftar…' : 'Daftar'}

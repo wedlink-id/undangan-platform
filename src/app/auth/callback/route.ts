@@ -1,6 +1,20 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import type { EmailOtpType } from '@supabase/supabase-js';
 import { env, isSupabaseConfigured } from '@/lib/env';
+
+const OTP_TYPES: readonly EmailOtpType[] = [
+  'signup',
+  'invite',
+  'magiclink',
+  'recovery',
+  'email_change',
+  'email',
+];
+
+function isOtpType(value: string | null): value is EmailOtpType {
+  return value !== null && (OTP_TYPES as readonly string[]).includes(value);
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +31,8 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code');
+  const tokenHash = request.nextUrl.searchParams.get('token_hash');
+  const type = request.nextUrl.searchParams.get('type');
   const nextParam = request.nextUrl.searchParams.get('next') ?? '/configuration';
   const next =
     nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/configuration';
@@ -25,7 +41,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL('/login?error=auth-tidak-tersedia', request.url));
   }
 
-  if (!code) {
+  if (!code && !tokenHash) {
     return NextResponse.redirect(new URL('/login?error=tautan-tidak-valid', request.url));
   }
 
@@ -48,8 +64,18 @@ export async function GET(request: NextRequest) {
     },
   );
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) {
+  // Dua bentuk tautan didukung:
+  // - `?code=` dari alur PKCE (email bawaan Supabase untuk aplikasi ini),
+  // - `?token_hash=&type=` dari tautan yang dibuat Admin API / template email
+  //   kustom. Fragmen implicit (`#access_token`) tidak bisa dibaca server.
+  const result = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : await supabase.auth.verifyOtp({
+        token_hash: tokenHash as string,
+        type: isOtpType(type) ? type : 'recovery',
+      });
+
+  if (result.error) {
     return NextResponse.redirect(new URL('/login?error=tautan-kedaluwarsa', request.url));
   }
 

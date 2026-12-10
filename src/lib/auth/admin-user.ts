@@ -110,6 +110,17 @@ export async function createRecoveryLink(input: {
     options: { redirectTo },
   });
 
-  if (error || !data?.properties?.action_link) return null;
-  return data.properties.action_link;
+  const properties = data?.properties;
+  if (error || !properties?.hashed_token) return null;
+
+  /**
+   * `action_link` memakai alur implicit (token di fragmen URL) yang tidak bisa
+   * dibaca Route Handler. Aplikasi ini memakai alur server (PKCE/OTP), jadi
+   * kirim tautan yang membawa `token_hash` ke callback kita sendiri.
+   */
+  return `${origin}/auth/callback?token_hash=${encodeURIComponent(
+    properties.hashed_token,
+  )}&type=${encodeURIComponent(properties.verification_type ?? 'recovery')}&next=${encodeURIComponent(
+    input.next ?? '/configuration',
+  )}`;
 }
