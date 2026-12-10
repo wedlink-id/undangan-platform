@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { NewInvitationForm } from '@/app/(dashboard)/configuration/new/new-invitation-form';
 import { requireSession } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 
 export const metadata: Metadata = { title: 'Buat undangan', robots: { index: false } };
 
@@ -13,13 +13,15 @@ export default async function NewInvitationPage({
 }) {
   const session = await requireSession('/configuration/new');
   const { theme, owner } = await searchParams;
-  const themes = await getRepositories().themes.listPublished();
+  const themes = await (await getUserRepositories()).themes.listPublished();
 
   // Vendor membuat undangan atas nama klien: pastikan klien ini miliknya.
   let ownerProfile: { id: string; fullName: string } | null = null;
   if (owner && session.role === 'reseller') {
-    const clients = await getRepositories()
-      .profiles.listByReseller(session.id)
+    const clients = await (
+      await getUserRepositories()
+    ).profiles
+      .listByReseller(session.id)
       .catch(() => []);
     const profile = clients.find((item) => item.id === owner);
     if (profile) ownerProfile = { id: profile.id, fullName: profile.fullName };

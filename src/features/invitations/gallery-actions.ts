@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { requireSession } from '@/lib/auth/session';
 import { checkGalleryLimit } from '@/lib/plans/limits';
 import type { GalleryItem } from '@/lib/zod-schemas/content';
@@ -51,7 +51,7 @@ export async function addGalleryImageAction(
     return { status: 'error', code: 'invalid', message: parsed.error.issues[0]?.message };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) {
     return { status: 'error', code: 'forbidden', message: 'Undangan bukan milik Anda.' };
@@ -114,7 +114,7 @@ export async function removeGalleryImageAction(
     return { status: 'error', code: 'invalid', message: parsed.error.issues[0]?.message };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) {
     return { status: 'error', code: 'forbidden', message: 'Undangan bukan milik Anda.' };

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { getTranslator } from '@/lib/i18n';
 
 const t = getTranslator('id');
@@ -9,10 +9,9 @@ export const metadata: Metadata = { title: 'Log aksi · Admin', robots: { index:
 
 export default async function AdminLogPage() {
   const session = await requireRole(['super_admin']);
-  const entries = await getRepositories().adminActions.list(
-    { id: session.id, role: session.role },
-    100,
-  );
+  const entries = await (
+    await getUserRepositories()
+  ).adminActions.list({ id: session.id, role: session.role }, 100);
 
   return (
     <div className="space-y-4">

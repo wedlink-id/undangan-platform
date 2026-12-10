@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ActivatePanel } from '@/components/payments/ActivatePanel';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { withSignedProofs } from '@/lib/storage/proof-urls';
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export default async function ActivatePage({ params }: { params: Promise<{ inv: 
     redirect(`/configuration/${invitation.id}?menu=dashboard`);
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const [plans, rawOrders] = await Promise.all([
     repositories.plans.listActive(),

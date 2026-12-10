@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 
 export const metadata: Metadata = { title: 'Klien vendor', robots: { index: false } };
 
@@ -14,7 +14,7 @@ export default async function MitraClientPage({ params }: { params: Promise<{ id
   const { id } = await params;
   const session = await requireRole(['reseller', 'super_admin']);
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const profiles = await repositories.profiles.listByReseller(session.id).catch(() => []);
   const profile = profiles.find((item) => item.id === id) ?? null;
   if (!profile) notFound();

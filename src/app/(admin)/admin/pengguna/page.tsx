@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AdminInvitations, AdminProfiles } from '@/components/admin/AdminPeople';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { getTranslator } from '@/lib/i18n';
 
 const t = getTranslator('id');
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Pengguna · Admin', robots: { index:
 export default async function AdminUsersPage() {
   const session = await requireRole(['super_admin']);
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const [profiles, invitations] = await Promise.all([
     repositories.profiles.listAll(actor),
     repositories.invitations.list(actor),

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireSession } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { GalleryEditor } from './gallery-editor';
 
 export const metadata: Metadata = { title: 'Galeri Undangan' };
@@ -11,7 +11,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ inv: s
   const session = await requireSession();
   const { inv } = await params;
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
 
   const invitation = await repositories.invitations.get(actor, inv);
   if (!invitation) notFound();

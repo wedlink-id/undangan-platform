@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { requireSession } from '@/lib/auth/session';
 
 /** Moderasi ucapan oleh pemilik/reseller (Q8). */
@@ -24,11 +24,9 @@ export async function setWishVisibilityAction(formData: FormData): Promise<void>
   if (!parsed.success) return;
 
   try {
-    await getRepositories().wishes.moderate(
-      actor,
-      parsed.data.wishId,
-      parsed.data.approved === 'true',
-    );
+    await (
+      await getUserRepositories()
+    ).wishes.moderate(actor, parsed.data.wishId, parsed.data.approved === 'true');
   } catch {
     return;
   }

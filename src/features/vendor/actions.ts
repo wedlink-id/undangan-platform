@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { createMockUser } from '@/lib/auth/mock-store';
 import { sendEmail } from '@/lib/email';
@@ -83,7 +83,7 @@ export async function updateVendorProfileAction(input: unknown): Promise<VendorA
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Data profil tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const vendor = await repositories.vendors.getOwn({ id: session.id, role: session.role });
     if (!vendor) return fail('Profil vendor belum ada.');
 
@@ -113,7 +113,7 @@ export async function setVendorPriceAction(input: unknown): Promise<VendorAction
   if (!parsed.success) return fail('Harga jual tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const plans = await repositories.plans.listActive();
     const plan = plans.find((item) => item.tier === parsed.data.plan);
     if (!plan) return fail('Paket tidak ditemukan.');
@@ -173,7 +173,7 @@ export async function createClientAccountAction(input: unknown): Promise<CreateC
   if (!created.ok) return { status: 'error', message: created.message };
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     await repositories.profiles.ensureProfile({
       id: created.user.id,
       fullName: created.user.fullName,
@@ -225,7 +225,7 @@ export async function createVendorProfileAction(input: unknown): Promise<VendorA
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Data usaha tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const existing = await repositories.vendors.getOwn({ id: session.id, role: session.role });
     if (existing) return fail('Profil usaha sudah ada.');
     if (!(await repositories.vendors.isSlugAvailable(parsed.data.slug))) {

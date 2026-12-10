@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AdminPlanForm } from '@/components/admin/AdminPlanForm';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { getTranslator } from '@/lib/i18n';
 
 const t = getTranslator('id');
@@ -21,7 +21,7 @@ function describe(change: Record<string, unknown>): string {
 export default async function AdminPlansPage() {
   const session = await requireRole(['super_admin']);
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const [plans, changes] = await Promise.all([
     repositories.plans.listAll(actor),
     repositories.plans.listChanges(actor, 30),

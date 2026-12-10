@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { requireSession, type SessionUser } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import type { GuestDTO, InvitationDTO, RepoActor } from '@/types/dto';
 
 /**
@@ -16,10 +16,9 @@ export interface DashboardInvitation {
 export const loadInvitationForDashboard = cache(
   async (invitationId: string): Promise<DashboardInvitation> => {
     const session = await requireSession(`/configuration/${invitationId}`);
-    const invitation = await getRepositories().invitations.get(
-      { id: session.id, role: session.role },
-      invitationId,
-    );
+    const invitation = await (
+      await getUserRepositories()
+    ).invitations.get({ id: session.id, role: session.role }, invitationId);
     return { session, invitation };
   },
 );
@@ -41,7 +40,7 @@ export async function loadInvitationStats(
   invitation: InvitationDTO,
   actor: RepoActor,
 ): Promise<InvitationStats> {
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const [guests, wishes, plan] = await Promise.all([
     repositories.guests.list(actor, invitation.id).catch((): GuestDTO[] => []),
     repositories.wishes.listAll(actor, invitation.id).catch(() => []),

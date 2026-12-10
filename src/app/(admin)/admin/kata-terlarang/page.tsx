@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { AdminBlockedWords } from '@/components/admin/AdminBlockedWords';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { getTranslator } from '@/lib/i18n';
 
 const t = getTranslator('id');
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Kata terlarang · Admin', robots: { 
 
 export default async function AdminWordsPage() {
   await requireRole(['super_admin']);
-  const words = await getRepositories().moderation.listWords();
+  const words = await (await getUserRepositories()).moderation.listWords();
 
   return (
     <div className="space-y-4">

@@ -6,7 +6,7 @@ import { env } from '@/lib/env';
 import { preparationProgress, statusBanner } from '@/lib/invitations/draft';
 import { aggregateVisits } from '@/lib/invitations/visits';
 import { planLabelOf } from '@/lib/dashboard/menu';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import type { SessionUser } from '@/lib/auth/session';
 import type { InvitationDTO } from '@/types/dto';
 
@@ -21,7 +21,7 @@ export async function DashboardPanel({
   session: SessionUser;
   invitation: InvitationDTO;
 }) {
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const stats = await loadInvitationStats(invitation, actor);
   const publicUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/${invitation.slug}`;

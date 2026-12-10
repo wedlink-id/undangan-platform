@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { getRepositories } from '@/lib/repositories';
+import { getAdminRepositories } from '@/lib/repositories/server';
 import { assertAuthMode, isSupabaseConfigured } from '@/lib/env';
 import { clearSessionCookie, setSessionCookie } from '@/lib/auth/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -182,7 +182,7 @@ export async function registerAction(
         fieldErrors: { vendorSlug: 'Gunakan huruf kecil, angka, dan tanda hubung.' },
       };
     }
-    if (!(await getRepositories().vendors.isSlugAvailable(vendorSlug))) {
+    if (!(await (await getAdminRepositories()).vendors.isSlugAvailable(vendorSlug))) {
       return {
         status: 'error',
         message: 'Slug usaha sudah dipakai vendor lain.',
@@ -219,16 +219,20 @@ export async function registerAction(
     // Trigger auth.users → profiles mengisi 'client'; untuk vendor kita perlu
     // memperbarui peran menjadi reseller sebelum membuat profil usaha.
     if (wantsVendor) {
-      await getRepositories()
-        .profiles.ensureProfile({
+      await (
+        await getAdminRepositories()
+      ).profiles
+        .ensureProfile({
           id: user.id,
           fullName: parsed.data.fullName,
           email: parsed.data.email,
           role: 'reseller',
         })
         .catch(() => undefined);
-      await getRepositories()
-        .vendors.create({ id: user.id, role: 'reseller' }, { businessName, slug: vendorSlug })
+      await (
+        await getAdminRepositories()
+      ).vendors
+        .create({ id: user.id, role: 'reseller' }, { businessName, slug: vendorSlug })
         .catch(() => undefined);
     }
 
@@ -256,8 +260,10 @@ export async function registerAction(
     return { status: 'error', message: created.message };
   }
 
-  await getRepositories()
-    .profiles.ensureProfile({
+  await (
+    await getAdminRepositories()
+  ).profiles
+    .ensureProfile({
       id: created.user.id,
       fullName: created.user.fullName,
       email: created.user.email,
@@ -268,7 +274,9 @@ export async function registerAction(
 
   if (wantsVendor) {
     try {
-      await getRepositories().vendors.create(
+      await (
+        await getAdminRepositories()
+      ).vendors.create(
         { id: created.user.id, role: 'reseller' },
         { businessName, slug: vendorSlug },
       );

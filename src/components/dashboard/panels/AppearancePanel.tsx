@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { AppearanceEditor } from '@/components/editor/appearance/AppearanceEditor';
 import { DraftProvider } from '@/components/editor/DraftProvider';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { getThemeManifest } from '@/themes/_core/registry';
 import type { InvitationDTO } from '@/types/dto';
 
@@ -13,7 +13,7 @@ export async function AppearancePanel({
   invitation: InvitationDTO;
   formKey: string;
 }) {
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const [themes, plan] = await Promise.all([
     repositories.themes.listPublished(),
     repositories.plans.get(invitation.plan),

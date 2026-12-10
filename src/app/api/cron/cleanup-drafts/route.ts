@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { draftCutoff, isAuthorizedCron } from '@/lib/invitations/cleanup';
-import { getRepositories } from '@/lib/repositories';
+import { getAdminRepositories } from '@/lib/repositories/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const cutoff = draftCutoff();
   try {
-    const result = await getRepositories().invitations.purgeStaleDrafts(cutoff);
+    const result = await (await getAdminRepositories()).invitations.purgeStaleDrafts(cutoff);
     // Log terstruktur satu baris per eksekusi: inilah yang dibaca di Vercel Cron Logs.
     // eslint-disable-next-line no-console -- hasil cron harus tercatat di log platform
     console.info(

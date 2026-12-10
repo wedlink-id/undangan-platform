@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { env, isProduction } from '@/lib/env';
 import { sendOrderDecisionEmail } from '@/lib/email';
@@ -107,7 +107,7 @@ export async function updateThemeAction(input: unknown): Promise<AdminActionResu
 
   const { slug, ...patch } = parsed.data;
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const updated = await repositories.themes.update(
       { id: session.id, role: session.role },
       slug,
@@ -149,7 +149,7 @@ export async function updatePlanAction(input: unknown): Promise<AdminActionResul
   }
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const updated = await repositories.plans.update(
       { id: session.id, role: session.role },
       tier,
@@ -180,7 +180,7 @@ export async function setProfileActiveAction(input: unknown): Promise<AdminActio
   if (!parsed.success) return fail('Data akun tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const done = await repositories.profiles.setActive(
       { id: session.id, role: session.role },
       parsed.data.profileId,
@@ -211,7 +211,7 @@ export async function transferInvitationAction(input: unknown): Promise<AdminAct
   if (!parsed.success) return fail('Data pemindahan tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const done = await repositories.invitations.transferOwner(
       { id: session.id, role: session.role },
       parsed.data.invitationId,
@@ -240,7 +240,7 @@ export async function duplicateInvitationAdminAction(input: unknown): Promise<Ad
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Data duplikat tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const source = await repositories.invitations.get(
       { id: session.id, role: session.role },
       parsed.data.invitationId,
@@ -272,7 +272,7 @@ export async function deleteInvitationAdminAction(input: unknown): Promise<Admin
   if (!parsed.success) return fail('Data penghapusan tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const source = await repositories.invitations.get(
       { id: session.id, role: session.role },
       parsed.data.invitationId,
@@ -303,7 +303,7 @@ export async function addBlockedWordAction(input: unknown): Promise<AdminActionR
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Kata tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     await repositories.moderation.addWord({ id: session.id, role: session.role }, parsed.data.word);
     await repositories.adminActions.log(
       { id: session.id, role: session.role },
@@ -322,7 +322,7 @@ export async function removeBlockedWordAction(input: unknown): Promise<AdminActi
   if (!parsed.success) return fail('Kata tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const done = await repositories.moderation.removeWord(
       { id: session.id, role: session.role },
       parsed.data.word,
@@ -345,7 +345,7 @@ export async function importBlockedWordsAction(input: unknown): Promise<AdminAct
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Daftar kata tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const added = await repositories.moderation.addWords(
       { id: session.id, role: session.role },
       parsed.data.words,
@@ -377,7 +377,7 @@ export async function resendOrderEmailAction(input: unknown): Promise<AdminActio
   if (!parsed.success) return fail('Data email tidak valid.');
 
   try {
-    const repositories = getRepositories();
+    const repositories = await getUserRepositories();
     const orders = await repositories.orders.listForReview({
       id: session.id,
       role: session.role,

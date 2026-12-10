@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth/session';
 import { buildDefaultContent } from '@/lib/content/defaults';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { validateSlug } from '@/lib/slug/blocklist';
 import { contentSchema } from '@/lib/zod-schemas/content';
@@ -56,7 +56,7 @@ export async function saveDraftAction(input: {
     };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   try {
     const current = await repositories.invitations.get(actor, parsed.data.invitationId);
     if (!current) {
@@ -158,7 +158,7 @@ export async function checkSlugAction(rawSlug: string): Promise<SlugCheckResult>
   const invalid = validateSlug(slug);
   if (invalid) return { available: false, slug, message: invalid };
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   try {
     const available = await repositories.invitations.isSlugAvailable(slug);
     return {
@@ -239,7 +239,7 @@ export async function createInvitationAction(
     };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   let themeTier: PlanTier = 'basic';
   try {
     const theme = await repositories.themes.get(parsed.data.themeSlug);
@@ -299,7 +299,7 @@ export async function saveSectionsAction(input: unknown): Promise<SectionsSaveRe
     return { status: 'error', message: 'Data urutan section tidak valid.' };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
   const plan = await repositories.plans.get(invitation.plan);
@@ -344,7 +344,7 @@ export async function applyThemeAction(input: {
   if (!parsed.success) return { status: 'error', message: 'Data tema tidak valid.' };
   if (!hasTheme(parsed.data.themeSlug)) return { status: 'error', message: 'Tema tidak dikenal.' };
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -398,7 +398,7 @@ export async function updateSettingsAction(input: unknown): Promise<SettingsActi
     return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
   const plan = await repositories.plans.get(invitation.plan);
@@ -478,7 +478,7 @@ export async function updateSettingsAction(input: unknown): Promise<SettingsActi
 /* -------------------------------------------------------------------------- */
 
 async function uniqueSlug(base: string): Promise<string> {
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const trimmed = base.slice(0, 50);
   let candidate = `${trimmed}-copy`;
   let index = 2;
@@ -495,7 +495,7 @@ export async function duplicateInvitationAction(
 ): Promise<{ status: 'error'; message: string }> {
   const session = await requireSession();
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -526,7 +526,7 @@ export async function deleteInvitationAction(
     return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -565,8 +565,10 @@ export async function setPortfolioConsentAction(input: unknown): Promise<Portfol
     .safeParse(input);
   if (!parsed.success) return { status: 'error', message: 'Data izin tidak valid.' };
 
-  const ok = await getRepositories()
-    .invitations.setPortfolioConsent(actor, parsed.data.invitationId, parsed.data.consent)
+  const ok = await (
+    await getUserRepositories()
+  ).invitations
+    .setPortfolioConsent(actor, parsed.data.invitationId, parsed.data.consent)
     .catch(() => false);
 
   if (!ok) return { status: 'error', message: 'Izin gagal disimpan.' };

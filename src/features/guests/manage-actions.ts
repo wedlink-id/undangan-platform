@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { checkGuestLimit } from '@/lib/plans/limits';
 import { makeGuestCode } from '@/lib/guests/code';
@@ -52,7 +52,7 @@ export async function updateGuestAction(
     return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -85,7 +85,7 @@ export async function updateGuestAction(
 export async function deleteGuestAction(guestId: string): Promise<GuestActionResult> {
   const session = await requireSession();
   const actor = { id: session.id, role: session.role };
-  const ok = await getRepositories().guests.remove(actor, guestId);
+  const ok = await (await getUserRepositories()).guests.remove(actor, guestId);
   return ok
     ? { status: 'success', message: 'Tamu dihapus.' }
     : { status: 'error', message: 'Tamu tidak ditemukan.' };
@@ -104,7 +104,7 @@ export async function bulkGuestAction(input: unknown): Promise<GuestActionResult
   const parsed = bulkSchema.safeParse(input);
   if (!parsed.success) return { status: 'error', message: 'Data aksi massal tidak valid.' };
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -161,7 +161,7 @@ export async function importGuestsAction(input: unknown): Promise<ImportResult> 
     };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
   const plan = await repositories.plans.get(invitation.plan);
@@ -273,7 +273,7 @@ export async function createGroupAction(
     };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -305,7 +305,7 @@ export async function saveGroupOverrideAction(input: unknown): Promise<GuestActi
   const parsed = overrideSchema.safeParse(input);
   if (!parsed.success) return { status: 'error', message: 'Data grup tidak valid.' };
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -333,9 +333,9 @@ export async function deleteGroupAction(
 ): Promise<GuestActionResult> {
   const session = await requireSession();
   const actor = { id: session.id, role: session.role };
-  const invitation = await getRepositories().invitations.get(actor, invitationId);
+  const invitation = await (await getUserRepositories()).invitations.get(actor, invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
-  const ok = await getRepositories().guestGroups.removeGroup(actor, groupId);
+  const ok = await (await getUserRepositories()).guestGroups.removeGroup(actor, groupId);
   if (ok) revalidatePath(`/configuration/${invitation.id}/guests`);
   return ok
     ? { status: 'success', message: 'Grup dihapus.' }
@@ -360,7 +360,7 @@ export async function regenerateCodesAction(input: {
     .safeParse(input);
   if (!parsed.success) return { status: 'error', message: 'Data tidak valid.' };
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
   const plan = await repositories.plans.get(invitation.plan);

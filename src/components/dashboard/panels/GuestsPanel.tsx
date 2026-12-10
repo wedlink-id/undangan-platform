@@ -11,7 +11,7 @@ import {
   type SubMenuItem,
 } from '@/lib/dashboard/menu';
 import { DASHBOARD_MENUS } from '@/lib/dashboard/menu';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import type { SessionUser } from '@/lib/auth/session';
 import type { GuestDTO, InvitationDTO, WishDTO } from '@/types/dto';
 
@@ -97,7 +97,7 @@ export async function GuestsPanel({
   invitation: InvitationDTO;
   formKey: string;
 }) {
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const [guests, groups, plan, wishes] = await Promise.all([
     repositories.guests.list(actor, invitation.id).catch((): GuestDTO[] => []),

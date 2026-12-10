@@ -28,6 +28,8 @@ export interface SessionUser {
   fullName: string;
   role: UserRole;
   resellerId: string | null;
+  /** Supabase: email_confirmed_at terisi; mock: magic link sudah dibuka. */
+  emailVerified: boolean;
 }
 
 function safeRole(value: unknown): UserRole {
@@ -60,6 +62,7 @@ async function readSupabaseSession(): Promise<SessionUser | null> {
     fullName: profile?.full_name ?? metadataName ?? '',
     role: safeRole(profile?.role),
     resellerId: profile?.reseller_id ?? null,
+    emailVerified: Boolean(user.email_confirmed_at || user.confirmed_at),
   };
 }
 
@@ -76,6 +79,7 @@ async function readMockSession(): Promise<SessionUser | null> {
     fullName: user.fullName,
     role: user.role,
     resellerId: user.resellerId,
+    emailVerified: user.emailVerified !== false,
   };
 }
 

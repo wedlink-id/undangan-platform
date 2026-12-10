@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { requireSession } from '@/lib/auth/session';
 import { coupleTitle } from '@/lib/content/defaults';
 import { preparationProgress } from '@/lib/invitations/draft';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 
 export const metadata: Metadata = { title: 'Undangan saya', robots: { index: false } };
 
@@ -27,7 +27,7 @@ const PLAN_LABEL = {
 export default async function ConfigurationPage() {
   const session = await requireSession();
   const actor = { id: session.id, role: session.role };
-  const invitations = await getRepositories().invitations.list(actor);
+  const invitations = await (await getUserRepositories()).invitations.list(actor);
 
   return (
     <div className="min-h-dvh bg-[#f6f1f3]">

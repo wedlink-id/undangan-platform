@@ -4,8 +4,7 @@ import { revalidatePath } from 'next/cache';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { requireRole, requireSession } from '@/lib/auth/session';
-import { isEmailVerified } from '@/lib/auth/mock-store';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { quoteOrder } from '@/lib/payments/pricing';
 import { buildProofKey, validateProofFile, type ProofExtension } from '@/lib/payments/proof';
@@ -43,7 +42,7 @@ export async function createOrderAction(input: unknown): Promise<CreateOrderResu
 
   // Akun dari onboarding tanpa kata sandi (Fase 25B) wajib memverifikasi email
   // sebelum mengaktifkan undangan; draf tetap bisa dipakai selama trial.
-  if (!isEmailVerified(session.id)) {
+  if (!session.emailVerified) {
     return {
       status: 'error',
       message:
@@ -56,7 +55,7 @@ export async function createOrderAction(input: unknown): Promise<CreateOrderResu
     return { status: 'error', message: 'Terlalu banyak permintaan. Coba lagi beberapa saat.' };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
@@ -133,7 +132,7 @@ export async function submitProofAction(formData: FormData): Promise<SubmitProof
   const validation = validateProofFile({ mime: file.type, size: file.size, filename: file.name });
   if (!validation.ok) return { status: 'error', message: validation.message };
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const order = await repositories.orders.get(actor, parsed.data.orderId);
   if (!order) return { status: 'error', message: 'Order tidak ditemukan.' };
 
@@ -223,7 +222,7 @@ async function reviewOrder(
     return { status: 'error', message: 'Alasan penolakan wajib diisi.' };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   try {
     const result = await repositories.orders.review(actor, parsed.data.orderId, {
       action,

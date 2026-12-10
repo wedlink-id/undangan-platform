@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { VendorPriceForm } from '@/components/vendor/VendorPriceForm';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { vendorLevel } from '@/lib/vendor/format';
 
 export const metadata: Metadata = { title: 'Harga jual', robots: { index: false } };
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Harga jual', robots: { index: false 
 export default async function MitraHargaPage() {
   const session = await requireRole(['reseller', 'super_admin']);
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const [plans, prices, invitations] = await Promise.all([
     repositories.plans.listActive(),
     repositories.vendors.listPrices(actor).catch(() => []),

@@ -12,7 +12,7 @@ import { buildDefaultContent } from '@/lib/content/defaults';
 import { sendEmail } from '@/lib/email';
 
 import { slugify } from '@/lib/utils';
-import { getRepositories } from '@/lib/repositories';
+import { getAdminRepositories } from '@/lib/repositories/server';
 import { getClientIp, isHoneypotFilled, rateLimitPair } from '@/lib/rate-limit';
 import { draftSlug, firstFreeSlug, splitCoupleName } from '@/features/onboarding/logic';
 import { validateSlug } from '@/lib/slug/blocklist';
@@ -107,7 +107,7 @@ export async function startOnboardingAction(
     };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getAdminRepositories();
   const theme = await repositories.themes.get(themeSlug);
   if (!theme || !theme.isPublished) {
     return {

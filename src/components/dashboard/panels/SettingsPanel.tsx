@@ -5,7 +5,7 @@ import { SettingsForms } from '@/components/editor/settings/SettingsForms';
 import { LanguageForm } from '@/components/dashboard/panels/LanguageForm';
 import { planLabelOf } from '@/lib/dashboard/menu';
 import { env } from '@/lib/env';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import type { InvitationDTO } from '@/types/dto';
 
 function timezoneOf(value: string): 'WIB' | 'WITA' | 'WIT' {
@@ -20,7 +20,7 @@ export async function SettingsPanel({
   invitation: InvitationDTO;
   formKey: string;
 }) {
-  const plan = await getRepositories().plans.get(invitation.plan);
+  const plan = await (await getUserRepositories()).plans.get(invitation.plan);
   if (!plan) notFound();
   const planLabel = planLabelOf(invitation.plan);
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import sharp from 'sharp';
 import { requireSession } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { checkGalleryLimit } from '@/lib/plans/limits';
 import { canUploadOwnMusic } from '@/lib/music/library';
 import { getStorage } from '@/lib/storage';
@@ -56,7 +56,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const kind = kindRaw;
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const invitation = await repositories.invitations.get(actor, invitationId);
   if (!invitation) {

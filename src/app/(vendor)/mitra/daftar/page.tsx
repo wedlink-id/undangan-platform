@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { VendorSignupForm } from '@/components/vendor/VendorSignupForm';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 
 export const metadata: Metadata = { title: 'Lengkapi profil usaha', robots: { index: false } };
 
 export default async function MitraDaftarPage() {
   const session = await requireRole(['reseller', 'super_admin']);
-  const vendor = await getRepositories().vendors.getOwn({
+  const vendor = await (
+    await getUserRepositories()
+  ).vendors.getOwn({
     id: session.id,
     role: session.role,
   });

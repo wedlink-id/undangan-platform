@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CreateClientForm } from '@/components/vendor/CreateClientForm';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { formatRupiah } from '@/lib/payments/pricing';
 import { vendorLevel } from '@/lib/vendor/format';
 import { VENDOR_LEVELS } from '@/lib/vendor/profit';
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Ringkasan vendor', robots: { index: 
 export default async function MitraPage() {
   const session = await requireRole(['reseller', 'super_admin']);
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const vendor = await repositories.vendors.getOwn(actor);
   const [profiles, invitations, plans, prices] = await Promise.all([
     repositories.profiles.listByReseller(session.id).catch(() => []),

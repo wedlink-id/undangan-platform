@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { VendorProfileForm } from '@/components/vendor/VendorProfileForm';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 
 export const metadata: Metadata = { title: 'Profil usaha', robots: { index: false } };
 
 export default async function MitraProfilPage() {
   const session = await requireRole(['reseller', 'super_admin']);
-  const vendor = await getRepositories().vendors.getOwn({
+  const vendor = await (
+    await getUserRepositories()
+  ).vendors.getOwn({
     id: session.id,
     role: session.role,
   });

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AdminOrders } from '@/components/admin/AdminOrders';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { formatRupiah } from '@/lib/payments/pricing';
 import { withSignedProofs } from '@/lib/storage/proof-urls';
 
@@ -12,7 +12,9 @@ export default async function AdminOrdersPage() {
   const session = await requireRole(['super_admin']);
   // Bukti transfer disimpan privat: tautan berumur pendek dibuat di server.
   const orders = await withSignedProofs(
-    await getRepositories().orders.listForReview({
+    await (
+      await getUserRepositories()
+    ).orders.listForReview({
       id: session.id,
       role: session.role,
     }),

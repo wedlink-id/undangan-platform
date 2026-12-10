@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { requireSession } from '@/lib/auth/session';
 import { checkAddGuest } from '@/features/guests/limit-rules';
 
@@ -55,7 +55,7 @@ export async function addGuestAction(
     };
   }
 
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) {
     return { status: 'error', message: 'Undangan tidak ditemukan atau bukan milik Anda.' };

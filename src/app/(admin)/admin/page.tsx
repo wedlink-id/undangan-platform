@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { Badge, Card } from '@/components/ui/card';
 import { formatRupiah } from '@/lib/payments/pricing';
 import { getTranslator } from '@/lib/i18n';
@@ -33,7 +33,7 @@ function dailySeries(dates: string[], days: number, now = new Date()): number[] 
 export default async function AdminPage() {
   const session = await requireRole(['super_admin']);
   const actor = { id: session.id, role: session.role };
-  const repositories = getRepositories();
+  const repositories = await getUserRepositories();
   const [plans, invitations, themes, orders] = await Promise.all([
     repositories.plans.listAll(actor),
     repositories.invitations.list(actor),

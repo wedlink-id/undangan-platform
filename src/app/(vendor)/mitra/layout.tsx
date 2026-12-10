@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { requireRole } from '@/lib/auth/session';
-import { getRepositories } from '@/lib/repositories';
+import { getUserRepositories } from '@/lib/repositories/server';
 
 export const metadata: Metadata = { title: 'Area vendor', robots: { index: false, follow: false } };
 
@@ -19,7 +19,9 @@ const NAV = [
  */
 export default async function VendorLayout({ children }: { children: ReactNode }) {
   const session = await requireRole(['reseller', 'super_admin']);
-  const vendor = await getRepositories().vendors.getOwn({ id: session.id, role: session.role });
+  const vendor = await (
+    await getUserRepositories()
+  ).vendors.getOwn({ id: session.id, role: session.role });
   if (session.role === 'reseller' && !vendor) redirect('/mitra/daftar');
 
   return (
