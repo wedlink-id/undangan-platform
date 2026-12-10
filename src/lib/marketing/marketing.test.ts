@@ -8,7 +8,12 @@ import {
   MATRIX_GROUPS,
 } from '@/lib/marketing/plan-matrix';
 import { planFeatureCount, planFeatureLines, planHighlights } from '@/lib/marketing/plan-features';
-import { computeMarketingStats, statItems, USAGE_DISPLAY_MIN } from '@/lib/marketing/stats';
+import {
+  computeMarketingStats,
+  statCaption,
+  statItems,
+  USAGE_DISPLAY_MIN,
+} from '@/lib/marketing/stats';
 import type { CatalogTheme } from '@/lib/catalog/types';
 import type { PlanRecord } from '@/types/dto';
 
@@ -157,5 +162,23 @@ describe('angka bukti sosial', () => {
     const stats = computeMarketingStats([], []);
     expect(stats.cheapestPrice).toBeNull();
     expect(stats.plans).toBe(0);
+  });
+});
+
+describe('statCaption', () => {
+  it('memakai jumlah tema siap pakai selama pemakaian belum melewati ambang', () => {
+    const stats = computeMarketingStats(
+      [theme({ slug: 'a' }), theme({ slug: 'b', usageCount30d: USAGE_DISPLAY_MIN - 1 })],
+      [],
+    );
+    expect(stats.invitationsLast30d).toBeNull();
+    expect(statCaption(stats)).toContain('2 tema siap pakai');
+    expect(statCaption(stats)).toContain(String(USAGE_DISPLAY_MIN));
+  });
+
+  it('menyebut pemakaian nyata setelah ambang terlampaui', () => {
+    const stats = computeMarketingStats([theme({ usageCount30d: USAGE_DISPLAY_MIN + 5 })], []);
+    expect(statCaption(stats)).toContain('pemakaian nyata');
+    expect(statCaption(stats)).not.toContain('tema siap pakai');
   });
 });

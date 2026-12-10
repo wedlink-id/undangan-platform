@@ -58,6 +58,20 @@ export interface StatItem {
 }
 
 /**
+ * Kalimat pendamping angka bukti sosial.
+ *
+ * Selama pemakaian nyata belum mencapai ambang (`USAGE_DISPLAY_MIN`), yang
+ * ditampilkan adalah **jumlah tema siap pakai** — fakta katalog, bukan angka
+ * karangan pengganti jumlah undangan.
+ */
+export function statCaption(stats: MarketingStats): string {
+  if (stats.invitationsLast30d !== null) {
+    return 'Dihitung langsung dari katalog dan pemakaian nyata 30 hari terakhir.';
+  }
+  return `${stats.themes} tema siap pakai. Angka pemakaian undangan baru ditampilkan setelah lebih dari ${USAGE_DISPLAY_MIN} undangan dibuat.`;
+}
+
+/**
  * Daftar angka yang aman ditampilkan. Angka pemakaian hanya muncul saat
  * melewati ambang; tidak ada nilai pengganti palsu.
  */

@@ -6,7 +6,7 @@ import { Reveal } from '@/components/marketing/Reveal';
  * (`statItems`), jadi tidak ada angka karangan; bila daftar kosong section
  * tidak dirender sama sekali.
  */
-export function StatsSection({ items }: { items: StatItem[] }) {
+export function StatsSection({ items, caption }: { items: StatItem[]; caption?: string }) {
   if (items.length === 0) return null;
 
   return (
@@ -31,8 +31,8 @@ export function StatsSection({ items }: { items: StatItem[] }) {
             </Reveal>
           ))}
         </ul>
-        <p className="text-muted mt-2 text-center text-[0.6rem]">
-          Dihitung langsung dari katalog dan paket yang aktif di platform ini.
+        <p className="text-muted mt-2 text-center text-[0.6rem]" data-testid="stats-caption">
+          {caption ?? 'Dihitung langsung dari katalog dan paket yang aktif di platform ini.'}
         </p>
       </div>
     </section>

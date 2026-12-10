@@ -9,7 +9,7 @@ import {
   toMarqueeItem,
   toShowcaseItem,
 } from '@/lib/marketing/featured';
-import { computeMarketingStats, statItems } from '@/lib/marketing/stats';
+import { computeMarketingStats, statCaption, statItems } from '@/lib/marketing/stats';
 import { listApprovedReviews } from '@/lib/reviews/store';
 import { getRepositories } from '@/lib/repositories';
 import { FaqAccordion } from '@/components/marketing/FaqAccordion';
@@ -25,6 +25,9 @@ import { GuestbookSection } from '@/components/marketing/home/GuestbookSection';
 import { HeroSection } from '@/components/marketing/home/HeroSection';
 import { MarqueeSection } from '@/components/marketing/home/MarqueeSection';
 import { PricingSection } from '@/components/marketing/home/PricingSection';
+import { CostSection } from '@/components/marketing/home/CostSection';
+import { ProcessSection } from '@/components/marketing/home/ProcessSection';
+import { VendorTeaser } from '@/components/marketing/home/VendorTeaser';
 import { ShowcaseSection } from '@/components/marketing/home/ShowcaseSection';
 import { StatsSection } from '@/components/marketing/home/StatsSection';
 import { TestimonialsSection } from '@/components/marketing/home/TestimonialsSection';
@@ -91,7 +94,7 @@ export default async function HomePage() {
         <HeroSection mockups={heroMockups} />
 
         {/* 2. Angka bukti sosial — hanya dari data nyata */}
-        <StatsSection items={statItems(stats)} />
+        <StatsSection items={statItems(stats)} caption={statCaption(stats)} />
 
         {/* 3. Marquee portofolio/tema */}
         <MarqueeSection items={marquee} />
@@ -115,6 +118,15 @@ export default async function HomePage() {
 
         {/* 10. Harga */}
         <PricingSection plans={plans} />
+
+        {/* 10b. Kalkulator biaya pembeli — angka dari plans + konfigurasi */}
+        <CostSection plans={plans} />
+
+        {/* 10c. Proses 4 langkah + jaminan */}
+        <ProcessSection />
+
+        {/* 10d. Cuplikan untung vendor (contoh dari harga paket nyata) */}
+        <VendorTeaser plans={plans} />
 
         {/* 11. Testimoni: hanya bila ada ulasan nyata yang lolos moderasi */}
         <TestimonialsSection

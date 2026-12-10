@@ -381,3 +381,43 @@ test.describe('Website marketing (Fase 12A)', () => {
     }
   });
 });
+
+test.describe('Kalkulator biaya & bukti sosial (Fase 26C)', () => {
+  const rupiah = (text: string | null): number => Number((text ?? '').replace(/[^0-9]/g, ''));
+
+  test('rincian biaya = paket + biaya admin, dan berubah saat paket diganti', async ({ page }) => {
+    await open(page, '/');
+    const calc = page.getByTestId('cost-calculator');
+    await calc.scrollIntoViewIfNeeded();
+    await expect(calc).toBeVisible();
+
+    const planLine = rupiah(await page.getByTestId('cost-plan-line').innerText());
+    const admin = rupiah(await page.getByTestId('cost-admin').innerText());
+    const total = rupiah(await page.getByTestId('cost-total').innerText());
+    expect(planLine).toBeGreaterThan(0);
+    expect(total).toBe(planLine + admin);
+
+    // Ganti paket → total ikut berubah (harga dibaca dari tabel plans).
+    const premium = page.getByTestId('cost-plan-premium');
+    if (await premium.count()) {
+      await premium.check({ force: true });
+      const newPlan = rupiah(await page.getByTestId('cost-plan-line').innerText());
+      const newTotal = rupiah(await page.getByTestId('cost-total').innerText());
+      expect(newPlan).not.toBe(planLine);
+      expect(newTotal).toBe(newPlan + admin);
+    }
+  });
+
+  test('proses 4 langkah, jaminan, dan cuplikan vendor tampil', async ({ page }) => {
+    await open(page, '/');
+    await expect(page.getByTestId('process-steps').locator('li')).toHaveCount(4);
+    await expect(page.getByTestId('guarantee-block')).toBeVisible();
+    await expect(page.getByTestId('vendor-teaser')).toBeVisible();
+    await expect(page.getByTestId('vendor-teaser-cta')).toHaveAttribute('href', '/vendor');
+  });
+
+  test('angka bukti sosial menyebut tema siap pakai selama pemakaian < 100', async ({ page }) => {
+    await open(page, '/');
+    await expect(page.getByTestId('stats-caption')).toContainText('tema siap pakai');
+  });
+});

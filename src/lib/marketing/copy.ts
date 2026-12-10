@@ -267,3 +267,78 @@ export const CLOSING = {
   cta: 'Buat undangan gratis',
   secondary: 'Tanya lewat WhatsApp',
 } as const;
+
+/** Kalkulator biaya (docs/22 §2). Angka tidak ditulis di sini — dibaca dari data. */
+export const COST = {
+  eyebrow: 'Hitung dulu',
+  title: 'Tahu totalnya sebelum',
+  titleAccent: 'memilih paket',
+  lead: 'Pilih paket dan add-on yang Anda perlukan. Rinciannya langsung terlihat, termasuk biaya admin — tanpa kejutan di akhir.',
+} as const;
+
+/** Proses 4 langkah (docs/22 §2). */
+export const PROCESS = {
+  eyebrow: 'Alurnya',
+  title: 'Empat langkah,',
+  titleAccent: 'selesai dari HP',
+  lead: 'Tidak perlu aplikasi tambahan dan tidak perlu menunggu admin — semua bisa Anda kerjakan sendiri.',
+  steps: [
+    {
+      id: 'pilih',
+      title: 'Pilih desain',
+      text: 'Buka katalog, coba demo langsung, lalu tentukan tema dan varian warnanya.',
+    },
+    {
+      id: 'isi',
+      title: 'Isi data',
+      text: 'Nama mempelai, jadwal acara, foto, kutipan, dan lokasi — semua lewat form yang sama.',
+    },
+    {
+      id: 'bagikan',
+      title: 'Bagikan',
+      text: 'Kirim tautan umum atau tautan personal per tamu lewat WhatsApp, lengkap dengan nama tamu.',
+    },
+    {
+      id: 'pantau',
+      title: 'Pantau',
+      text: 'Lihat siapa yang membuka, RSVP yang masuk, dan ucapan tamu di dasbor.',
+    },
+  ],
+} as const;
+
+/** Janji/garansi (docs/22 §2) — hanya hal yang memang sudah berlaku di produk. */
+export const GUARANTEE = {
+  title: 'Yang Anda dapat setelah bayar',
+  items: [
+    {
+      id: 'selamanya',
+      title: 'Aktif selamanya',
+      text: 'Sekali bayar per undangan, tanpa langganan bulanan dan tanpa tautan yang mati sendiri.',
+    },
+    {
+      id: 'bisa-diedit',
+      title: 'Bisa diedit kapan saja',
+      text: 'Ganti teks, foto, urutan bagian, bahkan tema — data undangan tidak hilang.',
+    },
+    {
+      id: 'hapus-data',
+      title: 'Data bisa dihapus',
+      text: 'Minta penghapusan undangan beserta data tamunya; tautan lama tidak lagi menampilkan apa pun.',
+    },
+    {
+      id: 'bantuan',
+      title: 'Bantuan manusia',
+      text: 'Ada pertanyaan di tengah persiapan? Hubungi kami lewat WhatsApp yang sama dengan tombol di halaman ini.',
+    },
+  ],
+} as const;
+
+/** Cuplikan program vendor di beranda (docs/22 §2, docs/17). */
+export const VENDOR_TEASER = {
+  eyebrow: 'Untuk vendor',
+  title: 'Jual undangan dengan',
+  titleAccent: 'nama usaha Anda',
+  lead: 'Harga jual Anda tentukan sendiri. Semakin banyak undangan aktif, semakin besar diskon modalnya.',
+  cta: 'Lihat program vendor',
+  note: 'Angka di simulator ini contoh perhitungan dari harga paket dan level yang berlaku sekarang, bukan janji pendapatan.',
+} as const;
