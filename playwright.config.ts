@@ -39,7 +39,8 @@ export default defineConfig({
         // Jangan pernah memakai ulang server lama: build harus dari kode terbaru.
         // Set E2E_REUSE_SERVER=1 bila memang ingin mengulang di server yang sama.
         reuseExistingServer: process.env.E2E_REUSE_SERVER === '1',
-        timeout: 120_000,
+        // Build produksi di mesin ini butuh ~2 menit; 120 dtk terlalu ketat.
+        timeout: 300_000,
         env: {
           // Batas longgar per-IP: semua test paralel datang dari 127.0.0.1, jadi
           // penjaga per-IP tidak boleh ikut menembak. Uji spam memakai batas
@@ -54,6 +55,14 @@ export default defineConfig({
           RATE_LIMIT_LOGIN: '500',
           RATE_LIMIT_LOGIN_WINDOW: '600',
           RATE_LIMIT_WINDOW: '600',
+          // Build produksi (`next start`) mewajibkan AUTH_SECRET untuk menandatangani
+          // cookie sesi mock. Nilai khusus test ini bukan rahasia nyata; tanpa ini
+          // alur onboarding gagal di server e2e. `.env.local` tidak dipakai di CI.
+          AUTH_SECRET: 'e2e-only-test-signing-secret-000000000000',
+          // Batas signup longgar: satu run memakai banyak pendaftaran dari 127.0.0.1.
+          RATE_LIMIT_SIGNUP: '500',
+          RATE_LIMIT_SIGNUP_WINDOW: '600',
+          RATE_LIMIT_SIGNUP_EMAIL: '500',
         },
       },
 });
