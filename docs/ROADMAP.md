@@ -42,7 +42,7 @@ Total ±70 sesi. Urutan baca = urutan kerja yang disarankan.
 |---|---|---|---|---|
 | 7x | Sinkronisasi dokumen (docs/09 nomor fase baru) | P0 | — | 0.5 |
 | 8A | Aktivasi & pembayaran manual + approval admin | P0 | 7, tabel `plans` | 2 |
-| 8B | Pembayaran otomatis Midtrans Snap + webhook | P1 | 8A | 2 |
+| 8B ✔ | Pembayaran otomatis Midtrans Snap + webhook | P1 | 8A | 2 |
 | 9 | Pondasi katalog fleksibel (family / colorway / layout) | P0 | 7, 5B | 3 |
 | 10A | 3 keluarga tema baru (vintage-letter, islami-geometric, javanese-batik) | P0 | 9 | 3 |
 | 10B | 3 keluarga tema baru (bali-ornament, royal-gold, dark-moody) | P0 | 9 | 3 |
@@ -98,9 +98,17 @@ P1 = menaikkan nilai jual & mengurangi kerja manual. P2 = produk baru/add-on.
 - Gating: paket aktif mengatur `features` (dipakai `lib/plans/gating.ts`).
 - Tes: aktivasi mengubah status, approval idempoten, RLS (client A tidak bisa lihat order B).
 
-### Fase 8B — Midtrans Snap + webhook (2 sesi, P1)
-- `/api/webhooks/midtrans` (verifikasi signature, idempoten), biaya admin Rp5.500 dihitung dari konfigurasi.
-- Update status → `active` permanen; email/struk; log transaksi; rekonsiliasi manual.
+### Fase 8B ✔ — Midtrans Snap + webhook (2 sesi, P1) — SELESAI (sandi & webhook)
+- `/api/webhooks/midtrans`: verifikasi tanda tangan SHA512 (waktu-konstan), nominal wajib sama
+  dengan tagihan order, idempoten, log satu baris per notifikasi. Tanpa `MIDTRANS_SERVER_KEY`
+  endpoint menolak semua permintaan (503, fail-closed).
+- Aksi `startSnapPaymentAction` membuat transaksi Snap (order_id `UD-<uuid>-<percobaan>`),
+  menyimpan `provider_ref`, dan tombol “Bayar sekarang” hanya muncul bila kunci tersedia.
+- `settlement`/`capture+accept` → order lunas + undangan aktif permanen; `deny/cancel/expire`
+  → ditolak; `pending`/`refund` tidak mengubah status (refund lewat admin). Biaya admin tetap
+  dari konfigurasi (`NEXT_PUBLIC_PAYMENT_ADMIN_FEE`), bukan hardcode.
+- Belum: uji ujung-ke-ujung memakai kunci sandbox Midtrans (butuh akun), struk/rekonsiliasi
+  manual di panel admin, dan email “pembayaran diterima” terpisah dari email keputusan.
 
 ### Fase 9 — Pondasi katalog fleksibel (3 sesi, P0)
 Sesuai **docs/12 §3** — ini kunci "banyak template tanpa ngoding ulang".

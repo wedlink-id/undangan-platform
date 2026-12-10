@@ -646,3 +646,32 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Belum: toast bukti sosial yang bisa dimatikan (opsional di docs/22) tidak dikerjakan; harga
   add-on menunggu keputusan bisnis pemilik (ROADMAP §6.3 no. 5/8/9); add-on belum bisa dibeli
   karena produknya (buku tamu, Reveal Date, domain) baru dibangun di fase 20/27/18.
+
+## Fase 8B — Pembayaran otomatis Midtrans Snap + webhook
+- Jadi:
+  - **Library murni** `src/lib/payments/midtrans.ts`: pengaturan dari env (`MIDTRANS_SERVER_KEY`,
+    `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION`), `order_id` penyedia berpola
+    `UD-<uuid-order>-<percobaan>` (bisa dipetakan balik ke order), tanda tangan notifikasi
+    SHA512(`order_id + status_code + gross_amount + serverKey`) yang dibandingkan waktu-konstan,
+    pemetaan status (`settlement`/`capture+accept` → lunas, `deny/cancel/expire/failure` → gagal,
+    `pending`/`refund` → tidak mengubah apa pun), validasi nominal, item Snap (paket − potongan
+    upgrade + biaya admin), dan pembuatan transaksi Snap lewat `fetch` yang bisa disuntik.
+  - **Webhook** `POST /api/webhooks/midtrans`: tanpa sesi (autentikasi = tanda tangan), menolak
+    semua permintaan bila kunci server kosong (503, fail-closed), menolak tanda tangan salah
+    (401), mengabaikan order asing/nominal tidak cocok (200 + log galat), idempoten, dan menulis
+    satu baris log `[midtrans] order=… status=… outcome=…`.
+  - **Repository** (mock + Supabase): `orders.findByProviderRef`, `attachProviderRef`, dan
+    `settleFromProvider` yang menerapkan `approvalEffect` (undangan aktif permanen, `paid_at`
+    terisi) secara idempoten. `OrderDTO` + skema baris Supabase kini membawa
+    `provider`/`providerRef`/`paidAt`.
+  - **Aksi & UI**: `startSnapPaymentAction` (kepemilikan order, order masih terbuka, rate limit
+    10/10 menit, simpan `provider_ref`) dan tombol **“Bayar sekarang”** di halaman aktivasi yang
+    hanya dirender bila kunci Midtrans tersedia. Transfer manual (Fase 8A) tetap utuh.
+  - `.env.example` + `docs/DEPLOY-CHECKLIST.md` §6c: cara mengisi kunci, URL notifikasi
+    `https://<domain>/api/webhooks/midtrans`, dan daftar pengaman yang dijaga server.
+- Uji: `pnpm lint` 0 error (1 warning lama), `pnpm typecheck` 0, unit **623 lulus** (60 berkas;
+  +21 tes Midtrans untuk tanda tangan/nominal/status/order_id/Snap, +9 tes webhook termasuk
+  fail-closed, tanda tangan palsu, nominal tidak cocok, dan notifikasi ganda). E2E
+  `payments.spec.ts` **4 lulus** — alur transfer manual tidak berubah setelah UI ditambah.
+- Belum: uji ujung-ke-ujung dengan kunci sandbox Midtrans (butuh akun pemilik), struk/rekonsiliasi
+  manual di panel admin, dan email “pembayaran diterima” tersendiri.

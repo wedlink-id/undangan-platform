@@ -483,6 +483,37 @@ email, jadi captcha **tidak wajib**. Pasang Turnstile bila mulai ada spam pendaf
 
 ---
 
+## 6c. Midtrans Snap (pembayaran otomatis, opsional)
+
+Pembayaran otomatis **mati secara default**: tanpa `MIDTRANS_SERVER_KEY`, endpoint webhook
+menolak semua notifikasi (503) dan tombol “Bayar sekarang” tidak dirender. Transfer manual
+(Fase 8A) tetap berjalan seperti biasa.
+
+1. Daftar akun Midtrans → *Settings → Access Keys*: salin **Server Key** (rahasia) dan
+   **Client Key** (publik).
+2. Isi di Vercel **scope Production** saja (jangan Preview):
+   - `MIDTRANS_SERVER_KEY` — hanya dibaca server
+   - `MIDTRANS_CLIENT_KEY`
+   - `MIDTRANS_IS_PRODUCTION=1` (biarkan kosong untuk sandbox)
+3. *Settings → Payment Notification* → **Notification URL**:
+   `https://domainanda.com/api/webhooks/midtrans`. Jangan mengisi *Finish/Unfinish URL* di
+   dashboard — aplikasi mengirim `callbacks.finish` sendiri ke halaman aktivasi.
+4. Uji di sandbox lebih dulu (`MIDTRANS_IS_PRODUCTION` kosong, kunci `SB-Mid-…`):
+   buat order → **Bayar sekarang** → bayar dengan kartu uji Midtrans → status order berubah
+   menjadi *Disetujui · undangan aktif* tanpa menyentuh panel admin.
+5. Yang dijaga server (jangan diubah tanpa tes):
+   - tanda tangan notifikasi SHA512(`order_id + status_code + gross_amount + serverKey`)
+     diverifikasi waktu-konstan; yang gagal ditolak 401;
+   - nominal notifikasi wajib sama dengan tagihan order (`orders.amount`);
+   - `settlement`/`capture+accept` → order lunas; `deny/cancel/expire/failure` → ditolak;
+     `pending` dan `refund` tidak mengubah status (refund harus lewat admin);
+   - idempoten: notifikasi ganda tidak mengaktifkan undangan dua kali;
+   - setiap notifikasi menulis satu baris log `[midtrans] order=… status=… outcome=…`.
+6. Batalkan langganan/uji berulang di sandbox setelah selesai; jangan biarkan kunci sandbox
+   tertinggal di produksi.
+
+---
+
 ## 7. Smoke test pasca-deploy (dijalankan manual, ±20 menit)
 
 Jalankan **setelah** deploy pertama pada domain produksi, dengan email dan ponsel sungguhan.
