@@ -559,6 +559,31 @@ export function createMockRepositories(): Repositories {
         }
         return true;
       },
+      /** Portofolio publik satu tema: wajib aktif DAN berizin eksplisit. */
+      async listPortfolioByTheme(themeSlug, limit = 8) {
+        return invitations
+          .filter(
+            (i) =>
+              i.themeSlug === themeSlug && i.status === 'active' && i.portfolioConsent === true,
+          )
+          .sort((a, b) => (b.consentAt ?? '').localeCompare(a.consentAt ?? ''))
+          .slice(0, Math.min(Math.max(limit, 1), 24))
+          .map((i) => ({
+            slug: i.slug,
+            brideName: i.content.couple.bride.name,
+            groomName: i.content.couple.groom.name,
+            eventDate: i.content.events[0]?.date ?? '',
+          }));
+      },
+      async setPortfolioConsent(actor, id, consent) {
+        assertActor(actor);
+        const invitation = invitations.find((i) => i.id === id);
+        if (!invitation) return false;
+        if (!canAccessOwner(actor, invitation.ownerId)) return false;
+        invitation.portfolioConsent = consent;
+        invitation.consentAt = new Date().toISOString();
+        return true;
+      },
       async getPublic(slug) {
         const invitation = invitations.find(
           (i) => i.slug === slug && (i.status === 'trial' || i.status === 'active'),

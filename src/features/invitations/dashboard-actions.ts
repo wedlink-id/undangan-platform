@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth/session';
@@ -541,4 +541,45 @@ export async function deleteInvitationAction(
   await repositories.invitations.remove(actor, invitation.id);
   revalidateTag('public-invitation');
   redirect('/configuration');
+}
+
+/* -------------------------------------------------------------------------- */
+/* Izin portofolio (keputusan docs/ROADMAP §5.4 no. 4)                         */
+/* -------------------------------------------------------------------------- */
+
+export interface PortfolioConsentResult {
+  status: 'saved' | 'error';
+  message?: string;
+}
+
+/**
+ * Pemilik menyalakan/mematikan izin menampilkan undangannya di halaman tema.
+ * Opt-in: tidak pernah dinyalakan otomatis, dan bisa dicabut kapan saja.
+ */
+export async function setPortfolioConsentAction(input: unknown): Promise<PortfolioConsentResult> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+
+  const parsed = z
+    .object({ invitationId: z.string().uuid(), consent: z.boolean() })
+    .safeParse(input);
+  if (!parsed.success) return { status: 'error', message: 'Data izin tidak valid.' };
+
+  const ok = await getRepositories()
+    .invitations.setPortfolioConsent(actor, parsed.data.invitationId, parsed.data.consent)
+    .catch(() => false);
+
+  if (!ok) return { status: 'error', message: 'Izin gagal disimpan.' };
+
+  revalidateTag('public-invitation');
+  // Halaman detail tema di-prerender per slug; izin berubah → segarkan semuanya.
+  revalidatePath('/design/[slug]', 'page');
+  revalidatePath('/design', 'page');
+  revalidatePath(`/configuration/${parsed.data.invitationId}`);
+  return {
+    status: 'saved',
+    message: parsed.data.consent
+      ? 'Izin disimpan. Undangan Anda bisa tampil sebagai contoh.'
+      : 'Izin dicabut. Undangan Anda tidak lagi tampil sebagai contoh.',
+  };
 }

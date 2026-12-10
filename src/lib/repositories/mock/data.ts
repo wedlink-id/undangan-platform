@@ -944,6 +944,9 @@ export function buildInvitationDTOs(
       activatedAt: '2026-01-01T00:00:00.000Z',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
+      // Seed portofolio: klien memberi izin eksplisit (keputusan §5.4 no. 4).
+      portfolioConsent: true,
+      consentAt: '2026-01-05T00:00:00.000Z',
     },
     {
       id: INVITATION_B_ID,
@@ -981,6 +984,8 @@ export function buildInvitationDTOs(
       activatedAt: '2026-01-01T00:00:00.000Z',
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
+      portfolioConsent: true,
+      consentAt: '2026-02-01T00:00:00.000Z',
     },
   ];
 }

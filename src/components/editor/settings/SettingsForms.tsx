@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { PortfolioConsentToggle } from '@/components/editor/PortfolioConsentToggle';
 import {
   checkSlugAction,
   deleteInvitationAction,
@@ -191,6 +192,11 @@ export function SettingsForms({
           />
           Izinkan mesin pencari mengindeks undangan ini
         </label>
+        {/* Izin portofolio (keputusan docs/ROADMAP §5.4 no. 4): opt-in. */}
+        <PortfolioConsentToggle
+          invitationId={invitation.id}
+          initialConsent={invitation.portfolioConsent === true}
+        />
         <Labeled label="Zona waktu acara" htmlFor="settings-timezone">
           <Select
             id="settings-timezone"

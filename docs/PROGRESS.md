@@ -357,3 +357,15 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   3. Aktivasi undangan diblokir sampai email diverifikasi (`isEmailVerified`), dicek di server action.
   5. Pembersihan draf 7 hari: predikat `isStaleDraft` sudah diimplementasikan + diuji, tetapi **belum dijadwalkan** (butuh cron/uptime scheduler). Belum ada penghapusan otomatis.
 - Infrastruktur tes: `scripts/free-port.mjs` (mematikan listener port / memilih port acak) dan `scripts/lighthouse.mjs` (selalu port bersih + server baru). `playwright.config.ts` tidak lagi memakai `reuseExistingServer` kecuali `E2E_REUSE_SERVER=1`.
+
+## Fase 25A (sisa) — blok "Dipakai oleh" + izin portofolio opt-in
+- Jadi:
+  - **Migrasi `20260602090000_portfolio_consent.sql`**: kolom `invitations.portfolio_consent boolean not null default false` + `consent_at timestamptz`, index parsial untuk tema berizin, dan RPC `public_portfolio(theme_slug, limit)` (SECURITY DEFINER) yang **hanya** mengembalikan nama pasangan, tanggal acara, dan slug — tanpa alamat, nomor HP, atau daftar tamu.
+  - **Repository**: `listPortfolioByTheme()` dan `setPortfolioConsent()` di kedua lapisan (mock + Supabase). Mock memfilter `status = 'active' && portfolioConsent === true`; Supabase memanggil RPC sehingga anon tidak pernah membaca tabel `invitations`.
+  - **UI izin**: `PortfolioConsentToggle` di Pengaturan → Lainnya. Kotak **tidak tercentang default**, teksnya menjelaskan apa yang tampil dan apa yang tidak, dan izin bisa dicabut kapan saja. Aksi server memvalidasi kepemilikan lewat aktor dan me-revalidate `/design/[slug]` + `/design`.
+  - **Blok "Dipakai oleh"** di `/design/[slug]`: hanya undangan aktif + berizin untuk tema itu, kartu berisi nama pasangan + bulan/tahun, tautan ke undangan aslinya. **Seluruh blok disembunyikan bila kosong.**
+  - **Seed** `laras-bima` (minimal-mono) dan `rina-dito` (rose-garden) berizin true, `tema-uji` tetap false, sehingga blok bisa diuji dan aturan opt-in terbukti.
+- Uji: **465 unit lulus** (5 baru: hanya berizin yang tampil, kolom aman saja, pencabutan mengosongkan blok, klien lain ditolak, undangan aktif tanpa izin tetap tersembunyi); E2E `portfolio-consent` + `theme-detail` + `onboarding-free` + `catalog` dengan `--workers=2`: **67 lulus, 1 skip, 0 gagal** (skip = tes mutasi state mock, cukup satu proyek sesuai pola suite). Lint 0 error, typecheck 0.
+- Lighthouse (build segar): `/design/rose-garden` **perf 100 / a11y 100 / BP 100 / SEO 100**, LCP 1,66 dtk, CLS 0; `/design/starry-night` **100/100/100/100**, LCP 1,59 dtk, CLS 0.
+- Infrastruktur tes diperkuat: `scripts/lighthouse.mjs` kini **mem-build dulu** (kecuali `LH_SKIP_BUILD=1`) setelah port dibersihkan, karena pengukuran pertama sesi ini sempat membaca chunk 400 dari build basi (a11y 96/BP 88 palsu).
+- Belum / keputusan terbuka: apakah foto sampul undangan ikut ditampilkan di kartu portofolio (sekarang hanya nama + bulan, karena mockup sampul butuh unggahan nyata); dan halaman portofolio publik `/portofolio/preview/[kode]` masih menampilkan data contoh, bukan undangan klien berizin.

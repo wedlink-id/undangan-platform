@@ -6,6 +6,7 @@ import type {
   Lang,
   OrderDTO,
   OrderKind,
+  PortfolioItemDTO,
   PlanChangeDTO,
   PlanRecord,
   PlanTier,
@@ -126,6 +127,13 @@ export interface InvitationRepository {
   ): Promise<DesignSaveResult>;
   /** Cek ketersediaan slug (dipakai form buat undangan & pengaturan). */
   isSlugAvailable(slug: string): Promise<boolean>;
+  /**
+   * Portofolio publik satu tema: hanya undangan aktif DAN berizin eksplisit
+   * (keputusan §5.4 no. 4). Mengembalikan kolom aman saja.
+   */
+  listPortfolioByTheme(themeSlug: string, limit?: number): Promise<PortfolioItemDTO[]>;
+  /** Pemilik menyalakan/mematikan izin portofolio. */
+  setPortfolioConsent(actor: RepoActor, id: string, consent: boolean): Promise<boolean>;
   updateSections(
     actor: RepoActor,
     id: string,

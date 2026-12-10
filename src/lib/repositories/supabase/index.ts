@@ -740,6 +740,34 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return (data ?? []).length > 0;
       },
+      async listPortfolioByTheme(themeSlug, limit = 8) {
+        const { data, error } = await client.rpc('public_portfolio', {
+          p_theme_slug: themeSlug,
+          p_limit: limit,
+        });
+        if (error) throw toRepositoryError(error);
+        type PortfolioRow = {
+          slug: string;
+          bride_name: string | null;
+          groom_name: string | null;
+          event_date: string | null;
+        };
+        return (data ?? []).map((row: PortfolioRow) => ({
+          slug: row.slug,
+          brideName: row.bride_name ?? '',
+          groomName: row.groom_name ?? '',
+          eventDate: row.event_date ?? '',
+        }));
+      },
+      async setPortfolioConsent(actor, id, consent) {
+        const { error } = await client
+          .from('invitations')
+          .update({ portfolio_consent: consent, consent_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw toRepositoryError(error);
+        void actor;
+        return true;
+      },
       async getPublic(slug) {
         const { data, error } = await client.rpc('public_invitation', { p_slug: slug });
         if (error) throw toRepositoryError(error);

@@ -20,6 +20,13 @@ import type { PlanTier } from '@/types/dto';
 
 const t = getTranslator('id');
 
+/** "2027-06-12" → "Juni 2027" untuk kartu portofolio. */
+function formatMonth(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(date);
+}
+
 const TIER_LABEL = {
   basic: 'Basic',
   premium: 'Premium',
@@ -128,6 +135,12 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
 
   const gayaTags = theme.category.filter((id) => GAYA_LABEL.has(id));
   const warnaFamilies = themeColorFamilies(theme);
+
+  // Blok "Dipakai oleh" (docs/21 §1.9): HANYA undangan aktif yang pemiliknya
+  // memberi izin eksplisit. Bila kosong, seluruh blok disembunyikan.
+  const portfolio = await repositories.invitations
+    .listPortfolioByTheme(theme.slug, 6)
+    .catch(() => []);
 
   const similar = themes
     .filter(
@@ -343,6 +356,31 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
           themeName={theme.name}
           poster={theme.variants[0]?.image ?? theme.previewImage}
         />
+
+        {portfolio.length > 0 ? (
+          <section className="mt-12" data-testid="detail-portfolio">
+            <h2 className="font-display text-xl">{t('catalog.usedBy')}</h2>
+            <p className="text-muted mt-1 text-xs">{t('catalog.usedByNote')}</p>
+            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {portfolio.map((item) => (
+                <li key={item.slug}>
+                  <Link
+                    href={`/${item.slug}`}
+                    className="block rounded-2xl border border-black/10 bg-white p-3"
+                    data-testid={`portfolio-${item.slug}`}
+                  >
+                    <p className="truncate text-sm font-semibold">
+                      {item.brideName} &amp; {item.groomName}
+                    </p>
+                    <p className="text-muted mt-0.5 text-[0.68rem]">
+                      {item.eventDate ? formatMonth(item.eventDate) : t('catalog.usedByNoDate')}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {similar.length > 0 ? (
           <section className="mt-12" data-testid="detail-similar">

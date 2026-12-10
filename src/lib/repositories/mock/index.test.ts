@@ -435,3 +435,56 @@ describe('repository mock — tampilan & pengaturan', () => {
     await expect(repo.invitations.duplicate(other, INVITATION_ID, 'curian-copy')).rejects.toThrow();
   });
 });
+
+describe('portofolio publik — wajib opt-in (docs/ROADMAP §5.4 no. 4)', () => {
+  it('hanya mengembalikan undangan berizin pada tema yang sama', async () => {
+    const repo = createMockRepositories();
+    const minimal = await repo.invitations.listPortfolioByTheme('minimal-mono');
+    const rose = await repo.invitations.listPortfolioByTheme('rose-garden');
+    const none = await repo.invitations.listPortfolioByTheme('starry-night');
+
+    expect(minimal.map((item) => item.slug)).toEqual(['laras-bima']);
+    expect(rose.map((item) => item.slug)).toEqual(['rina-dito']);
+    expect(none).toEqual([]);
+  });
+
+  it('tidak pernah mengirim data sensitif (hanya nama, tanggal, slug)', async () => {
+    const repo = createMockRepositories();
+    const [item] = await repo.invitations.listPortfolioByTheme('minimal-mono');
+    expect(Object.keys(item ?? {}).sort()).toEqual(['brideName', 'eventDate', 'groomName', 'slug']);
+  });
+
+  it('pemilik bisa mencabut izin dan blok langsung kosong', async () => {
+    const repo = createMockRepositories();
+    const ok = await repo.invitations.setPortfolioConsent(
+      actor(CLIENT_ID, 'client'),
+      INVITATION_ID,
+      false,
+    );
+    expect(ok).toBe(true);
+    expect(await repo.invitations.listPortfolioByTheme('minimal-mono')).toEqual([]);
+  });
+
+  it('klien lain tidak bisa mengubah izin undangan orang', async () => {
+    const repo = createMockRepositories();
+    const ok = await repo.invitations.setPortfolioConsent(
+      actor(CLIENT_B_ID, 'client'),
+      INVITATION_ID,
+      true,
+    );
+    expect(ok).toBe(false);
+    // izin undangan tetap seperti semula (sudah true dari seed)
+    expect((await repo.invitations.listPortfolioByTheme('minimal-mono')).length).toBe(1);
+  });
+
+  it('undangan tanpa izin tidak muncul meski aktif', async () => {
+    const repo = createMockRepositories();
+    const temaUji = await repo.invitations.get(
+      actor(CLIENT_ID, 'client'),
+      '77777777-7777-4777-8777-777777777777',
+    );
+    expect(temaUji?.status).toBe('active');
+    expect(temaUji?.portfolioConsent ?? false).toBe(false);
+    expect(await repo.invitations.listPortfolioByTheme('tema-tidak-dikenal')).toEqual([]);
+  });
+});

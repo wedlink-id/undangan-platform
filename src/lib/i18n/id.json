@@ -227,7 +227,10 @@
     "closingTitle": "Siap memakai desain ini?",
     "closingBody": "Mulai gratis 3 hari, tanpa kartu. Bisa ganti desain kapan saja tanpa mengulang isi undangan.",
     "openingFade": "Pudar lembut",
-    "backToDetail": "Kembali ke detail desain"
+    "backToDetail": "Kembali ke detail desain",
+    "usedBy": "Dipakai oleh",
+    "usedByNote": "Undangan nyata yang memakai tema ini, ditampilkan dengan izin pemiliknya.",
+    "usedByNoDate": "Tanggal menyusul"
   },
   "site": {
     "nav": {

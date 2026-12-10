@@ -227,7 +227,10 @@
     "closingTitle": "Ready to use this design?",
     "closingBody": "Start free for 3 days, no card. Switch designs any time without re-entering your content.",
     "openingFade": "Soft fade",
-    "backToDetail": "Back to design details"
+    "backToDetail": "Back to design details",
+    "usedBy": "Used by",
+    "usedByNote": "Real invitations using this theme, shown with the owners permission.",
+    "usedByNoDate": "Date to be announced"
   },
   "site": {
     "nav": {

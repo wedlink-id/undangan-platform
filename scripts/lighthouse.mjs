@@ -44,6 +44,19 @@ const port = await pickFreePort();
 // eslint-disable-next-line no-console
 console.log(`Port bersih: ${port}`);
 
+// Build dulu supaya yang diukur benar-benar kode terbaru (bukan .next lama).
+// Set LH_SKIP_BUILD=1 hanya bila baru saja build sendiri.
+if (process.env.LH_SKIP_BUILD !== '1') {
+  const build = spawnSync(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', ['build'], {
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
+  if (build.status !== 0) {
+    console.error('Build gagal; pengukuran dibatalkan.');
+    process.exit(1);
+  }
+}
+
 const server = spawn(
   process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
   ['start', '--port', String(port)],
@@ -121,13 +134,16 @@ try {
 
 // eslint-disable-next-line no-console
 console.log('\n| Rute | Perf | A11y | BP | SEO | LCP | CLS |');
+
 // eslint-disable-next-line no-console
 console.log('|---|---|---|---|---|---|---|');
 for (const row of rows) {
   if (row.error) {
+    // eslint-disable-next-line no-console
     console.log(`| ${row.route} | gagal | | | | | |`);
     continue;
   }
+  // eslint-disable-next-line no-console
   console.log(
     `| ${row.route} | ${row.perf} | ${row.a11y} | ${row.bp} | ${row.seo} | ${row.lcp.toFixed(2)} s | ${row.cls.toFixed(3)} |`,
   );

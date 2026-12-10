@@ -49,6 +49,19 @@ export interface InvitationDTO {
   updatedAt: string;
   /** Vendor yang membuat undangan ini (null = milik klien langsung). */
   vendorId?: string | null;
+  /** Izin eksplisit tampil sebagai contoh di halaman tema (undefined = tidak). */
+  portfolioConsent?: boolean;
+  /** Kapan izin diberikan/dicabut terakhir kali. */
+  consentAt?: string | null;
+}
+
+/** Satu kartu di blok "Dipakai oleh" (hanya kolom aman, tanpa data tamu). */
+export interface PortfolioItemDTO {
+  slug: string;
+  brideName: string;
+  groomName: string;
+  /** Tanggal acara (YYYY-MM-DD) atau string kosong bila belum diisi. */
+  eventDate: string;
 }
 
 /** Vendor/reseller (docs/17). DB memakai peran `reseller`; UI menyebut "Vendor". */
