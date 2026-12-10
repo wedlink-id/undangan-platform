@@ -81,7 +81,7 @@ export function ThemeGallery({ theme }: { theme: CatalogTheme }) {
           {t('catalog.tryNow')}
         </Link>
         <Link
-          href={`/configuration/new?theme=${theme.slug}`}
+          href={`/design/buat/${theme.slug}`}
           data-testid="detail-create"
           className="rounded-2xl border border-black/15 bg-white px-5 py-2.5 text-sm font-semibold"
         >

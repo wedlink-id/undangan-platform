@@ -39,9 +39,10 @@ test.describe('Detail tema — blok konversi (Fase 25A)', () => {
     await gotoDetail(page, 'rose-garden');
 
     // CTA utama kini onboarding tanpa kata sandi (Fase 25B).
+    // CTA utama kini menuju onboarding tanpa kata sandi (Fase 25B).
     await expect(page.getByTestId('detail-create')).toHaveAttribute(
       'href',
-      '/configuration/new?theme=rose-garden',
+      '/design/buat/rose-garden',
     );
 
     const wa = page.getByTestId('detail-whatsapp');

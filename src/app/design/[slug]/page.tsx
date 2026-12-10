@@ -143,7 +143,7 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
   );
   // CTA utama menuju onboarding tanpa kata sandi (Fase 25B). Alur lama
   // `/configuration/new?theme=` tetap hidup untuk pengguna yang sudah punya akun.
-  const createHref = `/configuration/new?theme=${theme.slug}`;
+  const createHref = `/design/buat/${theme.slug}`;
   const advancedHref = `/configuration/new?theme=${theme.slug}`;
 
   return (
