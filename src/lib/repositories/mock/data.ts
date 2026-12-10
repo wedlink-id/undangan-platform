@@ -13,7 +13,7 @@ import type { ContentOverride } from '@/types/section-data';
 import { contentSchema } from '@/lib/zod-schemas/content';
 
 /**
- * Data mock — CERMIN dari supabase/seed.sql (id, slug, nama, kode tamu sama).
+ * Data mock — CERMIN dari supabase/seed.dev.sql (id, slug, nama, kode tamu sama).
  * Dipakai sampai kunci Supabase tersedia (Q11). Jangan menambah data privat
  * sungguhan di sini.
  */
@@ -990,7 +990,7 @@ export function buildInvitationDTOs(
   ];
 }
 
-/** Kata terlarang awal — cermin tabel blocked_words di seed.sql. */
+/** Kata terlarang awal — cermin tabel blocked_words di seed.prod.sql. */
 export const MOCK_BLOCKED_WORDS: readonly string[] = [
   'anjing',
   'bangsat',

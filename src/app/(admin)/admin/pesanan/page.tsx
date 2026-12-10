@@ -4,15 +4,19 @@ import { AdminOrders } from '@/components/admin/AdminOrders';
 import { requireRole } from '@/lib/auth/session';
 import { getRepositories } from '@/lib/repositories';
 import { formatRupiah } from '@/lib/payments/pricing';
+import { withSignedProofs } from '@/lib/storage/proof-urls';
 
 export const metadata: Metadata = { title: 'Pesanan · Admin', robots: { index: false } };
 
 export default async function AdminOrdersPage() {
   const session = await requireRole(['super_admin']);
-  const orders = await getRepositories().orders.listForReview({
-    id: session.id,
-    role: session.role,
-  });
+  // Bukti transfer disimpan privat: tautan berumur pendek dibuat di server.
+  const orders = await withSignedProofs(
+    await getRepositories().orders.listForReview({
+      id: session.id,
+      role: session.role,
+    }),
+  );
 
   const waiting = orders.filter((order) => order.status === 'pending_review');
   const approved = orders.filter((order) => order.status === 'approved');

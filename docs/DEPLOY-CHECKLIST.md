@@ -41,7 +41,15 @@ Siapkan:
    `blocked_words`, `invitation_indexable`, `orders_manual_payment`, `themes_family`,
    `admin_panel`. Yang terakhir menambahkan `profiles.is_active`, tabel `plan_changes`,
    `admin_actions`, dan policy admin.
-4. **Storage bucket**: buat `public-media` (public) dan `private-media` (private).
+4. **Storage bucket**: migrasi `20260604090000_storage_buckets.sql` membuat keduanya
+   otomatis saat `pnpm db:push`:
+   - `public-media` — publik dibaca, tulis hanya `service_role` (8 MB, JPG/PNG/WebP/MP3).
+   - `private-media` — privat, hanya `service_role` (5 MB, JPG/PNG/PDF). Bukti transfer
+     dibuka lewat signed URL 5 menit yang dibuat server, tidak pernah URL publik.
+
+   Verifikasi di *Storage → Buckets*: `public-media` bertanda **Public**, `private-media`
+   **Private**. Bila bucket sudah dibuat manual sebelumnya, migrasi hanya memperbarui
+   batas ukuran dan MIME-nya.
 5. **Auth → URL Configuration**: Site URL `https://domainanda.com`,
    redirect `https://domainanda.com/auth/callback`.
 
@@ -51,8 +59,16 @@ Siapkan:
 
 Harga dan fitur **bukan hardcode** — semuanya dibaca dari tabel `plans`.
 
-1. Buka **SQL Editor** di Supabase, jalankan isi `supabase/seed.sql` bagian `plans`
-   (atau salin dari situ lalu ubah angkanya).
+1. Jalankan data awal produksi (plans + themes + kata terlarang, **tanpa akun**):
+
+   ```bash
+   DATABASE_URL='postgresql://...' pnpm db:seed:prod
+   # atau: psql "$DATABASE_URL" -f supabase/seed.prod.sql
+   ```
+
+   > **Jangan** menjalankan `supabase/seed.dev.sql` di produksi. Berkas itu berisi akun
+   > demo dengan kata sandi publik (`Rahasia123!`) dan sudah dijaga blok `do $$` yang
+   > menolak koneksi non-lokal. Super admin pertama dibuat lewat `pnpm admin:create` (§3).
 2. Verifikasi lewat panel admin: `/admin/paket` → empat kartu (Basic, Premium, Eksklusif,
    Luxury) dengan harga, harga coret, batas link tamu, kuota galeri, dan fitur.
 3. Perubahan setelah ini tercatat otomatis di `plan_changes` (terlihat di halaman yang sama).
@@ -64,6 +80,20 @@ Harga dan fitur **bukan hardcode** — semuanya dibaca dari tabel `plans`.
 Panel admin dijaga di tiga lapis: layout (`requireRole`), setiap server action, dan RLS
 (`is_super_admin()`).
 
+Cara yang dianjurkan (kata sandi tidak pernah masuk repo/riwayat shell):
+
+```bash
+# butuh NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY di env
+pnpm admin:create email-anda@domain.com
+# → kata sandi diminta interaktif (minimal 12 karakter, tanpa echo)
+```
+
+Skrip ini membuat user `auth.users` (email langsung terverifikasi), memastikan baris
+`profiles` ada, dan mengeset `role = 'super_admin'`. Ia menolak bila sudah ada super admin
+kecuali dijalankan dengan `--force` dan Anda mengetik `ya`.
+
+Alternatif manual bila lebih suka lewat dashboard:
+
 1. Daftar akun biasa lewat `/register` (atau buat user di *Authentication → Users*).
 2. Jadikan super admin di SQL Editor:
 
@@ -74,7 +104,70 @@ Panel admin dijaga di tiga lapis: layout (`requireRole`), setiap server action, 
    ```
 
 3. Masuk, buka `/admin`. Bila muncul 404/redirect ke dasbor, berarti `role` belum berubah.
-4. Tambahkan kata terlarang awal: `/admin/kata-terlarang` → **Impor daftar**.
+4. Tambahkan kata terlarang awal: `/admin/kata-terlarang` → **Impor daftar** (sudah terisi
+   dari `seed.prod.sql`; langkah ini hanya untuk menambah sendiri).
+
+### 3b. Audit: pastikan TIDAK ADA akun demo di produksi
+
+Akun `*.test` (kata sandi publik `Rahasia123!`) hanya boleh ada di database lokal. Setelah
+migrasi dan seed, **jalankan query pemeriksaan ini di SQL Editor produksi**:
+
+```sql
+-- 1) Cek akun demo / domain .test yang tidak seharusnya ada di produksi.
+select u.id, u.email, u.created_at, p.role
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+ where u.email ilike '%@undangan.test'
+    or u.email ilike '%.test';
+
+-- 2) Cek jumlah super admin (harus tepat 1 setelah admin:create).
+select count(*) as super_admins from public.profiles where role = 'super_admin';
+
+-- 3) Cek undangan/tamu sisa data demo (seharusnya 0 baris).
+select count(*) as demo_invitations from public.invitations where slug in ('laras-bima', 'rina-dito');
+```
+
+Bila query (1) mengembalikan baris, hapus akunnya beserta datanya. `auth.users` punya
+`on delete cascade` ke `profiles` → `invitations` → `guests`, jadi satu perintah cukup:
+
+```sql
+delete from auth.users
+ where email ilike '%@undangan.test'
+    or email ilike '%.test';
+```
+
+> Hati-hati: jalankan hanya bila query (1) benar-benar menampilkan akun demo. Jangan pernah
+> menjalankan `delete` tanpa `where`.
+
+Bila query (3) masih menemukan undangan demo, hapus barisnya (`delete from public.invitations
+where slug in ('laras-bima','rina-dito');`) setelah akun demo dihapus.
+
+### 3c. Uji integrasi terhadap Supabase nyata
+
+Unit test (`pnpm test`) memakai klien tiruan. Untuk memverifikasi perilaku yang hanya
+terlihat di database/storage sungguhan — bucket publik/privat, signed URL, auth user,
+dan RLS profil — jalankan skrip integrasi terhadap proyek Supabase Anda (lokal atau cloud):
+
+```bash
+# isi .env.local dengan NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, dan
+# SUPABASE_SERVICE_ROLE_KEY (lihat .env.example), lalu:
+pnpm test:integration
+# opsional: arahkan ke project lain tanpa mengubah .env.local
+pnpm test:integration -- --base-url https://proyek-anda.supabase.co
+```
+
+Skrip memeriksa, lalu **membersihkan akun & berkas uji** yang dibuatnya:
+1. koneksi REST API + tabel `plans` sudah terisi (migrasi + `seed.prod.sql` jalan);
+2. bucket `public-media` (publik) dan `private-media` (privat) ada;
+3. berkas publik bisa diunggah dan URL publiknya bisa dibuka;
+4. berkas privat **tidak** bisa dibuka lewat URL publik, tetapi signed URL berumur
+   pendek berfungsi (bukti bayar tanpa URL publik permanen);
+5. Admin API membuat user, trigger `handle_new_user` membuat baris `profiles`, user bisa
+   masuk dengan kata sandi, dan RLS membatasi user hanya membaca profilnya sendiri.
+
+Bila Supabase belum dikonfigurasi, skrip berhenti dengan status 0 dan pesan **SKIP**
+(bukan gagal). Bila ada pemeriksaan yang gagal, skrip keluar dengan status 1 dan
+menyebut pemeriksaan mana yang bermasalah.
 
 ---
 

@@ -79,7 +79,14 @@
       "enabled": true,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      //
+      // Urutan penting:
+      //   1. seed.prod.sql — data referensi (plans, themes, blocked_words). Aman
+      //      dijalankan di mana pun, idempoten, TANPA akun.
+      //   2. seed.dev.sql  — akun uji + data demo. Memiliki penjaga yang menolak
+      //      berjalan bila koneksi bukan database lokal, sehingga berkas ini
+      //      tidak bisa dipakai untuk membuat akun demo di produksi.
+      "sql_paths": ["./seed.prod.sql", "./seed.dev.sql"]
     },
 
     "network_restrictions": {

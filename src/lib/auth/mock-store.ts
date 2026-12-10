@@ -134,6 +134,17 @@ export function isEmailVerified(userId: string): boolean {
   return user.emailVerified !== false;
 }
 
+/**
+ * Ganti kata sandi (mock). Mengembalikan false bila user tidak ada.
+ * Hanya dipakai alur "atur ulang kata sandi" di mode pengembangan.
+ */
+export function updateMockPassword(userId: string, password: string): boolean {
+  const user = store().get(userId);
+  if (!user) return false;
+  user.passwordHash = hashPassword(password);
+  return true;
+}
+
 /** Hanya untuk test: kembalikan store ke kondisi seed. */
 export function resetMockUsers(): void {
   store().clear();

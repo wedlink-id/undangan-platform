@@ -18,7 +18,7 @@ Tampilkan rencana dulu, lalu kerjakan. Akhiri dengan pnpm lint && pnpm typecheck
 Implementasikan skema database di docs/04-STRUKTUR-FOLDER.md sebagai migrasi Supabase (supabase/migrations). Tambahkan:
 - RLS lengkap sesuai bagian "RLS ringkas"
 - RPC public_invitation(slug) dan get_guest_by_code(invitation_id, code)
-- seed.sql: 1 super_admin, 1 reseller, 1 client, 1 undangan contoh (Laras & Bima) dengan 10 tamu
+- seed.dev.sql: 1 super_admin, 1 reseller, 1 client, 1 undangan contoh (Laras & Bima) dengan 10 tamu
 - Supabase Auth (email+password, Google), middleware proteksi route dashboard/admin berdasarkan peran
 - generate tipe TypeScript dan zod schema untuk content JSON (docs/05)
 Tulis unit test untuk zod schema.

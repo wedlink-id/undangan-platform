@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { ActivatePanel } from '@/components/payments/ActivatePanel';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
 import { getRepositories } from '@/lib/repositories';
+import { withSignedProofs } from '@/lib/storage/proof-urls';
 
 export const metadata: Metadata = {
   title: 'Aktivasi undangan',
@@ -22,10 +23,12 @@ export default async function ActivatePage({ params }: { params: Promise<{ inv: 
 
   const repositories = getRepositories();
   const actor = { id: session.id, role: session.role };
-  const [plans, orders] = await Promise.all([
+  const [plans, rawOrders] = await Promise.all([
     repositories.plans.listActive(),
     repositories.orders.listForInvitation(actor, invitation.id),
   ]);
+  // Bukti transfer privat → signed URL berumur pendek, dibuat di server.
+  const orders = await withSignedProofs(rawOrders);
 
   return (
     <div className="space-y-4">

@@ -24,7 +24,11 @@
     "themes:check": "vitest run --config vitest.themes.config.ts",
     "themes:mockups": "node scripts/themes-mockups.mjs",
     "env:check": "node scripts/check-env.mjs",
-    "env:check:prod": "node scripts/check-env.mjs --production"
+    "env:check:prod": "node scripts/check-env.mjs --production",
+    "db:seed:prod": "psql \"$DATABASE_URL\" -f supabase/seed.prod.sql",
+    "db:seed:dev": "psql \"$DATABASE_URL\" -f supabase/seed.dev.sql",
+    "admin:create": "node scripts/create-admin.mjs",
+    "test:integration": "node scripts/integration-test.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

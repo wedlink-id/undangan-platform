@@ -5,6 +5,9 @@ import { z } from 'zod';
 import { createMagicLink, magicLinkUrl } from '@/lib/auth/magic-link';
 import { createPasswordlessUser, findUserByEmail } from '@/lib/auth/mock-store';
 import { setSessionCookie } from '@/lib/auth/session';
+import { createPasswordlessSupabaseUser, createRecoveryLink } from '@/lib/auth/admin-user';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/env';
 import { buildDefaultContent } from '@/lib/content/defaults';
 import { sendEmail } from '@/lib/email';
 
@@ -114,16 +117,40 @@ export async function startOnboardingAction(
     };
   }
 
-  const existing = findUserByEmail(email);
-  if (existing) {
+  /**
+   * Akun tanpa kata sandi.
+   *
+   * Supabase: dibuat lewat Admin API (service role, server saja), lalu sesi
+   * dibuat dengan kata sandi acak sekali pakai yang langsung dibuang.
+   * Mock (dev/test): store in-memory seperti sebelumnya.
+   */
+  const provision = await provisionPasswordlessAccount({ email, fullName: coupleName });
+
+  if (provision.existed) {
     // Jangan pernah memberi sesi untuk email yang bukan milik pengunjung.
     // Kirim tautan masuk ke pemilik sahnya, lalu tampilkan pesan netral.
-    const link = createMagicLink({ userId: existing.id, email });
-    await sendEmail({
-      to: email,
-      subject: 'Tautan masuk ke undangan Anda',
-      text: `Buka tautan ini untuk masuk (berlaku 15 menit): ${magicLinkUrl(link.token)}`,
-    }).catch(() => undefined);
+    if (isSupabaseConfigured) {
+      const actionLink = await createRecoveryLink({ email, next: '/configuration' }).catch(
+        () => null,
+      );
+      if (actionLink) {
+        await sendEmail({
+          to: email,
+          subject: 'Tautan masuk ke undangan Anda',
+          text: `Buka tautan ini untuk masuk: ${actionLink}`,
+        }).catch(() => undefined);
+      }
+    } else {
+      const existing = findUserByEmail(email);
+      if (existing) {
+        const link = createMagicLink({ userId: existing.id, email });
+        await sendEmail({
+          to: email,
+          subject: 'Tautan masuk ke undangan Anda',
+          text: `Buka tautan ini untuk masuk (berlaku 15 menit): ${magicLinkUrl(link.token)}`,
+        }).catch(() => undefined);
+      }
+    }
     return {
       status: 'sent',
       message:
@@ -131,18 +158,20 @@ export async function startOnboardingAction(
     };
   }
 
-  const { brideName, groomName } = splitCoupleName(coupleName);
-  const created = createPasswordlessUser({ email, fullName: coupleName });
-  if (!created.ok) {
+  if (!provision.userId) {
     return { status: 'error', message: 'Pendaftaran gagal. Coba lagi.' };
   }
 
+  const { brideName, groomName } = splitCoupleName(coupleName);
+  const userId = provision.userId;
+  const role = 'client' as const;
+
   await repositories.profiles
     .ensureProfile({
-      id: created.user.id,
-      fullName: created.user.fullName,
-      email: created.user.email,
-      role: created.user.role,
+      id: userId,
+      fullName: coupleName,
+      email,
+      role,
       resellerId: null,
     })
     .catch(() => undefined);
@@ -178,26 +207,43 @@ export async function startOnboardingAction(
 
   try {
     const invitation = await repositories.invitations.create(
-      { id: created.user.id, role: created.user.role },
+      { id: userId, role },
       {
         slug: slugFinal,
         themeSlug,
         plan: theme.tier,
         lang: 'id',
-        ownerId: created.user.id,
+        ownerId: userId,
         content: buildDefaultContent({ brideName, groomName, date }),
       },
     );
 
-    const link = createMagicLink({ userId: created.user.id, email, purpose: 'set-password' });
-    await sendEmail({
-      to: email,
-      subject: 'Undangan Anda siap — tautan masuk',
-      text: [
-        'Undangan trial Anda sudah dibuat.',
-        `Masuk dan buat kata sandi lewat tautan ini (berlaku 15 menit): ${magicLinkUrl(link.token)}`,
-      ].join('\n\n'),
-    }).catch(() => undefined);
+    // Kirim tautan masuk/atur kata sandi ke pemilik email.
+    if (isSupabaseConfigured) {
+      const actionLink = await createRecoveryLink({ email, next: '/configuration' }).catch(
+        () => null,
+      );
+      if (actionLink) {
+        await sendEmail({
+          to: email,
+          subject: 'Undangan Anda siap — tautan masuk',
+          text: [
+            'Undangan trial Anda sudah dibuat.',
+            `Buka tautan ini untuk masuk dan membuat kata sandi: ${actionLink}`,
+          ].join('\n\n'),
+        }).catch(() => undefined);
+      }
+    } else {
+      const link = createMagicLink({ userId, email, purpose: 'set-password' });
+      await sendEmail({
+        to: email,
+        subject: 'Undangan Anda siap — tautan masuk',
+        text: [
+          'Undangan trial Anda sudah dibuat.',
+          `Masuk dan buat kata sandi lewat tautan ini (berlaku 15 menit): ${magicLinkUrl(link.token)}`,
+        ].join('\n\n'),
+      }).catch(() => undefined);
+    }
 
     // Opsi "Atur tampilan" ikut tersimpan (Fase 25C). Divalidasi terhadap
     // manifest tema, jadi kunci asing dari tema lain tidak pernah masuk.
@@ -206,16 +252,55 @@ export async function startOnboardingAction(
     if (manifest.options && manifest.options.length > 0) {
       const options = resolveThemeOptions(manifest.options, parseOptionsParam(optionsParam));
       await repositories.invitations
-        .updateDesign({ id: created.user.id, role: created.user.role }, invitation.id, { options })
+        .updateDesign({ id: userId, role }, invitation.id, { options })
         .catch(() => undefined);
     }
 
-    await setSessionCookie(created.user.id);
+    // Aktifkan sesi.
+    if (isSupabaseConfigured && provision.password) {
+      const supabase = await createSupabaseServerClient();
+      await supabase.auth.signInWithPassword({ email, password: provision.password });
+    } else {
+      await setSessionCookie(userId);
+    }
     redirect(`/configuration/${invitation.id}`);
   } catch (error) {
     if (isRedirect(error)) throw error;
     return { status: 'error', message: 'Undangan gagal dibuat. Coba lagi sebentar.' };
   }
+}
+
+interface ProvisionResult {
+  existed: boolean;
+  userId: string | null;
+  /** Kata sandi acak sekali pakai, hanya ada di jalur Supabase. */
+  password: string | null;
+}
+
+/**
+ * Sediakan akun tanpa kata sandi yang diketahui pengguna.
+ *
+ * - Supabase: Admin API (service role, server saja) membuat user terverifikasi,
+ *   lalu kata sandi acak sekali pakai dipakai untuk membuat sesi.
+ * - Mock (dev/test): store in-memory seperti sebelumnya.
+ */
+async function provisionPasswordlessAccount(input: {
+  email: string;
+  fullName: string;
+}): Promise<ProvisionResult> {
+  if (isSupabaseConfigured) {
+    const created = await createPasswordlessSupabaseUser(input);
+    if (created.existed) {
+      return { existed: true, userId: null, password: null };
+    }
+    return { existed: false, userId: created.id, password: created.password };
+  }
+
+  const created = createPasswordlessUser({ email: input.email, fullName: input.fullName });
+  if (!created.ok) {
+    return { existed: true, userId: null, password: null };
+  }
+  return { existed: false, userId: created.user.id, password: null };
 }
 
 /** Next.js menandai redirect dengan `digest` khusus; jangan ditelan catch. */

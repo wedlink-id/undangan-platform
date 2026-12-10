@@ -51,6 +51,15 @@ export function LoginForm({ next }: { next?: string }) {
       </form>
 
       <p className="text-muted text-center text-sm">
+        <Link
+          href="/lupa-kata-sandi"
+          className="text-primary font-semibold underline-offset-4 hover:underline"
+        >
+          Lupa kata sandi?
+        </Link>
+      </p>
+
+      <p className="text-muted text-center text-sm">
         Belum punya akun?{' '}
         <Link
           href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'}

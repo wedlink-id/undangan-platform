@@ -36,6 +36,13 @@ const baseSchema = z.object({
   RESEND_FROM: z.string().trim().optional(),
   SENTRY_DSN: optionalUrl,
   NEXT_PUBLIC_VERCEL_ANALYTICS: z.enum(['on', 'off']).optional(),
+  /**
+   * Izinkan auth mock + repository mock (in-memory) walau Supabase belum
+   * dikonfigurasi. Hanya berlaku di luar produksi ketat; lihat `isMockAllowed`.
+   * `ALLOW_MOCK_AUTH` diterima sebagai alias lama supaya skrip/e2e yang sudah ada
+   * tidak patah.
+   */
+  ALLOW_MOCK: z.enum(['0', '1']).optional(),
 });
 
 export type Env = z.infer<typeof baseSchema>;
@@ -72,6 +79,7 @@ export function parseEnv(
     RESEND_FROM: value('RESEND_FROM'),
     SENTRY_DSN: value('SENTRY_DSN'),
     NEXT_PUBLIC_VERCEL_ANALYTICS: value('NEXT_PUBLIC_VERCEL_ANALYTICS'),
+    ALLOW_MOCK: value('ALLOW_MOCK') ?? value('ALLOW_MOCK_AUTH'),
   });
 
   if (!parsed.success) {
@@ -101,6 +109,18 @@ export function parseEnv(
     if (env.RESEND_API_KEY && !env.RESEND_FROM) {
       issues.push('RESEND_FROM: diperlukan bila RESEND_API_KEY diisi.');
     }
+    // Mock (auth maupun data) tidak boleh hidup di produksi: tamu akan mendapat
+    // sesi palsu yang tidak tercatat di auth.users, dan RLS tidak berjalan.
+    if (env.ALLOW_MOCK === '1') {
+      issues.push(
+        'ALLOW_MOCK: tidak boleh "1" di produksi. Hapus variabel ini; produksi wajib memakai Supabase Auth dan database Supabase.',
+      );
+    }
+    if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+      issues.push(
+        'SUPABASE_SERVICE_ROLE_KEY: wajib di produksi (unggah storage + admin API). Hanya dibaca di server.',
+      );
+    }
   }
 
   return { ok: issues.length === 0, env, issues };
@@ -121,3 +141,40 @@ export const env: Env = result.env;
 export const isSupabaseConfigured = Boolean(
   env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 );
+
+/**
+ * Boleh memakai lapisan mock (auth in-memory + repository in-memory) atau tidak.
+ *
+ * Aturan:
+ * - Supabase dikonfigurasi → SELALU Supabase (produksi maupun lokal).
+ * - Produksi ketat → TIDAK BOLEH, walau `ALLOW_MOCK=1` (env gagal divalidasi).
+ * - Di luar produksi: boleh bila `ALLOW_MOCK=1` (eksplisit) atau Supabase belum
+ *   dikonfigurasi (dev/test tanpa kunci tetap berjalan).
+ */
+export const isMockAllowed: boolean =
+  !isStrictProduction && (env.ALLOW_MOCK === '1' || !isSupabaseConfigured);
+
+/** Alias lama — beberapa modul masih memakai nama ini. */
+export const isMockAuthAllowed = isMockAllowed;
+
+/**
+ * Pastikan lapisan auth yang dipilih sahih. Dipanggil di titik masuk auth supaya
+ * deploy produksi tanpa Supabase gagal dengan pesan yang jelas, bukan diam-diam
+ * membuat sesi mock.
+ */
+export function assertAuthMode(): void {
+  // Mode campuran tidak masuk akal: Supabase terkonfigurasi tapi mock dipaksa.
+  if (isSupabaseConfigured && env.ALLOW_MOCK !== '1') return;
+  if (isMockAllowed) return;
+  throw new Error(
+    'Auth tidak tersedia: Supabase belum dikonfigurasi di produksi. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY. Mode mock hanya untuk development/test (ALLOW_MOCK=1).',
+  );
+}
+
+/** Pastikan lapisan data yang dipilih sahih (mock hanya untuk dev/test). */
+export function assertDataMode(): void {
+  if (isSupabaseConfigured || isMockAllowed) return;
+  throw new Error(
+    'Data layer tidak tersedia: Supabase belum dikonfigurasi di produksi. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY, atau set ALLOW_MOCK=1 di lingkungan pengembangan.',
+  );
+}

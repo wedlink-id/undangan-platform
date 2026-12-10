@@ -1,4 +1,4 @@
-import { isSupabaseConfigured } from '@/lib/env';
+import { assertDataMode, isSupabaseConfigured } from '@/lib/env';
 import type { Repositories } from '@/lib/repositories/types';
 import { createMockRepositories } from '@/lib/repositories/mock';
 import { createSupabaseRepositories } from '@/lib/repositories/supabase';
@@ -22,6 +22,8 @@ function holder(): typeof globalThis & { [GLOBAL_KEY]?: Repositories | null } {
 export function getRepositories(): Repositories {
   const store = holder();
   if (store[GLOBAL_KEY]) return store[GLOBAL_KEY];
+  // Produksi tanpa Supabase harus gagal jelas, bukan diam-diam memakai data mock.
+  assertDataMode();
   const repositories = isSupabaseConfigured
     ? createSupabaseRepositories(getSupabaseClient())
     : createMockRepositories();

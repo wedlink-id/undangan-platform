@@ -9,7 +9,7 @@ import { getRepositories } from '@/lib/repositories';
 import { RepositoryError } from '@/lib/repositories/types';
 import { quoteOrder } from '@/lib/payments/pricing';
 import { buildProofKey, validateProofFile, type ProofExtension } from '@/lib/payments/proof';
-import { getStorage } from '@/lib/storage';
+import { getPrivateStorage } from '@/lib/storage';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendOrderDecisionEmail } from '@/lib/email';
 import { env } from '@/lib/env';
@@ -160,7 +160,7 @@ export async function submitProofAction(formData: FormData): Promise<SubmitProof
   }
 
   try {
-    const storage = getStorage();
+    const storage = getPrivateStorage();
     const stored = await storage.put({
       key: buildProofKey(order.invitationId, order.id, id, extension),
       buffer: payload,

@@ -40,7 +40,7 @@ undangan-digital/
 │  ├─ lib/ (supabase, db, auth, zod-schemas, utils, i18n, ics, qr)
 │  ├─ hooks/  stores/  types/  styles/
 │  └─ middleware.ts
-├─ supabase/ (migrations/, seed.sql)
+├─ supabase/ (migrations/, seed.dev.sql, seed.prod.sql)
 ├─ tests/ (unit/, e2e/)
 ├─ .env.example  package.json  tsconfig.json  tailwind.config.ts
 ```

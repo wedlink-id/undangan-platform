@@ -45,7 +45,7 @@ Butuh Node 20+ dan pnpm 9+ (`corepack enable pnpm`, atau `npm i -g pnpm`).
 ## Status fase
 
 - [x] **Fase 0 — Setup** (struktur, tooling, lint/typecheck/test hijau)
-- [x] **Fase 1 — Database & Auth** (migrasi + RLS + RPC + seed, Zod 16 section, repository mock + Supabase, auth mock, proteksi route)
+- [x] **Fase 1 — Database & Auth** (migrasi + RLS + RPC + seed terpisah dev/prod, Zod 16 section, repository mock + Supabase, Supabase Auth asli dengan fallback mock terkunci, proteksi route)
 - [x] Fase 2 — Inti tema (`_core`, registry lazy, ThemeRenderer, hook motion, 3 tema)
 - [x] Fase 3 — Section `_shared` (hardening): rate limit + honeypot, pagination & moderasi ucapan, filter kata, kuota galeri di server, i18n ID/EN, bottom nav + scroll progress, tiket QR
 - [ ] Fase 4 — Halaman publik & link personal
@@ -58,7 +58,19 @@ Butuh Node 20+ dan pnpm 9+ (`corepack enable pnpm`, atau `npm i -g pnpm`).
 - [ ] Fase 11 — Fitur lanjutan
 - [ ] Fase 12 — Hardening & rilis
 
-## Akun demo (data seed / mock)
+## Autentikasi
+
+Dua jalur, dipilih otomatis dari environment:
+
+| Kondisi | Jalur | Catatan |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` terisi | **Supabase Auth** (`@supabase/ssr`) | Produksi. Sesi di cookie `sb-<ref>-auth-token`, diperbarui middleware. |
+| keduanya kosong, `NODE_ENV != production` | auth mock (cookie HMAC, user in-memory) | Hanya pengembangan lokal. |
+| keduanya kosong, produksi (`VERCEL_ENV=production`/`ENV_STRICT=1`) | **gagal jelas** | `assertAuthMode()` melempar error; tidak ada sesi palsu. |
+
+Yang tersedia lewat Supabase Auth: masuk dengan email+kata sandi, pendaftaran (konfirmasi email opsional), lupa/atur ulang kata sandi (`/lupa-kata-sandi`), dan callback konfirmasi di `/auth/callback`. Super admin **tidak** dibuat dari seed — pakai `pnpm admin:create`.
+
+## Akun demo (hanya seed development)
 
 | Email | Peran |
 |---|---|
@@ -67,14 +79,23 @@ Butuh Node 20+ dan pnpm 9+ (`corepack enable pnpm`, atau `npm i -g pnpm`).
 | `client@undangan.test` | client (undangan `laras-bima`) |
 | `client2@undangan.test` | client (undangan `rina-dito`) |
 
-Kata sandi semua akun: `Rahasia123!`. Login memakai **auth mock** (cookie HMAC, user in-memory) sampai kunci Supabase dikirim; ganti isi `src/lib/auth/*` ke Supabase Auth tanpa mengubah halaman.
+Kata sandi semua akun: `Rahasia123!`. Akun ini **hanya dibuat oleh `supabase/seed.dev.sql`**, yang menolak berjalan bila koneksi bukan database lokal. Kotak kredensial demo di `/login` juga hanya tampil saat mode mock.
 
 ## Database
 
+Dua berkas seed, dipisah menurut tujuan:
+
+| Berkas | Isi | Dipakai |
+|---|---|---|
+| `supabase/seed.prod.sql` | Paket, tema, kata terlarang. Idempoten, **tanpa akun**. | Produksi: `pnpm db:seed:prod` |
+| `supabase/seed.dev.sql` | Akun demo + undangan/tamu/ucapan contoh. Dijaga blok `do $$` yang menolak koneksi non-lokal. | Lokal: `supabase db reset` |
+
 ```bash
 pnpm exec supabase start          # butuh Docker Desktop
-pnpm db:reset                     # jalankan migrasi + seed.sql
-pnpm db:types                      # generate src/types/database.types.ts
+pnpm db:reset                     # migrasi + seed.prod.sql + seed.dev.sql (lokal)
+pnpm db:seed:prod                 # data awal produksi (butuh DATABASE_URL)
+pnpm admin:create you@domain.com  # super admin pertama (kata sandi interaktif)
+pnpm db:types                     # generate src/types/database.types.ts
 pnpm exec supabase db execute --file supabase/tests/rls.test.sql   # uji RLS
 ```
 

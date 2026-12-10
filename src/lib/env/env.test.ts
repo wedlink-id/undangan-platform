@@ -8,6 +8,7 @@ function prod(overrides: Record<string, string> = {}) {
     NEXT_PUBLIC_APP_URL: 'https://undangandigital.id',
     NEXT_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co',
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-key',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
     AUTH_SECRET: 'x'.repeat(48),
     ...overrides,
   };
@@ -67,5 +68,23 @@ describe('parseEnv', () => {
     const result = parseEnv({ ...DEV_BASE, SENTRY_DSN: '   ' }, false);
     expect(result.ok).toBe(true);
     expect(result.env.SENTRY_DSN).toBeUndefined();
+  });
+
+  it('produksi menolak ALLOW_MOCK=1 dengan pesan jelas', () => {
+    const result = parseEnv(prod({ ALLOW_MOCK: '1' }), true);
+    expect(result.ok).toBe(false);
+    expect(result.issues.join(' ')).toContain('ALLOW_MOCK');
+  });
+
+  it('produksi menolak tanpa SUPABASE_SERVICE_ROLE_KEY', () => {
+    const result = parseEnv(prod({ SUPABASE_SERVICE_ROLE_KEY: '' }), true);
+    expect(result.ok).toBe(false);
+    expect(result.issues.join(' ')).toContain('SUPABASE_SERVICE_ROLE_KEY');
+  });
+
+  it('ALLOW_MOCK_AUTH masih diterima sebagai alias lama', () => {
+    const result = parseEnv({ ...DEV_BASE, ALLOW_MOCK_AUTH: '1' }, false);
+    expect(result.ok).toBe(true);
+    expect(result.env.ALLOW_MOCK).toBe('1');
   });
 });
