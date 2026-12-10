@@ -65,8 +65,7 @@ Format: **slug — nama — tier — opening — ciri animasi**
 
 ### Luxury & Elegan
 20. `royal-gold` — Royal Gold — luxury — tirai beludru terbuka — emas berkilau, partikel debu emas
-21. `vintage-letter` — Vintage Letter — **premium** — **amplop kertas dibuka**, segel lilin, cap pos, surat & foto sepia
-    (slug lama `burgundy-vintage` tetap berfungsi sebagai **alias** ke keluarga ini — lihat `THEME_ALIASES` di `src/themes/_core/registry.ts`)
+21. `burgundy-vintage` — Burgundy Vintage — **luxury** — **amplop marun dibuka**, surat & renda, foto hitam-putih
 22. `black-marble` — Black Marble — eksklusif — retakan marmer — urat emas animasi
 23. `crystal-white` — Crystal White — eksklusif — kristal pecah ke partikel — kilau
 

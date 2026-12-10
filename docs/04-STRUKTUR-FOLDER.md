@@ -33,7 +33,7 @@ undangan-digital/
 │  │  │   ├─ tokens.ts
 │  │  │   ├─ sections/ (Cover.tsx, Hero.tsx, Couple.tsx, ...)
 │  │  │   └─ assets.ts
-│  │  ├─ vintage-letter/  royal-gold/  starry-night/ ...  (12 keluarga rilis awal)
+│  │  ├─ javanese-3d/  burgundy-vintage/  isometric-village/ ...
 │  │  └─ registry.ts          # daftar semua tema
 │  ├─ components/ (ui/, editor/, dashboard/, marketing/)
 │  ├─ features/ (invitations, guests, rsvp, wishes, gifts, payments, themes)

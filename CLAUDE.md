@@ -20,17 +20,11 @@ Platform (SaaS) undangan pernikahan digital, seperti our-wedding.link:
 8. Setiap fitur baru harus lolos `docs/10-CHECKLIST-QA.md`.
 
 ## 3. Cara kerja
-- Kerjakan **per fase** sesuai `docs/09-PROMPTS.md`; urutan & prioritas fase mengikuti `docs/ROADMAP.md` (JANGAN kembali ke penomoran lama: Fase 8 = tema premium, 9 = pembayaran, dst sudah diganti). Jangan loncat fase.
+- Kerjakan **per fase** sesuai `docs/09-PROMPTS.md`. Jangan loncat fase.
 - Sebelum menulis kode: tampilkan rencana singkat (file yang dibuat/diubah).
 - Setelah selesai: jalankan `pnpm lint && pnpm typecheck && pnpm test` dan laporkan hasilnya.
 - Commit kecil, pesan commit format: `feat(scope): deskripsi` / `fix(scope): ...`.
 - Bahasa UI: Indonesia (default) dan Inggris (opsional per undangan). Komentar kode: Indonesia/Inggris singkat.
-
-### Lingkungan kerja (WAJIB)
-- **Windows + bash (Git Bash).** Jangan memakai `python`/`python3` atau path `/tmp`: keduanya tidak tersedia.
-- Skrip bantu sementara: **Node `.mjs`** yang dijalankan `node <file>.mjs` dari root proyek, dan simpan berkas
-  sementara (screenshot, log, data uji) di folder **`tmp/` di dalam proyek** (`tmp/` sudah masuk `.gitignore`).
-- Jalankan perintah panjang (build, e2e, mockup) di latar belakang dengan log di `tmp/*.log`, lalu baca log itu.
 
 ## 4. Peta dokumen
 | File | Isi |
@@ -43,16 +37,22 @@ Platform (SaaS) undangan pernikahan digital, seperti our-wedding.link:
 | 06-ANIMASI | Library animasi, opening, partikel, aturan performa |
 | 07-ASET-FOTO-VIDEO | Format, ukuran, kompresi, storage |
 | 08-KONTEN | Template kalimat, ayat, doa, copywriting |
-| 09-PROMPTS | Prompt siap pakai tiap fase (penomoran mengikuti ROADMAP) |
+| 09-PROMPTS | Prompt siap pakai tiap fase |
 | 10-CHECKLIST-QA | Daftar uji sebelum rilis |
 | 11-DEPLOY | Deploy, domain, pembayaran, monitoring |
-| **ROADMAP** | **Sumber kebenaran urutan fase (7x → 8A → 9 → 10A …), prioritas P0/P1/P2, gap analysis** |
-| 12 | Katalog & pabrik tema (keluarga + varian, pipa mockup, admin tema) |
-| 13 | Matriks paket & fitur, alur status undangan, prioritas P0/P1/P2 |
-| 14 | Website marketing: peta halaman, 14 section beranda, SEO |
-| 15 | Spesifikasi dashboard per menu |
-| 16 | Studio drag & drop (P2) |
-| 17 | Program vendor/reseller |
-| 18 | Buku tamu digital hari H + Reveal Date |
-| **19** | **STORYBOARD WAJIB tiap tema baru** (12 keluarga, opening, gerak, preset tata letak, aset) |
-| ASET-TEMA / ASET-MUSIK | Daftar aset yang harus disediakan pemilik proyek |
+| 12-KATALOG-DAN-PRODUKSI-TEMA | Katalog banyak pilihan, keluarga+varian, 37 template, pipa mockup |
+| 13-FITUR-DAN-MATRIKS-PAKET | Daftar fitur lengkap, matriks paket, add-on, prioritas |
+| 14-WEBSITE-MARKETING | Beranda 14 section, harga, portofolio, SEO |
+| 15-DASHBOARD-SPEC | Detail tiap menu dashboard (Tampilan, Tamu, Pengaturan, Ekstra) |
+| 16-STUDIO-DRAG-DROP | Editor visual gaya Canva (fase lanjutan) |
+| 17-VENDOR-RESELLER | Program vendor, level, poin, white-label |
+| 18-BUKU-TAMU-HARI-H | Aplikasi usher, layar sapa, QR, laporan, reveal date |
+| 19-SPEK-TEMPLATE-PER-KELUARGA | Storyboard tampilan 12 keluarga tema |
+| 20-RISET-LANJUTAN-DAN-PARITAS | Temuan riset terbaru, tabel paritas, larangan hak cipta |
+| 21-HALAMAN-DETAIL-TEMA-DAN-ONBOARDING | Detail tema, panel opsi demo, buat undangan tanpa password |
+| 22-BERANDA-DAN-DIFERENSIASI | Hero interaktif, kuis tema, bandingkan, kalkulator |
+| 23-REVEAL-DATE-SPEK | Video save the date dirender di browser |
+| 24-BUKU-TAMU-PAKET-DAN-ALUR | Paket layanan & alur usher rinci |
+
+## 5. Aturan hak cipta (tambahan)
+Dokumen 12–19 terinspirasi riset produk sejenis. DILARANG menyalin nama tema, ilustrasi, foto, teks, maskot, atau musik berhak cipta dari situs lain. Semua aset harus orisinal atau berlisensi komersial.
