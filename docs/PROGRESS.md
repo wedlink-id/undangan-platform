@@ -424,3 +424,47 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Catatan: RPC `purge_stale_drafts` belum dijalankan ke Supabase (tidak ada database di sesi ini);
   jalur Supabase hanya diuji lewat typecheck. E2E tidak dijalankan karena perubahan ini tidak
   menyentuh UI.
+
+## Fase Audit — Seed aman, auth Supabase nyata, storage Supabase, uji integrasi
+- Jadi:
+  - **Seed terpisah**: `supabase/seed.prod.sql` (plans, metadata tema, blocked_words; idempoten,
+    tanpa akun) dan `supabase/seed.dev.sql` (akun demo + undangan/tamu/ucapan) yang diawali
+    blok `do $$ ... raise exception` menolak koneksi non-lokal. `supabase/seed.sql` dihapus,
+    `supabase/config.jsonc` memuat `sql_paths = ["./seed.prod.sql", "./seed.dev.sql"]`.
+  - **`pnpm admin:create`** (`scripts/create-admin.mjs`): membuat super admin lewat service role,
+    email dari argumen, kata sandi interaktif (raw mode, tanpa echo, min 12), menolak bila sudah
+    ada super admin kecuali `--force` + konfirmasi; ada `--dry-run`. Menolak kata sandi dari
+    pipe/argumen.
+  - **Auth Supabase nyata** (`@supabase/ssr`): `lib/supabase/{server,browser}.ts`,
+    `lib/auth/session.ts` memakai `getUser()` di server + peran dari `profiles`; login, register,
+    logout, reset kata sandi (`updatePasswordAction`), magic link, dan onboarding tanpa kata sandi
+    di `/design/buat` lewat Admin API (`lib/auth/admin-user.ts`, hanya server). Middleware
+    menyegarkan sesi Supabase dan menjaga route; `requireRole` tetap di layout server.
+  - **Mock hanya dev/test**: `isMockAllowed` = di luar produksi ketat DAN (`ALLOW_MOCK=1` atau
+    Supabase belum dikonfigurasi). Produksi tanpa Supabase → `lib/env.ts` melempar error saat
+    import (build/start gagal) dengan daftar variabel yang kurang. `lib/auth/token.ts` tidak lagi
+    punya rahasia bawaan; di produksi `AUTH_SECRET` wajib ≥32 karakter, di dev memakai rahasia
+    acak per-proses. Service role hanya di modul server; tes memastikan tidak ada berkas
+    `"use client"` yang mengimpornya.
+  - **Storage Supabase**: `lib/storage/index.ts` memilih adapter otomatis — Supabase Storage bila
+    terkonfigurasi (wajib di produksi), disk lokal (`public/uploads`) hanya di dev (`ALLOW_MOCK`).
+    Migrasi `20260604090000_storage_buckets.sql` membuat bucket `public-media` (publik, tulis
+    `service_role`) dan `private-media` (privat; hanya `service_role`, signed URL 5 menit).
+    `/api/upload` dan unggah bukti bayar memakai adapter, tetap dengan validasi tipe/ukuran, sharp,
+    kuota paket, dan rate limit. Bukti bayar/berkas privat tidak pernah mendapat URL publik
+    permanen (`supabase://private-media/...` + signed URL di `lib/storage/proof-urls.ts`).
+  - **Uji integrasi nyata**: `scripts/integration-test.mjs` (`pnpm test:integration`) memeriksa
+    koneksi REST + seed plans, bucket publik/privat, unggah publik, penolakan URL publik untuk
+    bucket privat + signed URL, dan alur Auth (admin create → profil otomatis → sign-in → RLS
+    profil). Membuat lalu menghapus akun & berkas uji; berhenti dengan SKIP (exit 0) bila Supabase
+    belum dikonfigurasi. Dokumentasi cara menjalankannya di `docs/DEPLOY-CHECKLIST.md` §3c.
+  - **Docs**: `docs/DEPLOY-CHECKLIST.md` menjelaskan urutan produksi (migrasi → seed.prod → 
+    admin:create), larangan seed.dev di produksi, serta query pemeriksaan/penghapusan akun `.test`.
+- Uji: **539 unit lulus** (52 berkas) termasuk penjaga mock-di-produksi, rahasia wajib, pemilihan
+  adapter storage, penjaga seed, dan `admin:create --dry-run`/argumen; lint 0 error (1 warning
+  lama `no-console` di logger cron); typecheck 0; `pnpm build` sukses (mode lokal/mock). Guard
+  produksi terverifikasi: `ENV_STRICT=1` tanpa Supabase/AUTH_SECRET membuat `check-env` dan import
+  `lib/env.ts` gagal dengan pesan jelas.
+- Belum (butuh database nyata): skrip integrasi & migrasi storage belum dijalankan ke Supabase
+  sungguhan di sesi ini (Docker Desktop tidak aktif, tidak ada kredensial). Jalur Supabase
+  (auth/storage/RLS) diverifikasi lewat typecheck + unit test dengan klien tiruan, bukan DB nyata.
