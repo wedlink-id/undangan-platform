@@ -519,7 +519,7 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   dtk, CLS 0, TBT 42–48 ms; `/design/kuis` **perf 100 / a11y 100 / BP 100**, LCP 1,07 dtk, CLS 0.
 - Belum: kalkulator biaya pembeli (Fase 26C) dan ambang bukti sosial tambahan.
 
-## Fase 26C � Verifikasi staging Supabase (alur nyata)
+## Fase Audit 2 — Verifikasi staging Supabase (alur nyata)
 
 - Jadi:
   - **Bug integrasi ditemukan & diperbaiki**: repository dashboard/admin/mitra memakai klien
@@ -546,7 +546,7 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
     unggah privat, URL publik privat ditolak, signed URL privat, Admin API + trigger profil,
     login kata sandi, RLS profil sendiri).
   - `tests/e2e/staging-real.spec.ts` (opt-in `E2E_STAGING=1`, hanya terhadap staging):
-    **9/9 lulus** � registrasi + konfirmasi email, login, reset kata sandi lewat tautan
+    **9/9 lulus** � registrasi + konfirmasi email, login, reset kata sandi lewat tautan
     pemulihan, onboarding `/design/buat/minimal-mono` tanpa kata sandi, unggah foto mempelai ke
     `public-media`, magic link, buat order + unggah bukti ke `private-media`, admin melihat bukti
     via **signed URL** (HTTP 200, token `exp-iat` <= 300 dtk, URL tanpa token ditolak) lalu
@@ -565,3 +565,55 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
     alur admin (daftar pesanan, signed URL, setujui order) dijalankan lewat UI nyata.
   - Email transaksional (konfirmasi/reset) bergantung pada Resend + template Supabase. Uji ini
     memakai tautan yang dibuat Admin API, jadi tidak membuktikan pengiriman email sungguhan.
+
+## Persiapan deploy produksi (Fase 26D)
+- Jadi:
+  - **Skrip bisa diarahkan ke berkas env lain** tanpa menimpa `.env.local`: `--env-file <berkas>`
+    atau `ENV_FILE` diterima `pnpm admin:create`, `pnpm db:push`, `pnpm db:seed:prod`,
+    `pnpm db:seed:dev`, dan `pnpm env:check:prod`. Helper bersama di `scripts/lib/env-file.mjs`
+    (+ deklarasi tipe `.d.mts` agar bisa diuji TypeScript).
+  - **Pengaman produksi**: target yang terdeteksi produksi (`DEPLOY_ENV=production` atau nama
+    berkas memuat `production`/`prod`) mewajibkan mengetik `DEPLOY_PROJECT_NAME` persis; terminal
+    non-interaktif langsung ditolak. `db:seed:dev` (akun demo kata sandi publik) ditolak untuk
+    produksi. Ringkasan target tidak pernah mencetak nilai kunci (hanya host aplikasi, project
+    ref, host database).
+  - **`db:seed` tidak lagi butuh `psql`**: Supabase CLI v3.5 tidak punya `db query`/`db execute`
+    untuk remote, jadi skrip membuat workdir sementara berisi salinan migrasi + **satu** berkas
+    seed, lalu `supabase db push --include-seed --remote=<DATABASE_URL>`; workdir di `tmp/`
+    (gitignored) dan dihapus di blok `finally`. Seed dev tidak pernah ikut terbawa.
+    Catatan: CLI mencatat seed di `supabase_migrations.seed_files`, jadi seed yang sama tidak
+    dijalankan dua kali.
+  - **`vercel.json`**: region `sin1`, build `pnpm build`, install
+    `pnpm install --frozen-lockfile`, cron `/api/cron/cleanup-drafts` `0 19 * * *` dengan
+    `maxDuration` 60 detik. Node 20.x & pnpm 10.34.9 dari `package.json`
+    (`engines`/`packageManager`).
+  - **Build produksi tidak lagi bergantung pada database**: `generateStaticParams` halaman
+    `/design/[slug]` dan `/design/buat/[slug]` memakai `publishedThemeSlugs()` yang mengembalikan
+    daftar kosong (dengan peringatan di log build) bila Supabase tidak terjangkau; `/tema/[kategori]`,
+    `/design/kuis`, `/pricelist`, `/vendor` dirender per permintaan. Sebelumnya satu gangguan
+    jaringan saat build menggagalkan seluruh deploy.
+  - **Dokumentasi `docs/DEPLOY-CHECKLIST.md`**: §0b berkas env terpisah + aturan pengaman, §0c
+    verifikasi build produksi dengan env palsu **dan** kontrol negatif tanpa Supabase, §1
+    `DATABASE_URL` = **Session pooler 5432** untuk migrasi dan **tidak dipasang di Vercel**
+    (aplikasi memakai Supabase client lewat HTTPS), §1b panduan Supabase Auth produksi (Site URL,
+    Redirect URLs, SMTP Resend, template email bahasa Indonesia), §4 tabel variabel env dengan
+    kolom Production/Preview/Lokal + aturan “Preview tidak boleh memakai kunci produksi”,
+    §5 DNS Vercel (A/CNAME, proxy DNS-only), §6 Resend SPF/DKIM/DMARC, §7 smoke test 15 butir,
+    §3d pengaman e2e staging.
+- Bukti (semua lokal, tanpa menyentuh produksi):
+  - `pnpm lint` 0 error (1 warning lama `no-console` di test cron), `pnpm typecheck` 0,
+    `pnpm test` **583 lulus** (57 berkas; +22 tes: helper env-file, workdir seed, slug statis).
+  - Build produksi dengan env palsu lengkap (`ENV_STRICT=1`, Supabase tidak nyata):
+    **sukses, 39 halaman**; halaman katalog jatuh ke render dinamis dengan peringatan
+    `[build] daftar tema tidak bisa dibaca…` alih-alih gagal.
+  - Kontrol negatif: build tanpa Supabase → gagal dengan
+    `Env tidak valid (produksi): NEXT_PUBLIC_SUPABASE_URL / …` (tepat sesuai harapan).
+  - Runtime dengan env produksi palsu: `/api/health` → `dataLayer: "supabase"`,
+    `/api/cron/cleanup-drafts` → **401** tanpa `Authorization`, `robots.txt` + `sitemap.xml` +
+    canonical memakai `https://domainanda.example`, header keamanan lengkap (CSP, HSTS,
+    nosniff, referrer-policy, tanpa `x-powered-by`).
+  - `pnpm db:seed:prod --dry-run` menampilkan target staging tanpa menyentuh database.
+- Belum / menunggu pemilik: deploy Vercel tidak dijalankan; project Supabase produksi, domain,
+  Resend, dan Turnstile belum dibuat; `AUTH_SECRET`/`CRON_SECRET` produksi harus dibuat sendiri
+  (`openssl rand …`) dan disimpan di `.env.production.local` + Vercel Production; uji email
+  sungguhan dan Lighthouse di domain nyata baru bisa dilakukan setelah deploy (§7).
