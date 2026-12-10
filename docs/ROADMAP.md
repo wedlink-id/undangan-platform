@@ -522,7 +522,7 @@ klien pertama (detail tema → daftar 30 detik → kustomisasi demo) yang tidak 
 | 1 | Pilihan captcha: **Cloudflare Turnstile** (disarankan, gratis, ramah privasi), hCaptcha, atau honeypot+rate limit saja | 25B | keputusan |
 | 2 | Konfirmasi magic link memakai Supabase Auth + Resend (yang sudah ada) sebagai pengirim | 25B | keputusan |
 | 3 | Setuju draf akun belum verifikasi dihapus setelah **7 hari**; sesuaikan bila ingin lain | 25B | keputusan |
-| 4 | Kebijakan consent portofolio: apakah "Dipakai oleh" wajib izin tertulis klien (disarankan **ya**, kolom `portfolio_consent`), dan ambang sembunyi < 5 undangan | 25A | keputusan |
+| 4 | ~~Kebijakan consent portofolio: apakah "Dipakai oleh" wajib izin tertulis klien, dan ambang sembunyi < 5 undangan~~ **SUDAH DIPUTUSKAN (25A/25B)**: portofolio klien **WAJIB opt-in** (izin eksplisit). Checkbox tidak tercentang default, klien bisa mencabut kapan saja, dan blok hanya menampilkan undangan `portfolio_consent = true` + sudah terbit. Ambang sembunyi < 5 undangan dipertahankan. | 25A | ✅ diputuskan |
 | 5 | Daftar opsi tampilan yang benar-benar kita janjikan (docs/21 menyebut 10). Saran subset rilis pertama: skema warna, gaya cover, pakai foto cover, tampilkan nama tamu, letak Maps/RSVP, mode gambar | 25C | keputusan |
 | 6 | Nomor WhatsApp bisnis + template pesan "Pesan via WhatsApp" per tema | 25A | akun/aset |
 | 7 | Foto/ilustrasi hero & gambar pasangan untuk blok detail tema dan Reveal Date (orisinal/berlisensi, bukan milik referensi) | 25A, 26A, 27 | aset |

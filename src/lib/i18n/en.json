@@ -202,7 +202,32 @@
     "imageAlt": "{name} design mockup",
     "opening": "Opening",
     "sections": "Sections",
-    "detailLink": "View details"
+    "detailLink": "View details",
+    "warnaLabel": "Colour",
+    "usageCount": "Used by {count} invitations in the last 30 days",
+    "availableIn": "Available in packages",
+    "comparePlans": "Compare packages",
+    "priceFrom": "From {price}. Upgrade any time by paying the difference.",
+    "tagTitle": "Style & colour",
+    "colorCount": "{count} colour variants, all changeable after the invitation is created.",
+    "orderWhatsapp": "Order via WhatsApp",
+    "stepsTitle": "Three steps to a ready invitation",
+    "step1Title": "Enter name & email",
+    "step1Body": "The date can come later; the theme is applied right away.",
+    "step2Title": "Try free for 3 days",
+    "step2Body": "Change colours, photos and content without touching the design.",
+    "step3Title": "Activate & share",
+    "step3Body": "Send a personal link to each guest, complete with their name.",
+    "tryTitle": "Try it right here",
+    "tryNote": "This is a live preview with sample data. Guest names, photos and events become yours.",
+    "tryCta": "Load preview",
+    "tryLoadHint": "The preview loads only on request so this page stays fast.",
+    "tryFullscreen": "Open full screen",
+    "tryFrameTitle": "Preview of {name}",
+    "closingTitle": "Ready to use this design?",
+    "closingBody": "Start free for 3 days, no card. Switch designs any time without re-entering your content.",
+    "openingFade": "Soft fade",
+    "backToDetail": "Back to design details"
   },
   "site": {
     "nav": {
@@ -436,5 +461,10 @@
       "ok": "Success",
       "error": "Failed"
     }
+  },
+  "onboarding": {
+    "title": "Create your invitation in one minute",
+    "lead": "Enter your names and email. The theme is applied right away and you can try it free for 3 days — no password.",
+    "posterNote": "Preview of the theme you picked."
   }
 }

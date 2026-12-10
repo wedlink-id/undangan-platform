@@ -202,7 +202,32 @@
     "imageAlt": "Mockup desain {name}",
     "opening": "Pembuka",
     "sections": "Bagian",
-    "detailLink": "Lihat detail"
+    "detailLink": "Lihat detail",
+    "warnaLabel": "Warna",
+    "usageCount": "Dipakai {count} undangan dalam 30 hari terakhir",
+    "availableIn": "Tersedia di paket",
+    "comparePlans": "Bandingkan paket",
+    "priceFrom": "Mulai {price}. Bisa naik paket kapan saja dengan membayar selisih.",
+    "tagTitle": "Gaya & warna",
+    "colorCount": "Tersedia {count} varian warna, semuanya bisa diganti setelah undangan dibuat.",
+    "orderWhatsapp": "Pesan via WhatsApp",
+    "stepsTitle": "Tiga langkah, undangan siap",
+    "step1Title": "Isi nama & email",
+    "step1Body": "Tanggal acara boleh menyusul; tema langsung terpasang.",
+    "step2Title": "Coba gratis 3 hari",
+    "step2Body": "Ganti warna, foto, dan isi undangan tanpa mengubah desain.",
+    "step3Title": "Aktifkan & bagikan",
+    "step3Body": "Kirim link personal ke tiap tamu lengkap dengan nama mereka.",
+    "tryTitle": "Coba langsung di sini",
+    "tryNote": "Ini pratinjau hidup dengan data contoh. Nama tamu, foto, dan acara akan diganti milik kalian.",
+    "tryCta": "Muat pratinjau",
+    "tryLoadHint": "Pratinjau dimuat hanya saat diminta supaya halaman tetap cepat.",
+    "tryFullscreen": "Buka layar penuh",
+    "tryFrameTitle": "Pratinjau desain {name}",
+    "closingTitle": "Siap memakai desain ini?",
+    "closingBody": "Mulai gratis 3 hari, tanpa kartu. Bisa ganti desain kapan saja tanpa mengulang isi undangan.",
+    "openingFade": "Pudar lembut",
+    "backToDetail": "Kembali ke detail desain"
   },
   "site": {
     "nav": {
@@ -436,5 +461,10 @@
       "ok": "Berhasil",
       "error": "Gagal"
     }
+  },
+  "onboarding": {
+    "title": "Buat undangan dalam satu menit",
+    "lead": "Isi nama kalian dan email. Tema langsung terpasang dan undangan bisa dicoba gratis 3 hari — tanpa kata sandi.",
+    "posterNote": "Pratinjau tema yang kalian pilih."
   }
 }

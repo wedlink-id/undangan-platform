@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getTranslator } from '@/lib/i18n';
+import { COLOR_CHIPS } from '@/lib/catalog/colors';
 import {
   EMPTY_FILTERS,
   GAYA_CHIPS,
@@ -55,7 +56,7 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
     [router],
   );
 
-  const toggle = (group: 'gaya' | 'paket', id: string) => {
+  const toggle = (group: 'gaya' | 'warna' | 'paket', id: string) => {
     const current = filters[group];
     const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
     navigate({ ...filters, [group]: next, q: query });
@@ -180,6 +181,38 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
                   {!chip.clear && counts[chip.id] ? (
                     <span className="ml-1.5 text-[0.62rem] opacity-70">{counts[chip.id]}</span>
                   ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p className="text-muted mt-3 mb-1.5 text-[0.6rem] font-semibold tracking-[0.2em] uppercase">
+          {t('catalog.warnaLabel')}
+        </p>
+        <ul className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto pb-1">
+          {COLOR_CHIPS.map((chip) => {
+            const selected = filters.warna.includes(chip.id);
+            return (
+              <li key={chip.id} className="shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  data-testid={`chip-warna-${chip.id}`}
+                  onClick={() => toggle('warna', chip.id)}
+                  className={cn(
+                    'flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors',
+                    selected
+                      ? 'border-[#e11d48] bg-[#e11d48] text-white'
+                      : 'border-black/10 bg-white hover:border-black/25',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full ring-1 ring-black/10"
+                    style={{ backgroundColor: chip.swatch }}
+                  />
+                  {chip.label}
                 </button>
               </li>
             );

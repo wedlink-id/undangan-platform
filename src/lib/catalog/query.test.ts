@@ -127,6 +127,7 @@ describe('toCatalogSearch', () => {
       toCatalogSearch({
         tab: 'pernikahan',
         gaya: ['islami', 'adat'],
+        warna: [],
         paket: ['premium'],
         q: 'jawa',
       }),
@@ -134,7 +135,13 @@ describe('toCatalogSearch', () => {
   });
 
   it('round-trip parse → string → parse', () => {
-    const filters = { tab: 'acara-lain' as const, gaya: ['dark'], paket: ['luxury'], q: 'emas' };
+    const filters = {
+      tab: 'acara-lain' as const,
+      gaya: ['dark'],
+      warna: ['kuning'],
+      paket: ['luxury'],
+      q: 'emas',
+    };
     expect(parseCatalogSearch(new URLSearchParams(toCatalogSearch(filters)))).toEqual(filters);
   });
 });
@@ -203,5 +210,84 @@ describe('isFilterActive & saran hasil kosong', () => {
     expect(counts.semua).toBe(THEMES.length);
     expect(counts.adat).toBe(1);
     expect(counts.luxury).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('filter warna (?warna=)', () => {
+  it('membaca dan menormalkan keluarga warna dari URL', () => {
+    expect(parseCatalogSearch({ warna: 'merah' }).warna).toEqual(['merah']);
+    expect(parseCatalogSearch({ warna: 'MERAH, biru' }).warna).toEqual(['merah', 'biru']);
+  });
+
+  it('membuang warna di luar daftar chip', () => {
+    expect(parseCatalogSearch({ warna: 'merah,tidak-ada' }).warna).toEqual(['merah']);
+  });
+
+  it('ditulis balik ke URL secara stabil', () => {
+    expect(toCatalogSearch({ ...EMPTY_FILTERS, warna: ['ungu', 'merah'] })).toBe(
+      '?warna=merah,ungu',
+    );
+  });
+
+  it('membuat filter dianggap aktif', () => {
+    expect(isFilterActive({ ...EMPTY_FILTERS, warna: ['hijau'] })).toBe(true);
+  });
+
+  it('menyaring tema berdasarkan palet', () => {
+    const maroon = theme({ slug: 'maroon', palette: ['#8c2f39'] });
+    const navy = theme({ slug: 'navy', palette: ['#1e3a5f'] });
+    const result = filterThemes([maroon, navy], { ...EMPTY_FILTERS, warna: ['merah'] });
+    expect(result.map((item) => item.slug)).toEqual(['maroon']);
+  });
+
+  it('swatch varian ikut menentukan keluarga warna', () => {
+    const dark = theme({
+      slug: 'gelap',
+      palette: ['#0b0b0b'],
+      variants: [
+        { id: 'a', name: 'A', swatches: ['#0b0b0b'], image: '/a.webp', heroImage: '/h.webp' },
+        { id: 'b', name: 'B', swatches: ['#3f6212'], image: '/b.webp', heroImage: '/h2.webp' },
+      ],
+    });
+    const result = filterThemes([dark], { ...EMPTY_FILTERS, warna: ['hijau'] });
+    expect(result.map((item) => item.slug)).toEqual(['gelap']);
+  });
+
+  it('beberapa warna berlaku OR di dalam kelompoknya', () => {
+    const maroon = theme({ slug: 'maroon', palette: ['#8c2f39'] });
+    const navy = theme({ slug: 'navy', palette: ['#1e3a5f'] });
+    const single = filterThemes([maroon, navy], { ...EMPTY_FILTERS, warna: ['merah'] });
+    const multi = filterThemes([maroon, navy], { ...EMPTY_FILTERS, warna: ['merah', 'biru'] });
+    expect(single).toHaveLength(1);
+    expect(multi).toHaveLength(2);
+  });
+
+  it('warna digabung dengan gaya memakai AND antar kelompok', () => {
+    const floralMaroon = theme({
+      slug: 'floral-maroon',
+      category: ['floral'],
+      palette: ['#8c2f39'],
+    });
+    const adatMaroon = theme({ slug: 'adat-maroon', category: ['adat'], palette: ['#8c2f39'] });
+    const result = filterThemes([floralMaroon, adatMaroon], {
+      ...EMPTY_FILTERS,
+      gaya: ['floral'],
+      warna: ['merah'],
+    });
+    expect(result.map((item) => item.slug)).toEqual(['floral-maroon']);
+  });
+
+  it('menghitung jumlah tema per chip warna', () => {
+    const maroon = theme({
+      slug: 'maroon',
+      palette: ['#8c2f39'],
+      variants: [
+        { id: 'a', name: 'A', swatches: ['#8c2f39'], image: '/a.webp', heroImage: '/h.webp' },
+      ],
+    });
+    const mono = theme({ slug: 'mono', palette: ['#111111'] });
+    const counts = chipCounts([maroon, mono]);
+    expect(counts.merah).toBe(1);
+    expect(counts.netral).toBe(1);
   });
 });

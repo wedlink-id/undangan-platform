@@ -4,13 +4,19 @@ import { breadcrumbJsonLd, collectionJsonLd, marketingOgImage } from '@/lib/seo/
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CatalogCard } from '@/components/catalog/CatalogCard';
+import { EmbeddedDemo } from '@/components/catalog/EmbeddedDemo';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { ThemeGallery } from '@/components/catalog/ThemeGallery';
+import { COLOR_CHIPS } from '@/lib/catalog/colors';
 import { buildCatalogThemes } from '@/lib/catalog/data';
+import { GAYA_CHIPS, themeColorFamilies } from '@/lib/catalog/query';
+import { waLinkFor } from '@/lib/contact';
 import { getTranslator } from '@/lib/i18n';
+import { formatRupiah } from '@/lib/marketing/plan-matrix';
 import { getRepositories } from '@/lib/repositories';
 import { hasTheme } from '@/themes/_core/registry';
+import type { PlanTier } from '@/types/dto';
 
 const t = getTranslator('id');
 
@@ -20,6 +26,25 @@ const TIER_LABEL = {
   eksklusif: 'Eksklusif',
   luxury: 'Luxury',
 } as const;
+
+const TIER_ORDER: Record<PlanTier, number> = {
+  basic: 0,
+  premium: 1,
+  eksklusif: 2,
+  luxury: 3,
+};
+
+/** Label manusia untuk id pembuka internal (docs/19 §A); jangan tampilkan slug mentah. */
+const OPENING_LABEL: Record<string, string> = {
+  door: 'Pintu terbuka',
+  envelope: 'Amplop dibuka',
+  curtain: 'Tirai terbuka',
+  book: 'Buku terbuka',
+  gate: 'Gerbang membelah',
+  scroll: 'Gulir lembut',
+  'character-select': 'Pilih karakter',
+  fade: 'Pudar lembut',
+};
 
 const TIER_NOTE = {
   basic: 'Cocok untuk acara intim dengan fitur inti undangan.',
@@ -36,6 +61,12 @@ const BASE_FEATURES = [
   'Amplop digital dan musik latar',
   'Konten bisa diganti kapan saja tanpa mengubah desain',
 ] as const;
+
+/** Ambang bukti sosial per tema (docs/21 §1.2): di bawah ini angkanya disembunyikan. */
+const USAGE_MIN = 5;
+
+const GAYA_LABEL = new Map(GAYA_CHIPS.map((chip) => [chip.id, chip.label]));
+const WARNA_LABEL = new Map(COLOR_CHIPS.map((chip) => [chip.id, chip.label]));
 
 export async function generateStaticParams() {
   const records = await getRepositories().themes.listPublished();
@@ -82,10 +113,21 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
   const { slug } = await params;
   if (!hasTheme(slug)) notFound();
 
-  const records = await getRepositories().themes.listPublished();
+  const repositories = getRepositories();
+  const records = await repositories.themes.listPublished();
   const themes = buildCatalogThemes(records);
   const theme = themes.find((item) => item.slug === slug);
   if (!theme) notFound();
+
+  const plans = await repositories.plans.listActive();
+  // Paket yang bisa dipakai tema ini: paket minimum tema dan di atasnya.
+  const availablePlans = plans
+    .filter((plan) => TIER_ORDER[plan.tier] >= TIER_ORDER[theme.tier])
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const cheapest = availablePlans[0];
+
+  const gayaTags = theme.category.filter((id) => GAYA_LABEL.has(id));
+  const warnaFamilies = themeColorFamilies(theme);
 
   const similar = themes
     .filter(
@@ -95,6 +137,14 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
           item.tags.some((tag) => theme.tags.includes(tag))),
     )
     .slice(0, 4);
+
+  const waHref = waLinkFor(
+    `Halo, saya mau pesan undangan dengan desain ${theme.name} [${TIER_LABEL[theme.tier]}], mohon dibantu.`,
+  );
+  // CTA utama menuju onboarding tanpa kata sandi (Fase 25B). Alur lama
+  // `/configuration/new?theme=` tetap hidup untuk pengguna yang sudah punya akun.
+  const createHref = `/configuration/new?theme=${theme.slug}`;
+  const advancedHref = `/configuration/new?theme=${theme.slug}`;
 
   return (
     <>
@@ -128,7 +178,7 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
           ← {t('catalog.backToCatalog')}
         </Link>
 
-        <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
             <ThemeGallery theme={theme} />
           </div>
@@ -137,7 +187,24 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
             <div>
               <h1 className="font-display text-3xl leading-tight">{theme.name}</h1>
               <p className="text-muted mt-2 text-sm">{theme.description}</p>
+              {theme.usageCount30d >= USAGE_MIN ? (
+                <p className="mt-2 text-xs font-medium text-emerald-700" data-testid="detail-usage">
+                  {t('catalog.usageCount', { count: theme.usageCount30d })}
+                </p>
+              ) : null}
             </div>
+
+            {/* "Buat undangan" sudah jadi CTA utama di galeri (ThemeGallery),
+                jadi di sini hanya jalur kedua docs/21 §1.6: pesan via WhatsApp. */}
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noreferrer"
+              data-testid="detail-whatsapp"
+              className="flex min-h-12 items-center justify-center rounded-2xl border border-emerald-700 px-5 text-sm font-semibold text-emerald-800"
+            >
+              {t('catalog.orderWhatsapp')}
+            </a>
 
             <dl className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-2xl bg-black/[0.03] p-3">
@@ -150,6 +217,77 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
               </div>
             </dl>
             <p className="text-muted text-xs">{TIER_NOTE[theme.tier]}</p>
+
+            {availablePlans.length > 0 ? (
+              <section data-testid="detail-plans">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="font-display text-lg">{t('catalog.availableIn')}</h2>
+                  <Link
+                    href="/pricelist"
+                    className="text-muted text-xs underline underline-offset-4"
+                    data-testid="detail-compare-plans"
+                  >
+                    {t('catalog.comparePlans')}
+                  </Link>
+                </div>
+                <ul className="mt-2 space-y-1.5">
+                  {availablePlans.map((plan) => (
+                    <li
+                      key={plan.tier}
+                      className="flex items-center justify-between gap-2 rounded-xl bg-black/[0.03] px-3 py-2 text-xs"
+                    >
+                      <span className="font-semibold">{TIER_LABEL[plan.tier]}</span>
+                      <span className="text-muted tabular-nums">
+                        {formatRupiah(plan.price)}
+                        {/* Harga coret tetap kontras AA di atas latar berwarna tipis:
+                            jangan pakai text-muted/opacity yang menurunkan rasio. */}
+                        {plan.priceBefore && plan.priceBefore > plan.price ? (
+                          <s className="ml-1.5 text-black/70">{formatRupiah(plan.priceBefore)}</s>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-muted mt-1.5 text-[0.68rem]">
+                  {t('catalog.priceFrom', {
+                    price: formatRupiah(cheapest?.price ?? 0),
+                  })}
+                </p>
+              </section>
+            ) : null}
+
+            {gayaTags.length > 0 || warnaFamilies.length > 0 ? (
+              <section data-testid="detail-tags">
+                <h2 className="font-display text-lg">{t('catalog.tagTitle')}</h2>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {gayaTags.map((id) => (
+                    <li key={`gaya-${id}`}>
+                      <Link
+                        href={`/design?gaya=${id}`}
+                        data-testid={`detail-gaya-${id}`}
+                        className="inline-flex min-h-9 items-center rounded-full border border-black/10 bg-white px-3 text-xs font-medium"
+                      >
+                        {GAYA_LABEL.get(id)}
+                      </Link>
+                    </li>
+                  ))}
+                  {warnaFamilies.map((id) => (
+                    <li key={`warna-${id}`}>
+                      <Link
+                        href={`/design?warna=${id}`}
+                        data-testid={`detail-warna-${id}`}
+                        className="inline-flex min-h-9 items-center rounded-full border border-black/10 bg-white px-3 text-xs font-medium"
+                      >
+                        {WARNA_LABEL.get(id)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-muted mt-1.5 text-[0.68rem]">
+                  {t('catalog.colorCount', { count: theme.variants.length })}
+                </p>
+              </section>
+            ) : null}
 
             <section>
               <h2 className="font-display text-lg">{t('catalog.features')}</h2>
@@ -175,10 +313,36 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
 
             <section>
               <h2 className="font-display text-lg">{t('catalog.opening')}</h2>
-              <p className="text-muted mt-1 text-xs">{theme.opening}</p>
+              <p className="text-muted mt-1 text-xs" data-testid="detail-opening">
+                {OPENING_LABEL[theme.opening] ?? t('catalog.openingFade')}
+              </p>
             </section>
           </div>
         </div>
+
+        <section className="mt-12 rounded-[24px] bg-[#f6f1f3] p-6" data-testid="detail-steps">
+          <h2 className="font-display text-xl">{t('catalog.stepsTitle')}</h2>
+          <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+            {[
+              { title: t('catalog.step1Title'), body: t('catalog.step1Body') },
+              { title: t('catalog.step2Title'), body: t('catalog.step2Body') },
+              { title: t('catalog.step3Title'), body: t('catalog.step3Body') },
+            ].map((step, index) => (
+              <li key={step.title} className="rounded-2xl bg-white/70 p-4">
+                <span className="text-primary font-display text-lg">{index + 1}</span>
+                <p className="mt-1 text-sm font-semibold">{step.title}</p>
+                <p className="text-muted mt-1 text-xs">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <EmbeddedDemo
+          slug={theme.slug}
+          variantId={theme.variants[0]?.id}
+          themeName={theme.name}
+          poster={theme.variants[0]?.image ?? theme.previewImage}
+        />
 
         {similar.length > 0 ? (
           <section className="mt-12" data-testid="detail-similar">
@@ -192,6 +356,37 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
             </ul>
           </section>
         ) : null}
+
+        <section className="mt-12 rounded-[24px] bg-black p-6 text-white" data-testid="detail-cta">
+          <h2 className="font-display text-xl">{t('catalog.closingTitle')}</h2>
+          <p className="mt-1 max-w-xl text-sm text-white/70">{t('catalog.closingBody')}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href={createHref}
+              className="inline-flex min-h-11 items-center rounded-2xl bg-white px-5 text-sm font-semibold text-black"
+            >
+              {t('catalog.createWithTheme')}
+            </Link>
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center rounded-2xl border border-white/30 px-5 text-sm font-semibold"
+            >
+              {t('catalog.whatsappCta')}
+            </a>
+          </div>
+          <p className="mt-3 text-[0.68rem] text-white/60">
+            Sudah punya akun?{' '}
+            <Link
+              href={advancedHref}
+              className="underline underline-offset-4"
+              data-testid="detail-create-account"
+            >
+              Buat langsung dari dasbor
+            </Link>
+          </p>
+        </section>
       </main>
       <SiteFooter />
     </>

@@ -120,7 +120,7 @@ test.describe('Katalog publik (Fase 11)', () => {
     );
     await expect(page.getByTestId('detail-create')).toHaveAttribute(
       'href',
-      /\/configuration\/new\?theme=rose-garden/,
+      /\/design\/buat\/rose-garden/,
     );
     await expect(page.getByTestId('detail-similar')).toBeVisible();
   });

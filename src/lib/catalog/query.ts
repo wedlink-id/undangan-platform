@@ -1,3 +1,4 @@
+import { COLOR_CHIPS, COLOR_IDS, colorFamilies, type ColorFamilyId } from '@/lib/catalog/colors';
 import type { CatalogTheme } from '@/lib/catalog/types';
 
 /**
@@ -45,11 +46,19 @@ const PAKET_IDS = new Set(PAKET_CHIPS.map((chip) => chip.id));
 export interface CatalogFilters {
   tab: CatalogTab;
   gaya: string[];
+  /** Keluarga warna (docs/21 §1): ditautkan dari tag warna halaman detail tema. */
+  warna: string[];
   paket: string[];
   q: string;
 }
 
-export const EMPTY_FILTERS: CatalogFilters = { tab: 'pernikahan', gaya: [], paket: [], q: '' };
+export const EMPTY_FILTERS: CatalogFilters = {
+  tab: 'pernikahan',
+  gaya: [],
+  warna: [],
+  paket: [],
+  q: '',
+};
 
 function splitList(value: unknown): string[] {
   if (typeof value !== 'string' || value.length === 0) return [];
@@ -69,6 +78,7 @@ export function parseCatalogSearch(
   const asText = (value: string | string[] | undefined): string | undefined =>
     Array.isArray(value) ? value.join(',') : value;
   const rawGaya = splitList(asText(get('gaya')));
+  const rawWarna = splitList(asText(get('warna')));
   const rawPaket = splitList(asText(get('paket')));
   const tabRaw = get('tab');
   const tabValue = Array.isArray(tabRaw) ? tabRaw[0] : tabRaw;
@@ -79,6 +89,7 @@ export function parseCatalogSearch(
   return {
     tab: tabValue === 'acara-lain' ? 'acara-lain' : 'pernikahan',
     gaya: [...new Set(rawGaya.filter((id) => GAYA_IDS.has(id)))],
+    warna: [...new Set(rawWarna.filter((id) => COLOR_IDS.has(id)))],
     paket: [...new Set(rawPaket.filter((id) => PAKET_IDS.has(id)))],
     q: (qValue ?? '').trim().slice(0, 60),
   };
@@ -91,13 +102,19 @@ export function toCatalogSearch(filters: CatalogFilters): string {
   const parts: string[] = [];
   if (filters.tab === 'acara-lain') parts.push('tab=acara-lain');
   if (filters.gaya.length > 0) parts.push(`gaya=${[...filters.gaya].sort().join(',')}`);
+  if (filters.warna.length > 0) parts.push(`warna=${[...filters.warna].sort().join(',')}`);
   if (filters.paket.length > 0) parts.push(`paket=${[...filters.paket].sort().join(',')}`);
   if (filters.q) parts.push(`q=${encodeURIComponent(filters.q)}`);
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 
 export function isFilterActive(filters: CatalogFilters): boolean {
-  return filters.gaya.length > 0 || filters.paket.length > 0 || filters.q.length > 0;
+  return (
+    filters.gaya.length > 0 ||
+    filters.warna.length > 0 ||
+    filters.paket.length > 0 ||
+    filters.q.length > 0
+  );
 }
 
 /** Pencarian bebas: nama, tag, warna (palet & swatch varian), deskripsi. */
@@ -116,6 +133,19 @@ export function themeMatchesQuery(theme: CatalogTheme, query: string): boolean {
     .join(' ')
     .toLowerCase();
   return needle.split(/\s+/).every((word) => haystack.includes(word));
+}
+
+/** Semua keluarga warna yang dipakai tema (palet + swatch varian). */
+export function themeColorFamilies(theme: CatalogTheme): ColorFamilyId[] {
+  return colorFamilies([
+    ...theme.palette,
+    ...theme.variants.flatMap((variant) => variant.swatches),
+  ]);
+}
+
+/** Satu chip warna cocok? */
+export function themeMatchesWarna(theme: CatalogTheme, warna: string): boolean {
+  return (themeColorFamilies(theme) as string[]).includes(warna);
 }
 
 /** Satu chip gaya cocok? */
@@ -143,6 +173,12 @@ export function filterThemes(themes: CatalogTheme[], filters: CatalogFilters): C
     if (filters.gaya.length > 0 && !filters.gaya.some((gaya) => themeMatchesGaya(theme, gaya))) {
       return false;
     }
+    if (
+      filters.warna.length > 0 &&
+      !filters.warna.some((warna) => themeMatchesWarna(theme, warna))
+    ) {
+      return false;
+    }
     if (filters.paket.length > 0 && !filters.paket.includes(theme.tier)) return false;
     return themeMatchesQuery(theme, filters.q);
   });
@@ -153,7 +189,7 @@ export function emptyStateSuggestions(
   filters: CatalogFilters,
   themes: CatalogTheme[],
 ): { clearAll: boolean; chips: GayaChip[] } {
-  const used = new Set([...filters.gaya, ...filters.paket]);
+  const used = new Set([...filters.gaya, ...filters.warna, ...filters.paket]);
   const candidates = [...GAYA_CHIPS.filter((chip) => !chip.clear), ...PAKET_CHIPS]
     .filter((chip) => !used.has(chip.id))
     .filter((chip) =>
@@ -172,6 +208,9 @@ export function chipCounts(themes: CatalogTheme[]): Record<string, number> {
     counts[chip.id] = themes.filter(
       (theme) => themeMatchesGaya(theme, chip.id) || theme.tier === chip.id,
     ).length;
+  }
+  for (const chip of COLOR_CHIPS) {
+    counts[chip.id] = themes.filter((theme) => themeMatchesWarna(theme, chip.id)).length;
   }
   return counts;
 }
