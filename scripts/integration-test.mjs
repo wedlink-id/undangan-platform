@@ -19,7 +19,7 @@
  *      masuk dengan kata sandi, lalu akun uji dihapus (tidak ada sisa).
  *
  * Kredensial dibaca dari `process.env` lalu `.env.local`/`.env` (lihat
- * docs/DEPLOY-CHECKLIST.md §3d). Bila Supabase belum dikonfigurasi, skrip
+ * docs/DEPLOY-CHECKLIST.md §3c). Bila Supabase belum dikonfigurasi, skrip
  * berhenti dengan status 0 dan pesan "SKIP" — bukan gagal.
  *
  * Yang dibutuhkan:
