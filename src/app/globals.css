@@ -345,3 +345,41 @@ body {
     0 0 0 2px var(--c-primary),
     0 24px 50px -34px rgb(225 29 72 / 0.55);
 }
+
+/*
+ * Opsi tampilan cover (Fase 25C, docs/21 §2).
+ * Dipasang sebagai atribut data pada lapisan cover di ThemeRenderer, sehingga
+ * satu set aturan berlaku untuk semua tema tanpa menyentuh tiap cover.
+ * `default` tidak menimpa apa pun.
+ */
+[data-cover-style] section#cover {
+  color: var(--c-cover-text, currentColor);
+}
+
+[data-cover-style='modern'] section#cover {
+  justify-content: center;
+  gap: 2.5rem;
+}
+
+[data-cover-style='top'] section#cover {
+  justify-content: flex-start;
+  gap: 2rem;
+}
+
+[data-cover-style='space-between'] section#cover {
+  justify-content: space-between;
+}
+
+/* Mode gambar: tanpa-foto & ilustrasi menyembunyikan foto, ornamen tetap. */
+[data-image-mode='tanpa-foto'] section#cover img,
+[data-image-mode='ilustrasi'] section#cover img {
+  display: none;
+}
+
+[data-image-mode='ilustrasi'] section#cover {
+  background-image: radial-gradient(
+    circle at 30% 20%,
+    color-mix(in oklab, var(--c-primary) 18%, transparent),
+    transparent 55%
+  );
+}

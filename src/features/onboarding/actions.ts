@@ -13,6 +13,8 @@ import { getRepositories } from '@/lib/repositories';
 import { getClientIp, isHoneypotFilled, rateLimitPair } from '@/lib/rate-limit';
 import { draftSlug, firstFreeSlug, splitCoupleName } from '@/features/onboarding/logic';
 import { validateSlug } from '@/lib/slug/blocklist';
+import { getThemeManifest } from '@/themes/_core/registry';
+import { parseOptionsParam, resolveThemeOptions } from '@/themes/_core/options';
 
 /**
  * Onboarding tanpa kata sandi (Fase 25B, docs/21 §3).
@@ -182,6 +184,17 @@ export async function startOnboardingAction(
         `Masuk dan buat kata sandi lewat tautan ini (berlaku 15 menit): ${magicLinkUrl(link.token)}`,
       ].join('\n\n'),
     }).catch(() => undefined);
+
+    // Opsi "Atur tampilan" ikut tersimpan (Fase 25C). Divalidasi terhadap
+    // manifest tema, jadi kunci asing dari tema lain tidak pernah masuk.
+    const manifest = getThemeManifest(themeSlug);
+    const optionsParam = formData.get('opsi')?.toString() ?? '';
+    if (manifest.options && manifest.options.length > 0) {
+      const options = resolveThemeOptions(manifest.options, parseOptionsParam(optionsParam));
+      await repositories.invitations
+        .updateDesign({ id: created.user.id, role: created.user.role }, invitation.id, { options })
+        .catch(() => undefined);
+    }
 
     await setSessionCookie(created.user.id);
     redirect(`/configuration/${invitation.id}`);

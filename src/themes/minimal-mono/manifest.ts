@@ -1,4 +1,5 @@
 import type { ThemeManifest, ThemeTokens } from '@/themes/_core/contract';
+import { SHARED_OPTIONS } from '@/themes/_core/options';
 import { FONT_STACKS } from '@/themes/_core/font-stacks';
 
 const baseTokens: ThemeTokens = {
@@ -57,6 +58,16 @@ const navyTokens: ThemeTokens = {
 
 /** Keluarga "Editorial Hening" (docs/19 §1) — satu kode, tiga varian warna. */
 export const manifest: ThemeManifest = {
+  // Opsi tampilan yang didukung tema ini (Fase 25C, docs/21 §2).
+  options: [
+    SHARED_OPTIONS.coverOverlay,
+    SHARED_OPTIONS.coverOverlayOpacity,
+    SHARED_OPTIONS.coverTextColor,
+    SHARED_OPTIONS.coverStyle,
+    SHARED_OPTIONS.showGuestName,
+    SHARED_OPTIONS.imageMode,
+  ],
+
   slug: 'minimal-mono',
   name: 'Minimal Mono',
   description: 'Tipografi besar, garis tipis, ruang lega. Tanpa ornamen, tanpa warna berlebih.',

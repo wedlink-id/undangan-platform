@@ -1,4 +1,5 @@
 import type { ThemeManifest, ThemeTokens } from '@/themes/_core/contract';
+import { SHARED_OPTIONS } from '@/themes/_core/options';
 import { FONT_STACKS } from '@/themes/_core/font-stacks';
 
 /**
@@ -50,6 +51,16 @@ const indigo: ThemeTokens = {
 };
 
 export const manifest: ThemeManifest = {
+  // Opsi tampilan yang didukung tema ini (Fase 25C, docs/21 §2).
+  options: [
+    SHARED_OPTIONS.coverOverlay,
+    SHARED_OPTIONS.coverOverlayOpacity,
+    SHARED_OPTIONS.coverTextColor,
+    SHARED_OPTIONS.coverStyle,
+    SHARED_OPTIONS.showGuestName,
+    SHARED_OPTIONS.imageMode,
+  ],
+
   slug: 'javanese-batik',
   name: 'Javanese Batik',
   description: 'Gebyok berukir, gunungan wayang, dan batik parang-kawung yang bergeser pelan.',

@@ -79,12 +79,16 @@ export function Cover({ data, invitation, guest, coverActions }: SectionProps<'c
       </div>
 
       <div className="relative w-full max-w-[19rem] space-y-3 rounded-[calc(var(--radius)+8px)] border border-[var(--c-accent)]/60 bg-white/80 px-5 py-4 backdrop-blur">
-        <p className="text-[0.6rem] tracking-[0.28em] text-[var(--c-muted)] uppercase">
-          Kepada Yth.
-        </p>
-        <p className="text-sm font-semibold">
-          {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
-        </p>
+        {coverActions?.showGuestName !== false ? (
+          <div data-testid="cover-guest-name">
+            <p className="text-[0.6rem] tracking-[0.28em] text-[var(--c-muted)] uppercase">
+              Kepada Yth.
+            </p>
+            <p className="text-sm font-semibold">
+              {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
+            </p>
+          </div>
+        ) : null}
         <button
           type="button"
           data-testid="open-invitation"

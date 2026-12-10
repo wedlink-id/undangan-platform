@@ -1,4 +1,5 @@
 import type { ThemeManifest, ThemeTokens } from '@/themes/_core/contract';
+import { SHARED_OPTIONS } from '@/themes/_core/options';
 import { FONT_STACKS } from '@/themes/_core/font-stacks';
 
 const blushTokens: ThemeTokens = {
@@ -57,6 +58,16 @@ const peachTokens: ThemeTokens = {
 
 /** Keluarga "Taman Mawar Romantis" (docs/19 §2). */
 export const manifest: ThemeManifest = {
+  // Opsi tampilan yang didukung tema ini (Fase 25C, docs/21 §2).
+  options: [
+    SHARED_OPTIONS.coverOverlay,
+    SHARED_OPTIONS.coverOverlayOpacity,
+    SHARED_OPTIONS.coverTextColor,
+    SHARED_OPTIONS.coverStyle,
+    SHARED_OPTIONS.showGuestName,
+    SHARED_OPTIONS.imageMode,
+  ],
+
   slug: 'rose-garden',
   name: 'Rose Garden',
   description: 'Pintu taman terbuka, mawar mekar saat scroll, kelopak beterbangan.',

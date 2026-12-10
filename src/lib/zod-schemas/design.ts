@@ -50,6 +50,14 @@ export const designSchema = z
       .optional(),
     /** Preset tata letak per section; id divalidasi ulang terhadap manifest. */
     layouts: z.record(z.string().trim().max(40), z.string().trim().max(40)).optional(),
+    /**
+     * Opsi tampilan per tema (Fase 25C, docs/21 §2). Nilai mentah dibiarkan
+     * longgar di sini; validasi sebenarnya terhadap manifest aktif dilakukan
+     * oleh `resolveThemeOptions` (kunci asing dibuang, nilai dijepit).
+     */
+    options: z
+      .record(z.string().trim().max(40), z.union([z.string().max(40), z.number(), z.boolean()]))
+      .optional(),
   })
   .strict()
   .default({});

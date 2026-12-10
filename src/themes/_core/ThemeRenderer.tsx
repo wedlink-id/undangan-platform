@@ -15,6 +15,7 @@ import {
 import { resolveSections, bodySections, coverSection } from '@/themes/_core/sections';
 import { applyColorway, resolveThemeTokens, themeTokensToCssVars } from '@/themes/_core/tokens';
 import { resolveSectionLayouts } from '@/themes/_core/layouts';
+import { overlayRgba, resolveThemeOptions } from '@/themes/_core/options';
 import { OPENING_DURATIONS } from '@/themes/_core/openings/OpeningGate';
 import { usePrefersReducedMotion } from '@/themes/_core/motion/useReducedMotion';
 import { useScrollLock } from '@/themes/_core/motion/useScrollLock';
@@ -163,6 +164,14 @@ export function ThemeRenderer({
   // Cover dari server dipakai lebih dulu supaya referensi komponen stabil
   // (tidak berganti saat chunk tema selesai dimuat → tanpa kedip/CLS).
   const CoverComponent = coverComponent ?? (theme ? fallbackCover : null);
+  // Opsi tampilan cover (Fase 25C): divalidasi terhadap manifest tema aktif,
+  // jadi nilai dari tema lain tidak pernah ikut terbawa.
+  const optionValues = useMemo(
+    () => resolveThemeOptions(manifest.options, invitation.design?.options),
+    [manifest.options, invitation.design],
+  );
+  const coverOverlay = overlayRgba(optionValues);
+
   const body = bodySections(sections);
   const canSwitchLanguage = BILINGUAL_PLANS.has(invitation.plan);
   const showBottomNav = manifest.showBottomNav !== false;
@@ -239,6 +248,7 @@ export function ThemeRenderer({
     isOpened: opened,
     guestName: guestName ?? guest?.name ?? 'Tamu Undangan',
     guestSalutation: guest?.salutation ?? 'Bapak/Ibu/Saudara/i',
+    showGuestName: optionValues.showGuestName !== false,
   };
 
   return (
@@ -328,8 +338,24 @@ export function ThemeRenderer({
           <div
             id="cover-layer"
             data-testid="cover-layer"
+            data-cover-style={String(optionValues.coverStyle ?? 'default')}
+            data-image-mode={String(optionValues.imageMode ?? 'foto')}
+            style={
+              {
+                // Warna teks cover dipakai lewat CSS var di globals.css.
+                '--c-cover-text': String(optionValues.coverTextColor ?? ''),
+              } as React.CSSProperties
+            }
             className="fixed inset-0 z-50 overflow-y-auto"
           >
+            {coverOverlay ? (
+              <div
+                aria-hidden="true"
+                data-testid="cover-overlay"
+                className="pointer-events-none fixed inset-0 z-[51]"
+                style={{ background: coverOverlay }}
+              />
+            ) : null}
             <CoverComponent
               section="cover"
               data={invitation.content.cover}

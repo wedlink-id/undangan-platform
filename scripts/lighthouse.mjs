@@ -13,7 +13,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pickFreePort } from './free-port.mjs';
+import { freePort, pickFreePort } from './free-port.mjs';
 
 const LIGHTHOUSE_CLI =
   process.env.LIGHTHOUSE_CLI ??
@@ -56,6 +56,10 @@ if (process.env.LH_SKIP_BUILD !== '1') {
     process.exit(1);
   }
 }
+
+// Pastikan tidak ada listener lama (termasuk yang hanya di IPv6) di port ini:
+// kalau tidak, browser bisa mendarat di server build lama dan semua angka palsu.
+await freePort(port);
 
 const server = spawn(
   process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',

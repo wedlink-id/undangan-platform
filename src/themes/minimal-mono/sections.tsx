@@ -48,12 +48,14 @@ export function Cover({ data, invitation, guest, coverActions }: SectionProps<'c
 
       <footer className="space-y-4">
         <div className="h-px w-full bg-current/25" />
-        <div>
-          <MonoLabel>{t('cover.dear')}</MonoLabel>
-          <p className="mt-1 text-sm font-semibold">
-            {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
-          </p>
-        </div>
+        {coverActions?.showGuestName !== false ? (
+          <div data-testid="cover-guest-name">
+            <MonoLabel>{t('cover.dear')}</MonoLabel>
+            <p className="mt-1 text-sm font-semibold">
+              {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
+            </p>
+          </div>
+        ) : null}
         <button
           type="button"
           data-testid="open-invitation"

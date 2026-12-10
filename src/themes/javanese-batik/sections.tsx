@@ -78,12 +78,16 @@ export function Cover({ data, invitation, guest, coverActions, tokens }: Section
 
       <div className="relative z-10 w-full max-w-[19rem] rounded-[var(--radius)] border border-[var(--c-accent)]/60 bg-[var(--c-surface)]/95 px-5 py-4">
         <GebyokFrame tokens={tokens} />
-        <p className="text-[0.56rem] tracking-[0.34em] text-[var(--c-muted)] uppercase">
-          {t('cover.dear')}
-        </p>
-        <p className="font-display mt-1 text-base">
-          {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
-        </p>
+        {coverActions?.showGuestName !== false ? (
+          <div data-testid="cover-guest-name">
+            <p className="text-[0.56rem] tracking-[0.34em] text-[var(--c-muted)] uppercase">
+              {t('cover.dear')}
+            </p>
+            <p className="font-display mt-1 text-base">
+              {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
+            </p>
+          </div>
+        ) : null}
         <p className="text-[0.6rem] text-[var(--c-muted)]">
           {coverActions?.guestSalutation || guest?.salutation || 'Bapak/Ibu/Saudara/i'} ·{' '}
           {t('cover.atPlace')}

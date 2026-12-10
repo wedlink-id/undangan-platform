@@ -10,7 +10,16 @@ const INITIAL: OnboardingState = { status: 'idle' };
  * Tanpa field kata sandi: akun dibuat tanpa sandi dan pengguna langsung masuk;
  * email dipakai untuk pemulihan lewat magic link.
  */
-export function OnboardingForm({ themeSlug, themeName }: { themeSlug: string; themeName: string }) {
+export function OnboardingForm({
+  themeSlug,
+  themeName,
+  optionsParam = '',
+}: {
+  themeSlug: string;
+  themeName: string;
+  /** Pilihan "Atur tampilan" dari halaman demo (`?opsi=`). */
+  optionsParam?: string;
+}) {
   const [state, action, pending] = useActionState(startOnboardingAction, INITIAL);
   const errors = state.fieldErrors ?? {};
 
@@ -29,6 +38,7 @@ export function OnboardingForm({ themeSlug, themeName }: { themeSlug: string; th
   return (
     <form action={action} className="space-y-3" data-testid="onboarding-form" noValidate>
       <input type="hidden" name="themeSlug" value={themeSlug} />
+      <input type="hidden" name="opsi" value={optionsParam} />
 
       {/* Honeypot: tidak terlihat manusia, harus tetap kosong. */}
       <div className="absolute left-[-9999px] h-0 w-0 overflow-hidden" aria-hidden="true">

@@ -19,6 +19,11 @@ export interface InvitationDesign {
   colorwayId?: string;
   /** Preset tata letak aktif per section. Kosong = default manifest. */
   layouts?: Partial<Record<SectionKey, string>>;
+  /**
+   * Opsi tampilan per tema (Fase 25C). Nilai divalidasi terhadap manifest tema
+   * aktif; kunci asing dibuang sehingga ganti tema aman.
+   */
+  options?: Record<string, string | number | boolean>;
 }
 
 export interface MusicConfig {

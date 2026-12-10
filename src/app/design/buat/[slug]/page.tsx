@@ -39,8 +39,15 @@ export async function generateMetadata({
  * Onboarding tanpa hambatan (Fase 25B, docs/21 §3).
  * Satu layar: nama pasangan + email (+ tanggal opsional) → undangan trial jadi.
  */
-export default async function OnboardingPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function OnboardingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ opsi?: string }>;
+}) {
   const { slug } = await params;
+  const { opsi } = await searchParams;
   if (!hasTheme(slug)) notFound();
 
   const records = await getRepositories().themes.listPublished();
@@ -67,7 +74,11 @@ export default async function OnboardingPage({ params }: { params: Promise<{ slu
             <p className="text-muted mt-2 max-w-md text-sm">{t('onboarding.lead')}</p>
 
             <div className="mt-5 rounded-[24px] border border-black/10 bg-white p-4">
-              <OnboardingForm themeSlug={theme.slug} themeName={theme.name} />
+              <OnboardingForm
+                themeSlug={theme.slug}
+                themeName={theme.name}
+                optionsParam={opsi ?? ''}
+              />
             </div>
 
             <ol className="mt-5 grid gap-2 text-xs sm:grid-cols-3" data-testid="onboarding-steps">

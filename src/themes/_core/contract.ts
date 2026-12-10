@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { GuestDTO, InvitationDTO, Lang, PlanTier, PublicVendorDTO } from '@/types/dto';
 import type { SectionDataMap, SectionKey } from '@/types/section-data';
+import type { ThemeOptionDef } from '@/themes/_core/options';
 
 export type { SectionKey };
 
@@ -88,6 +89,11 @@ export interface ThemeManifest {
   opening: ThemeOpening;
   /** Bottom nav boleh dimatikan per tema (docs/05). Default true. */
   showBottomNav?: boolean;
+  /**
+   * Opsi tampilan yang didukung tema ini (Fase 25C, docs/21 §2).
+   * Tema hanya menampilkan opsi yang dideklarasikan di sini.
+   */
+  options?: ThemeOptionDef[];
 
   /* --- Keluarga tema & varian (docs/12 §3, Fase 9) ---------------------- */
   /** Keluarga tema: satu kode + aset, banyak template lewat varian & tata letak. */
@@ -123,6 +129,8 @@ export interface CoverActions {
   isOpened: boolean;
   guestName: string;
   guestSalutation: string;
+  /** Opsi "tampilkan nama tamu" (Fase 25C); `false` menyembunyikan blok sapaan. */
+  showGuestName?: boolean;
 }
 
 /** K = key section; `data` bertipe tepat sesuai K. Tidak ada `any`. */

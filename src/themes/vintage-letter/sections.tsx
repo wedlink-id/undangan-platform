@@ -97,12 +97,16 @@ export function Cover({ data, invitation, guest, coverActions, tokens }: Section
 
       <div className="relative w-full max-w-[19rem]">
         <LetterCard>
-          <p className="text-[0.56rem] tracking-[0.34em] text-[var(--c-muted)] uppercase">
-            {t('cover.dear')}
-          </p>
-          <p className="font-display mt-1 text-lg leading-tight">
-            {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
-          </p>
+          {coverActions?.showGuestName !== false ? (
+            <div data-testid="cover-guest-name">
+              <p className="text-[0.56rem] tracking-[0.34em] text-[var(--c-muted)] uppercase">
+                {t('cover.dear')}
+              </p>
+              <p className="font-display mt-1 text-lg leading-tight">
+                {coverActions?.guestName || guest?.name || 'Tamu Undangan'}
+              </p>
+            </div>
+          ) : null}
           <p className="text-[0.6rem] text-[var(--c-muted)]">
             {coverActions?.guestSalutation || guest?.salutation || 'Bapak/Ibu/Saudara/i'} ·{' '}
             {t('cover.atPlace')}
