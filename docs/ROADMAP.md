@@ -364,12 +364,12 @@ Legenda: ✔ ada sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 | "Lanjutkan dengan desain ini" membawa nama ke `/design/buat/[slug]` | ✗ bergantung 25B | wajib | ✗ | 26A |
 | Frame-sequence hero (maks 60 frame WebP ≤ 40KB, bertahap, nonaktif di HP lemah) | ✗ | opsional | ✗ | 26A |
 | Tiga pilar bernomor + garis progres otomatis | ✔ di `HeroSection` | wajib | — | — |
-| Angka bukti sosial hanya bila ≥ 100 data nyata; toast bukti sosial bisa dimatikan | ◐ `StatsSection` menampilkan angka dari data nyata; ambang 100 & toast belum | ambang + toast | ◐ | 26C |
-| Kuis 3 pertanyaan pencari tema | ✗ | wajib | ✗ | 26B |
-| Bandingkan tema (maks 3, tampilan berdampingan) | ✗ | wajib | ✗ | 26B |
-| Favorit (ikon hati, `localStorage` dengan try/catch, dibawa saat daftar) | ✗ | wajib | ✗ | 26B |
-| Kalkulator biaya (paket + add-on + biaya admin) | ✗ baru ada `ProfitCalculator` untuk untung vendor di `/vendor` | kalkulator biaya pembeli | ✗ | 26C |
-| Proses 4 langkah, jaminan, blok "untuk vendor" | ◐ `BeyondSection` & `DistributeSection` menutup sebagian | 3 blok | ◐ | 26C |
+| Angka bukti sosial hanya bila ≥ 100 data nyata; toast bukti sosial bisa dimatikan | ✔ ambang 100 + kalimat “N tema siap pakai” lewat `statCaption()`; toast belum ada | ambang + toast | ◐ | 26C |
+| Kuis 3 pertanyaan pencari tema | ✔ `/design/kuis` (satu pertanyaan per layar) | wajib | — | 26B ✔ |
+| Bandingkan tema (maks 3, tampilan berdampingan) | ✔ `/design/bandingkan` (state di URL) | wajib | — | 26B ✔ |
+| Favorit (ikon hati, `localStorage` dengan try/catch, dibawa saat daftar) | ✔ ikon hati + filter `?favorit=1` | wajib | — | 26B ✔ |
+| Kalkulator biaya (paket + add-on + biaya admin) | ✔ `CostCalculator` di beranda: paket dari `plans`, add-on dari env, biaya admin dari konfigurasi | kalkulator biaya pembeli | — | 26C ✔ |
+| Proses 4 langkah, jaminan, blok "untuk vendor" | ✔ `ProcessSection` (4 langkah + 4 jaminan) + `VendorTeaser` (contoh dari harga paket nyata) | 3 blok | — | 26C ✔ |
 | Semua angka/testimoni/portofolio nyata atau disembunyikan | ✔ `TestimonialsSection` hanya dari ulasan lolos moderasi | wajib | — | — |
 | Lighthouse mobile beranda ≥ 90 | ✔ terukur 96–100 | ≥ 90 | — | — |
 
@@ -418,7 +418,7 @@ jadwal usher) dan mempertegas struk kedatangan & doorprize yang sudah tercakup 2
 | 25C | Panel opsi demo + `manifest.options` / `design.options` (docs/21 §2) | **P0** | 9, 11 | 2 |
 | 26A | Hero interaktif + rotasi tema (docs/22 §1) | P1 | 25B, `PreviewPanel` | 1.5 |
 | 26B | Kuis tema + bandingkan + favorit (docs/22 §2) | P1 | 11 | 2 |
-| 26C | Kalkulator biaya + ambang bukti sosial + proses/jaminan (docs/22 §2) | P1 | 12A, `plans` | 1 |
+| 26C ✔ | Kalkulator biaya + ambang bukti sosial + proses/jaminan (docs/22 §2) | P1 | 12A, `plans` | 1 |
 | 27 | Reveal Date v2 — render di browser (docs/23, **menggantikan Fase 21**) | P2 | 8B, 12B | 3 |
 | 28 | Buku tamu: paket jasa & jadwal usher (docs/24) | P2 | 20A–20C, 14/15 | 1 |
 
@@ -486,7 +486,7 @@ klien pertama (detail tema → daftar 30 detik → kustomisasi demo) yang tidak 
 - Favorit: ikon hati di kartu katalog & detail, `localStorage` dengan try/catch, dibawa saat daftar.
 - Tes: unit (skor kuis, batas 3, serialisasi favorit), e2e (kuis → hasil, pilih 3 → tabel, favorit bertahan).
 
-#### Fase 26C — Kalkulator biaya & bukti sosial (1 sesi, P1)
+#### Fase 26C ✔ — Kalkulator biaya & bukti sosial (1 sesi, P1) — SELESAI
 - Kalkulator: paket + add-on (buku tamu, Reveal Date, domain) → total transparan termasuk biaya
   admin bayar otomatis; angka dari `plans`/konfigurasi, bukan hardcode.
 - Ambang bukti sosial ≥ 100 data nyata; sebelum itu tampilkan "N tema siap pakai".
@@ -583,8 +583,9 @@ klien pertama (detail tema → daftar 30 detik → kustomisasi demo) yang tidak 
 6. Commit `feat(scope): …` / `fix(scope): …`, perbarui `docs/PROGRESS.md`, lalu **berhenti**.
 
 ## 8. Langkah berikutnya
-Fase 0–24 sudah selesai (hardening 24 + optimasi LCP 24A/24B). Rekomendasi urutan selanjutnya:
-**8B → 25A → 25B → 25C → 26A–26C**, lalu P2 (20A–20C, 27, 28).
+Fase 0–26C sudah selesai (hardening 24, optimasi LCP 24A/24B, rangkaian konversi 25A–25C,
+beranda diferensiasi 26A–26C). Rekomendasi urutan selanjutnya: **8B** (Midtrans Snap + webhook),
+lalu P2 (20A–20C, 27, 28) — semuanya menunggu keputusan bisnis/akun dari pemilik (§5.4, §6).
 Alasannya: 8B menutup pembayaran otomatis, sedangkan 25A–25C adalah satu rangkaian konversi
 klien pertama (detail tema → daftar tanpa password → kustomisasi demo) yang sebaiknya dikerjakan
 berurutan sebelum menerima klien nyata.

@@ -617,3 +617,32 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   Resend, dan Turnstile belum dibuat; `AUTH_SECRET`/`CRON_SECRET` produksi harus dibuat sendiri
   (`openssl rand …`) dan disimpan di `.env.production.local` + Vercel Production; uji email
   sungguhan dan Lighthouse di domain nyata baru bisa dilakukan setelah deploy (§7).
+
+## Fase 26C — Kalkulator biaya, proses/jaminan, bukti sosial (docs/22 §2)
+- Jadi:
+  - **Kalkulator biaya pembeli** di beranda (`#kalkulator`): pilih paket + add-on →
+    rincian langsung terlihat (paket, tiap add-on, biaya admin, total sekali bayar) dan
+    tautan “Bandingkan fitur semua paket”. Logika murni di `src/lib/marketing/cost-estimate.ts`
+    supaya bisa diuji tanpa UI.
+  - **Tanpa angka karangan**: harga paket dari tabel `plans`, biaya admin dari
+    `PAYMENT_SETTINGS.adminFee`, harga add-on dari `NEXT_PUBLIC_ADDON_BUKU_TAMU_PRICE` /
+    `…_REVEAL_DATE_PRICE` / `…_DOMAIN_PRICE`. Selama pemilik belum menetapkan harga add-on,
+    pilihannya tampil **“harga menyusul”**, tidak bisa dicentang, dan **tidak** dijumlahkan —
+    kalkulator menampilkan catatan bahwa sebagian add-on belum punya harga resmi.
+  - **Ambang bukti sosial**: `statCaption()` menampilkan “N tema siap pakai” selama pemakaian
+    nyata < 100 undangan/30 hari; setelah ambang terlampaui baru menyebut angka pemakaian.
+  - **Proses 4 langkah** (pilih desain → isi data → bagikan → pantau) dengan nomor besar dan
+    garis penghubung CSS (tanpa animasi JS, aman untuk `prefers-reduced-motion`).
+  - **Blok jaminan** 4 butir yang memang sudah berlaku (aktif selamanya, bisa diedit, data bisa
+    dihapus, bantuan manusia) — bukan janji fitur yang belum ada.
+  - **Cuplikan untung vendor** (`VendorTeaser`) menghitung modal, contoh harga jual, untung per
+    undangan, dan contoh 10 klien/bulan dari harga paket + level vendor yang berlaku; diberi label
+    contoh dan menautkan ke simulator lengkap `/vendor`.
+- Uji: `pnpm lint` 0 error (1 warning lama), `pnpm typecheck` 0, unit **593 lulus** (58 berkas;
+  +10 tes baru: `parseAddonPrice`, `costAddons`, `estimateCost` termasuk add-on tanpa harga dan
+  pembulatan; `statCaption` ambang 100). E2E `marketing-site` di desktop **28 lulus** dan
+  mobile-390 **28 lulus** — termasuk rincian biaya = paket + admin, ganti paket mengubah total,
+  proses/jaminan/vendor tampil, caption bukti sosial, dan tanpa scroll horizontal di 360/390/430.
+- Belum: toast bukti sosial yang bisa dimatikan (opsional di docs/22) tidak dikerjakan; harga
+  add-on menunggu keputusan bisnis pemilik (ROADMAP §6.3 no. 5/8/9); add-on belum bisa dibeli
+  karena produknya (buku tamu, Reveal Date, domain) baru dibangun di fase 20/27/18.
