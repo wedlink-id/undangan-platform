@@ -37,10 +37,13 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
         env: {
-          // Batas longgar per-IP (banyak test paralel) tapi ketat per-kode tamu
-          // supaya uji spam RSVP deterministik.
-          RATE_LIMIT_RSVP: '60',
-          RATE_LIMIT_RSVP_CODE: '2',
+          // Batas longgar per-IP: semua test paralel datang dari 127.0.0.1, jadi
+          // penjaga per-IP tidak boleh ikut menembak. Uji spam memakai batas
+          // per-kode tamu (RATE_LIMIT_RSVP_CODE) yang ketat dan deterministik:
+          // 4 memberi ruang untuk proyek mobile + desktop memakai kode fixture
+          // yang sama, sedangkan uji spam mengirim jauh lebih dari 4.
+          RATE_LIMIT_RSVP: '500',
+          RATE_LIMIT_RSVP_CODE: '4',
           RATE_LIMIT_WISH: '60',
           RATE_LIMIT_WISH_CODE: '40',
           // Banyak login paralel dalam satu run; longgarkan batas login.

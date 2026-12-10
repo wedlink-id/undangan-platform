@@ -297,3 +297,20 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Trade-off yang dicatat jujur: First Load JS halaman publik naik 169 kB → 199 kB (+30 kB) karena cover butuh chunk tema aktif untuk hidrasi interaksi; JS bersama tetap 103 kB dan tema lain tidak ikut. Tanpa mengekstrak ulang semua cover ke modul terpisah, ini harga minimum untuk cover interaktif yang dirender server. Body section tidak lagi dirender saat LCP sehingga TBT tetap rendah.
 - Verifikasi: `pnpm lint` 0, `pnpm typecheck` 0, `pnpm test` **416 lulus**. E2E area terdampak (`theme-opening`, `public-page`, `public-interactions`) dengan `--workers=2`: **73 lulus, 1 skip, 0 gagal**. Log: `tmp/lh-before.log`, `tmp/lh-after.log`, `tmp/e2e-lcp.log`; JSON Lighthouse di `tmp/lh/`.
 - Catatan: CLS halaman publik 0.000 (diukur juga via PerformanceObserver). Pada `/dev/theme-preview` masih ada CLS ~0,042 dari catatan kaki halaman dev yang terdorong saat tinggi renderer berubah — bukan halaman publik dan bukan tema.
+
+## Fase 24B — Verifikasi ulang LCP & isolasi uji rate limit
+- Tujuan: memastikan klaim Fase 24A masih benar pada HEAD dan suite uji area terdampak hijau deterministik.
+- Verifikasi ulang (build produksi lokal, Lighthouse mobile, median 3 run per rute):
+  | Rute | Perf | LCP | TBT | CLS |
+  |---|---|---|---|---|
+  | tema minimal-mono | 100 | 1,06 dtk | 59 ms | 0,000 |
+  | tema rose-garden | 100 | 1,06 dtk | 57 ms | 0,000 |
+  | tema vintage-letter | 100 | 1,06 dtk | 62 ms | 0,000 |
+  | tema islami-geometric | 100 | 1,06 dtk | 70 ms | 0,001 |
+  | tema starry-night | 100 | 1,06 dtk | 79 ms | 0,000 |
+  | publik `/[slug]` | 100 | 1,06 dtk | 69 ms | 0,000 |
+  | publik `/[slug]/[guestCode]` | 99 | 1,06 dtk | 94 ms | 0,000 |
+- Bukti render server: HTML awal `/laras-bima` dan `/laras-bima/budi-x5` sudah berisi `cover-layer`, teks "Buka Undangan", nama mempelai, dan sapaan tamu ("Budi" pada link personal) tanpa teks "Memuat undangan…". Elemen LCP terukur = `section#cover > h1 > span` ("LARAS"), bukan teks loading.
+- Perbaikan isolasi uji (bukan regresi LCP): `public-interactions.spec.ts` "spam RSVP berulang kena rate limit" bergantung pada urutan dua proyek Playwright yang berbagi satu server. Bila proyek mobile sudah memakai jatah per-kode tamu, proyek desktop tidak pernah melihat pesan "Terlalu banyak" — dan sebaliknya. Perbaikan: `RATE_LIMIT_RSVP_CODE` 2 → 4 (ruang untuk mobile + desktop pada kode fixture yang sama), `RATE_LIMIT_RSVP` 60 → 500 (semua test datang dari 127.0.0.1, jadi batas per-IP tidak boleh ikut menembak), dan uji spam mengirim 10 percobaan di dalam satu test.
+- Uji: `pnpm test` **416 lulus**; E2E area terdampak (`theme-opening`, `public-page`, `public-interactions`) dengan `--workers=2`: **73 lulus, 1 skip, 0 gagal**. `pnpm lint` dan `pnpm typecheck` bersih. Log: `tmp/verify-e2e-final.log`, `tmp/verify-lh-all.log`, JSON di `tmp/lh/verify-*`.
+- Catatan lingkungan: `next start` yang tersisa antar run membuat Playwright memakai ulang server lama (`reuseExistingServer`), sehingga penghitung rate limit menumpuk dan membuat run berikutnya gagal palsu. Run bersih wajib memastikan port 3000 benar-benar kosong lebih dulu.

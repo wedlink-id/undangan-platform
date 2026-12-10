@@ -45,7 +45,12 @@ test.describe('RSVP publik (Fase 3)', () => {
   test('spam RSVP berulang kena rate limit', async ({ page }) => {
     await openLive(page, 'theme=vintage-letter&code=maya-x9&to=Ibu%20Maya');
 
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    // Batas per-kode tamu dipakai bersama oleh semua proyek Playwright pada satu
+    // server (lihat playwright.config: RATE_LIMIT_RSVP_CODE = 4). Kirim jauh lebih
+    // banyak daripada batas itu di dalam test ini saja, supaya hasilnya tidak
+    // bergantung pada urutan proyek mobile/desktop.
+    const ATTEMPTS = 10;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       await page.getByTestId('rsvp-submit').click();
       await page.waitForTimeout(400);
     }
