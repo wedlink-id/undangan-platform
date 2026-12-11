@@ -93,6 +93,8 @@ export function createMockRepositories(): Repositories {
     qrToken: makeQrToken(),
   }));
   const checkinEvents: CheckinEntryDTO[] = [];
+  // Hash PIN usher per undangan (kolom `invitations.usher_pin_hash`).
+  const usherPins = new Map<string, string>();
   const guestGroups: GuestGroupDTO[] = clone(MOCK_GROUPS as GuestGroupDTO[]);
   const wishes: WishDTO[] = clone(MOCK_WISHES as WishDTO[]);
   const views: Array<{
@@ -689,6 +691,16 @@ export function createMockRepositories(): Repositories {
           throw new RepositoryError('Akun tujuan tidak ditemukan.', 'not_found');
         }
         invitation.ownerId = ownerId;
+        invitation.updatedAt = new Date().toISOString();
+        return true;
+      },
+      async getUsherPinHash(invitationId) {
+        return usherPins.get(invitationId) ?? null;
+      },
+      async setUsherPin(actor, id, hash) {
+        const invitation = assertInvitationAccess(actor, id);
+        if (hash) usherPins.set(invitation.id, hash);
+        else usherPins.delete(invitation.id);
         invitation.updatedAt = new Date().toISOString();
         return true;
       },

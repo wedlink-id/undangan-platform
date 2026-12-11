@@ -61,7 +61,7 @@ Total ±70 sesi. Urutan baca = urutan kerja yang disarankan.
 | 17 | Bilingual ID/EN penuh (terjemah otomatis + edit per field) | P1 | 3, 5B | 2 |
 | 18 | Domain kustom (Vercel Domains API, SSL, verifikasi DNS) | P1 | 14 | 2 |
 | 19 | Vendor lanjutan: level, diskon, poin, bundel, kalkulator, domain vendor | P1 | 15, 18 | 3 |
-| 20A ◐ | Buku tamu hari H: QR + tiket + check-in (PIN/offline/layar sapa belum) | P2 | 13B | 3 |
+| 20A ✔ | Buku tamu hari H: QR, tiket, check-in, PIN usher, antrean offline (layar sapa & PDF menyusul) | P2 | 13B | 3 |
 | 20B | Buku tamu hari H: souvenir, meja & menu, catat hadiah, laporan | P2 | 20A | 2 |
 | 20C | Disposable camera + foto momen dari tiket | P2 | 20B | 1 |
 | 21 | Reveal Date (render video di worker) | P2 | 14 | 2 |
@@ -220,13 +220,15 @@ deskripsi, varian, daftar fitur, Coba langsung, Buat undangan), banner melayang 
 
 ### Fase 20A ◐ / 20B / 20C — Buku tamu hari H (3 + 2 + 1 sesi, P2)
 
-**20A yang sudah jadi (commit `feat(checkin)`):** token QR acak 128-bit per tamu (`qr_token`,
-terpisah dari `code` URL), tabel `checkin_events` (satu tamu satu kehadiran, nomor kedatangan
-berurutan), halaman check-in `/configuration/{id}/checkin` (token/QR atau cari nama, jumlah
-orang divalidasi terhadap `pax_limit`), kartu QR massal `/configuration/{id}/tiket` + cetak
-peramban, dan ringkasan kehadiran. **Belum:** PIN usher per acara (kolom `usher_pin_hash` sudah
-disiapkan), PWA installable, antrean offline IndexedDB, layar sapa realtime, selfie/struk, dan
-PDF biner.
+**20A yang sudah jadi (commit `feat(checkin)` + `feat(usher)`):** token QR acak 128-bit per tamu
+(`qr_token`, terpisah dari `code` URL), tabel `checkin_events` (satu tamu satu kehadiran, nomor
+kedatangan berurutan), halaman check-in `/configuration/{id}/checkin` (token/QR atau cari nama,
+jumlah orang divalidasi terhadap `pax_limit`), kartu QR massal `/configuration/{id}/tiket` + cetak
+peramban, ringkasan kehadiran, **PIN usher per acara** (`usher_pin_hash`, cookie bertanda tangan
+12 jam khusus `/usher`), **aplikasi usher `/usher/{slug}`** (tanpa akun platform, manifest
+"tambah ke layar utama"), dan **antrean check-in offline** di perangkat yang tersinkron otomatis
+saat online (server tetap menolak kehadiran ganda). **Belum:** layar sapa realtime,
+selfie/struk/souvenir, PDF biner, dan laporan ekspor.
 Sesuai **docs/18**. 20A: PWA usher + PIN, `qr_token`, tiket QR (halaman + PDF massal),
 check-in (scan/cari/manual), antrean offline IndexedDB, layar sapa realtime. 20B: souvenir,
 meja & menu (denah drag & drop, pilihan menu saat RSVP), catat hadiah, laporan + ekspor
@@ -412,10 +414,10 @@ nyata, dan hasil `MediaRecorder`/WebM perlu jalur konversi.
 | Elemen | Kondisi kode sekarang | Dokumen minta | Gap | Fase |
 |---|---|---|---|---|
 | Landing `/buku-tamu-digital` | ✔ `src/app/buku-tamu-digital/page.tsx` (210 baris) | landing + alur | ◐ hanya landing | 20A |
-| Aplikasi usher PWA + PIN per acara | ◐ halaman check-in ber-sesi pemilik; PIN & PWA belum | wajib | ◐ | 20A |
+| Aplikasi usher PWA + PIN per acara | ✔ `/usher/{slug}` + PIN hash + manifest; service worker belum | wajib | ✔ | 20A |
 | QR terbit **setelah** RSVP hadir + kartu QR PDF massal | ◐ QR per tamu + cetak peramban (PDF biner belum) | wajib | ◐ | 20A |
 | Cari nama, input manual, struk kedatangan, selfie check-in | ◐ cari nama + input manual; struk/selfie belum | wajib | ◐ | 20A/20B |
-| Mode offline (antrean IndexedDB, sinkron tanpa duplikat) + layar sapa | ✗ | wajib | ✗ | 20A |
+| Mode offline (antrean IndexedDB, sinkron tanpa duplikat) + layar sapa | ◐ antrean offline (localStorage) + sinkron dedupe; layar sapa belum | wajib | ◐ | 20A |
 | Meja & menu, souvenir, catat hadiah, laporan Excel/PDF, doorprize | ✗ | wajib | ✗ | 20B |
 | Denah ruangan drag & drop (kapasitas & kursi terisi) | ✗ | wajib | ✗ | 20B |
 | Tabel `guestbook_packages` + `service_orders` + jadwal/penugasan usher | ✗ belum ada migrasi | **baru dari docs/24** | ✗ | 28 |

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CheckinPanel } from '@/components/checkin/CheckinPanel';
+import { UsherPinCard } from '@/components/checkin/UsherPinCard';
+import { isUsherPinSet } from '@/lib/checkin/logic';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
 import { getUserRepositories } from '@/lib/repositories/server';
 
@@ -24,10 +26,11 @@ export default async function CheckinPage({ params }: { params: Promise<{ inv: s
 
   const actor = { id: invitation.ownerId, role: 'client' as const };
   const repositories = await getUserRepositories();
-  const [guests, entries, summary] = await Promise.all([
+  const [guests, entries, summary, usherPinHash] = await Promise.all([
     repositories.guests.list(actor, invitation.id),
     repositories.checkin.list(actor, invitation.id),
     repositories.checkin.summary(actor, invitation.id),
+    repositories.invitations.getUsherPinHash(invitation.id),
   ]);
 
   return (
@@ -44,6 +47,12 @@ export default async function CheckinPage({ params }: { params: Promise<{ inv: s
           Catat kedatangan tamu di pintu masuk. Satu tamu hanya tercatat sekali.
         </p>
       </div>
+
+      <UsherPinCard
+        invitationId={invitation.id}
+        slug={invitation.slug}
+        hasPin={isUsherPinSet(usherPinHash)}
+      />
 
       <CheckinPanel
         invitationId={invitation.id}

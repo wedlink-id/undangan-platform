@@ -144,6 +144,13 @@ export interface InvitationRepository {
   remove(actor: RepoActor, id: string): Promise<boolean>;
   /** Admin: pindahkan kepemilikan undangan ke akun lain. */
   transferOwner(actor: RepoActor, id: string, ownerId: string): Promise<boolean>;
+  /**
+   * Hash PIN usher satu undangan (dipakai action server saat usher masuk tanpa
+   * akun). Tidak pernah dikirim ke klien, hanya diperiksa di server.
+   */
+  getUsherPinHash(invitationId: string): Promise<string | null>;
+  /** Pemilik: atur PIN usher (`null` = hapus PIN, check-in kembali butuh login). */
+  setUsherPin(actor: RepoActor, id: string, hash: string | null): Promise<boolean>;
   /** Publik: padanan RPC `public_invitation(slug)`. Hanya status trial/active. */
   getPublic(slug: string): Promise<PublicInvitationDTO | null>;
   /**

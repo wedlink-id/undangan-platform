@@ -87,3 +87,26 @@ describe('check-in (mock)', () => {
     ).resolves.toBeNull();
   });
 });
+
+describe('PIN usher (mock)', () => {
+  it('menyimpan hash PIN dan hanya pemilik yang boleh mengubahnya', async () => {
+    const repositories = createMockRepositories();
+    expect(await repositories.invitations.getUsherPinHash(INVITATION_ID)).toBeNull();
+
+    const saved = await repositories.invitations.setUsherPin(client, INVITATION_ID, 'hash-abc');
+    expect(saved).toBe(true);
+    expect(await repositories.invitations.getUsherPinHash(INVITATION_ID)).toBe('hash-abc');
+
+    await expect(
+      repositories.invitations.setUsherPin(clientB, INVITATION_ID, 'hash-palsu'),
+    ).rejects.toThrow(/akses/i);
+    expect(await repositories.invitations.getUsherPinHash(INVITATION_ID)).toBe('hash-abc');
+  });
+
+  it('menghapus PIN dengan nilai null', async () => {
+    const repositories = createMockRepositories();
+    await repositories.invitations.setUsherPin(client, INVITATION_ID, 'hash-abc');
+    await repositories.invitations.setUsherPin(client, INVITATION_ID, null);
+    expect(await repositories.invitations.getUsherPinHash(INVITATION_ID)).toBeNull();
+  });
+});

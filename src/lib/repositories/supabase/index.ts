@@ -970,6 +970,25 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return (data ?? []).length > 0;
       },
+      async getUsherPinHash(invitationId) {
+        const { data, error } = await client
+          .from('invitations')
+          .select('usher_pin_hash')
+          .eq('id', invitationId)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        const raw = (data as { usher_pin_hash?: string | null } | null)?.usher_pin_hash;
+        return typeof raw === 'string' && raw ? raw : null;
+      },
+      async setUsherPin(_actor, id, hash) {
+        const { data, error } = await client
+          .from('invitations')
+          .update({ usher_pin_hash: hash })
+          .eq('id', id)
+          .select('id');
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).length > 0;
+      },
       async remove(_actor, id) {
         const { data, error } = await client.from('invitations').delete().eq('id', id).select('id');
         if (error) throw toRepositoryError(error);

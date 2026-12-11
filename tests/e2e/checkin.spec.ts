@@ -36,8 +36,8 @@ test.describe('Buku tamu hari H (Fase 20A)', () => {
 
     // Tamu pertama di daftar (urut nama) dicatat hadir.
     const guestButtons = page.locator('button[data-testid^="checkin-guest-"]');
-    const before = await guestButtons.count();
-    expect(before).toBeGreaterThan(0);
+    await expect(guestButtons.first()).toBeVisible();
+    const firstTestId = await guestButtons.first().getAttribute('data-testid');
     await guestButtons.first().click();
 
     // Layar sapa + ringkasan ikut berubah.
@@ -46,7 +46,10 @@ test.describe('Buku tamu hari H (Fase 20A)', () => {
     await expect(page.getByTestId('checkin-recent')).toContainText(/#\d+/);
 
     // Tamu yang sama tidak bisa dicatat dua kali: tombolnya hilang, badge Hadir muncul.
-    await expect(page.locator('button[data-testid^="checkin-guest-"]')).toHaveCount(before - 1);
+    // Diperiksa lewat data-testid tamu itu sendiri supaya tidak terpengaruh spec lain
+    // yang mencatat tamu berbeda pada undangan yang sama saat test berjalan paralel.
+    if (!firstTestId) throw new Error('data-testid tamu tidak ditemukan');
+    await expect(page.getByTestId(firstTestId)).toHaveCount(0);
     await expect(page.getByTestId('checkin-guest-list')).toContainText('Hadir');
   });
 

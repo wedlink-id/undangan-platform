@@ -10,7 +10,10 @@ import { createHash } from 'node:crypto';
  * - PIN usher disimpan sebagai hash, tidak pernah sebagai teks biasa.
  */
 
-export type CheckinMethod = 'qr' | 'cari' | 'manual';
+export type { CheckinMethod, CheckinQueueItem } from '@/lib/checkin/queue-core';
+export { dedupeCheckinQueue } from '@/lib/checkin/queue-core';
+
+import type { CheckinMethod } from '@/lib/checkin/queue-core';
 
 export const CHECKIN_METHOD_LABEL: Record<CheckinMethod, string> = {
   qr: 'Pindai QR',
@@ -105,33 +108,6 @@ export function nextArrivalNo(existing: readonly { arrivalNo: number }[]): numbe
   return highest + 1;
 }
 
-export interface CheckinQueueItem {
-  guestId: string;
-  method: CheckinMethod;
-  pax: number;
-  at: string;
-}
-
-/**
- * Gabungkan antrean offline dengan data server.
- *
- * Aturan: satu tamu satu kehadiran. Item terlama dipertahankan (tamu datang
- * sekali), dan item tanpa tamu dikenal (`guestId` kosong) dibuang.
- */
-export function dedupeCheckinQueue(
-  serverGuestIds: readonly string[],
-  queue: readonly CheckinQueueItem[],
-): CheckinQueueItem[] {
-  const seen = new Set(serverGuestIds);
-  const result: CheckinQueueItem[] = [];
-  for (const item of [...queue].sort((a, b) => a.at.localeCompare(b.at))) {
-    if (!item.guestId || seen.has(item.guestId)) continue;
-    seen.add(item.guestId);
-    result.push(item);
-  }
-  return result;
-}
-
 /** PIN usher: 6 digit angka (mudah diketik di HP panitia, tetap 1 juta kombinasi). */
 export function normalizeUsherPin(raw: string): string {
   return raw.replace(/\D/g, '').slice(0, 6);
@@ -153,4 +129,9 @@ export function verifyUsherPin(invitationId: string, pin: string, hash: string |
   if (!hash) return false;
   if (!isValidUsherPin(pin)) return false;
   return hashUsherPin(invitationId, pin) === hash;
+}
+
+/** Apakah undangan sudah punya PIN usher (tanpa membocorkan hash-nya). */
+export function isUsherPinSet(hash: string | null | undefined): boolean {
+  return typeof hash === 'string' && hash.length > 0;
 }

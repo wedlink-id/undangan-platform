@@ -702,3 +702,30 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Belum (20A lanjutan / 20B): PIN usher per acara + sesi perangkat, PWA installable, antrean
   offline IndexedDB dengan sinkronisasi, layar sapa realtime, selfie check-in, struk/souvenir,
   ekspor laporan, dan kartu QR PDF biner (sekarang memakai cetak peramban).
+
+## Fase 20A (lanjutan) — PIN usher, aplikasi usher, antrean offline
+- Jadi:
+  - **PIN usher per acara**: pemilik mengatur PIN 6 digit di halaman
+    **Buku tamu hari H** (`setUsherPinAction`). PIN disimpan sebagai hash SHA-256 bergaram id
+    undangan (kolom `invitations.usher_pin_hash`), tidak pernah dikirim ke klien.
+  - **Aplikasi usher `/usher/{slug}`**: usher masuk hanya dengan PIN (tanpa akun platform),
+    lalu mendapat cookie `ud_usher` bertanda tangan HMAC yang **hanya berlaku untuk undangan itu**
+    selama 12 jam dan dibatasi `path=/usher`. Percobaan PIN dibatasi 8 kali/15 menit per IP.
+  - **Aturan murni** `src/lib/checkin/usher-session.ts` (buat/verifikasi token, kedaluwarsa,
+    anti pemalsuan) dan `src/lib/checkin/queue-core.ts` (dedupe antrean, dipisah dari
+    `logic.ts` karena modul itu memakai `node:crypto` sehingga tidak boleh masuk bundel browser).
+  - **Antrean check-in offline** (`src/lib/checkin/offline-queue.ts`): saat sinyal venue buruk,
+    check-in disimpan di perangkat lalu dikirim ulang otomatis ketika `online` (tombol
+    "Sinkronkan" juga tersedia). Server tetap penentu akhir: `checkin_events` unik per tamu,
+    jadi pengiriman berulang tidak menggandakan kehadiran.
+  - **Pengaturan di dasbor**: kartu "Akses usher (PIN acara)" pada halaman check-in — simpan,
+    hapus PIN, dan tautan buka aplikasi usher. Manifest PWA per undangan
+    (`/usher/{slug}/manifest.webmanifest`) untuk "tambah ke layar utama".
+- Uji: `pnpm lint` 0 error (1 warning lama), `pnpm typecheck` 0, unit **653 lulus / 64 berkas**
+  (+12: 4 token sesi usher, 6 antrean offline, 2 repository PIN usher). E2E
+  `tests/e2e/usher.spec.ts` **6 lulus** (desktop + mobile): PIN salah ditolak, PIN benar membuka
+  panel, catat kehadiran + nomor kedatangan, sesi bertahan setelah reload, tombol Keluar kembali
+  ke gerbang PIN, dan check-in saat offline masuk antrean lalu hilang setelah online.
+  E2E `checkin.spec.ts` tetap **6 lulus**.
+- Belum: layar sapa realtime (monitor venue), service worker/cache halaman, selfie & struk
+  kedatangan, kartu QR PDF biner, ekspor laporan, meja & menu (20B), souvenir & hadiah (20B).
