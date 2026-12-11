@@ -20,6 +20,7 @@ Platform (SaaS) undangan pernikahan digital, seperti our-wedding.link:
 8. Setiap fitur baru harus lolos `docs/10-CHECKLIST-QA.md`.
 
 ## 3. Cara kerja
+- Di awal setiap sesi atau setelah compaction, baca `docs/TUGAS-AKTIF.md`, kerjakan tugas pertama yang belum dicentang, jangan menawarkan menu, jangan mengerjakan fase di luar berkas itu, dan centang tugas yang selesai.
 - Kerjakan **per fase** sesuai `docs/09-PROMPTS.md`. Jangan loncat fase.
 - Sebelum menulis kode: tampilkan rencana singkat (file yang dibuat/diubah).
 - Setelah selesai: jalankan `pnpm lint && pnpm typecheck && pnpm test` dan laporkan hasilnya.
