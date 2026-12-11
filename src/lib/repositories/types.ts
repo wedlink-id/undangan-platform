@@ -1,6 +1,8 @@
 import type { ViewRow } from '@/lib/invitations/visits';
 import type {
   AdminActionDTO,
+  CheckinEntryDTO,
+  CheckinMethod,
   GuestDTO,
   InvitationDTO,
   Lang,
@@ -203,6 +205,40 @@ export interface GuestRepository {
   trackOpen(slug: string, code?: string): Promise<void>;
   /** Kunjungan terakhir (untuk grafik 7/30 hari di Dasbor). */
   listViews(actor: RepoActor, invitationId: string, days: number): Promise<ViewRow[]>;
+}
+
+export type CheckinRecordResult =
+  | { ok: true; entry: CheckinEntryDTO; alreadyCheckedIn: boolean }
+  | {
+      ok: false;
+      code: 'not_found' | 'sudah-checkin' | 'pax-tidak-valid' | 'token-tidak-valid';
+      message: string;
+    };
+
+export interface CheckinSummary {
+  guests: number;
+  checkedIn: number;
+  totalPax: number;
+}
+
+export interface CheckinRepository {
+  /** Kehadiran satu undangan, urut nomor kedatangan. */
+  list(actor: RepoActor, invitationId: string): Promise<CheckinEntryDTO[]>;
+  /** Cari tamu dari token QR (hanya dalam undangan ini). */
+  findByQrToken(actor: RepoActor, invitationId: string, token: string): Promise<GuestDTO | null>;
+  /** Catat kehadiran. Idempoten: tamu yang sudah hadir tidak dicatat dua kali. */
+  record(
+    actor: RepoActor,
+    input: {
+      invitationId: string;
+      guestId?: string;
+      qrToken?: string;
+      method: CheckinMethod;
+      pax?: number;
+      usherName?: string | null;
+    },
+  ): Promise<CheckinRecordResult>;
+  summary(actor: RepoActor, invitationId: string): Promise<CheckinSummary>;
 }
 
 export interface WishPage {
@@ -413,6 +449,7 @@ export interface Repositories {
   profiles: ProfileRepository;
   themes: ThemeRepository;
   orders: OrderRepository;
+  checkin: CheckinRepository;
   adminActions: AdminActionRepository;
   vendors: VendorRepository;
 }

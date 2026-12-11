@@ -675,3 +675,30 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   `payments.spec.ts` **4 lulus** — alur transfer manual tidak berubah setelah UI ditambah.
 - Belum: uji ujung-ke-ujung dengan kunci sandbox Midtrans (butuh akun pemilik), struk/rekonsiliasi
   manual di panel admin, dan email “pembayaran diterima” tersendiri.
+
+## Fase 20A (sebagian) — Fondasi buku tamu hari H
+- Jadi:
+  - **Token QR per tamu** (`guests.qr_token`, migrasi `20260610000000_checkin_usher.sql`): acak
+    128-bit, terpisah dari `code` yang tampil di URL undangan, dengan backfill untuk tamu lama +
+    default di database. Mock repository memberi token acak per sesi.
+  - **Tabel `checkin_events`**: satu baris per tamu per undangan (unik `invitation_id, guest_id`),
+    nomor kedatangan unik, metode (`qr`/`cari`/`manual`), jumlah orang, nama usher. RLS memakai
+    `can_manage_invitation`; `anon` tidak punya akses.
+  - **Aturan murni** `src/lib/checkin/logic.ts`: pembuatan/normalisasi/validasi token, validasi
+    jumlah orang terhadap `pax_limit` dan RSVP, nomor kedatangan tanpa celah, dedupe antrean
+    offline, serta PIN usher (6 digit, hash SHA-256 bergaram per undangan) — siap untuk 20A
+    lanjutan meski UI PIN belum dipakai.
+  - **Repository** `checkin` (mock + Supabase): `list`, `findByQrToken`, `record` (idempoten;
+    konflik unik Supabase dipetakan ke `sudah-checkin`), `summary`.
+  - **Halaman `/configuration/{id}/checkin`**: statistik (diundang/hadir/total orang), input token
+    QR, pencarian nama, tombol “Catat hadir”, layar sapa nama terakhir + daftar kedatangan
+    terakhir. Kartu “Buku tamu” di menu Tamu kini menaut ke halaman ini (bukan “segera hadir”).
+  - **Halaman `/configuration/{id}/tiket`**: kartu QR massal (maks 120 per halaman) yang dirender
+    server sebagai PNG data URL + tombol cetak peramban.
+- Uji: `pnpm lint` 0 error (1 warning lama), `pnpm typecheck` 0, unit **641 lulus** (62 berkas;
+  +14 tes logika check-in, +4 tes repository mock termasuk isolasi tenant). E2E
+  `tests/e2e/checkin.spec.ts` **6 lulus** (desktop + mobile): catat hadir dari nama, layar sapa,
+  tombol berganti badge “Hadir”, token asing ditolak, kartu QR tampil & siap dicetak.
+- Belum (20A lanjutan / 20B): PIN usher per acara + sesi perangkat, PWA installable, antrean
+  offline IndexedDB dengan sinkronisasi, layar sapa realtime, selfie check-in, struk/souvenir,
+  ekspor laporan, dan kartu QR PDF biner (sekarang memakai cetak peramban).

@@ -625,7 +625,7 @@ export const VIP_OVERRIDE: ContentOverride = {
   ],
 };
 
-export const MOCK_GUESTS: ReadonlyArray<GuestDTO> = [
+export const MOCK_GUESTS: ReadonlyArray<Omit<GuestDTO, 'qrToken'>> = [
   {
     id: 'bbbbbbbb-0000-4000-8000-000000000001',
     invitationId: INVITATION_ID,

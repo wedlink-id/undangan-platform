@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { PlanChangeDTO, VendorDTO, VendorPriceDTO } from '@/types/dto';
+import type { CheckinEntryDTO, PlanChangeDTO, VendorDTO, VendorPriceDTO } from '@/types/dto';
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import {
   guestByCodeRowSchema,
@@ -24,6 +24,7 @@ import {
 import { contentSchema } from '@/lib/zod-schemas/content';
 import { guestGroupRowSchema, toGuestGroupDTO } from '@/lib/repositories/supabase/rows';
 import { slugify } from '@/lib/utils';
+import { isValidQrToken, normalizeQrToken, validateCheckin } from '@/lib/checkin/logic';
 import { findBlockedWord } from '@/lib/moderation/filter';
 import { approvalEffect, canSubmitProof, decideReview } from '@/lib/payments/orders';
 
@@ -641,6 +642,145 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           orderId: found.id,
           invitationId: found.invitationId,
           alreadyApplied: false,
+        };
+      },
+    },
+
+    checkin: {
+      async list(_actor, invitationId) {
+        const { data, error } = await client
+          .from('checkin_events')
+          .select('*, guests(name, code)')
+          .eq('invitation_id', invitationId)
+          .order('arrival_no', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => {
+          const record = row as Record<string, unknown> & {
+            guests?: { name?: string; code?: string } | null;
+          };
+          return {
+            id: String(record.id),
+            invitationId: String(record.invitation_id),
+            guestId: String(record.guest_id),
+            guestName: record.guests?.name ?? '',
+            guestCode: record.guests?.code ?? '',
+            method: record.method === 'qr' || record.method === 'cari' ? record.method : 'manual',
+            pax: Number(record.pax ?? 1),
+            arrivalNo: Number(record.arrival_no ?? 0),
+            usherName: (record.usher_name as string | null) ?? null,
+            createdAt: String(record.created_at),
+          } satisfies CheckinEntryDTO;
+        });
+      },
+      async findByQrToken(_actor, invitationId, token) {
+        const normalized = normalizeQrToken(token);
+        if (!isValidQrToken(normalized)) return null;
+        const { data, error } = await client
+          .from('guests')
+          .select('*')
+          .eq('invitation_id', invitationId)
+          .eq('qr_token', normalized)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? toGuestDTO(guestRowSchema.parse(data)) : null;
+      },
+      async record(_actor, input) {
+        const normalized = normalizeQrToken(input.qrToken ?? '');
+        const guestQuery = client
+          .from('guests')
+          .select('*')
+          .eq('invitation_id', input.invitationId);
+        const { data: guestRow, error: guestError } = input.guestId
+          ? await guestQuery.eq('id', input.guestId).maybeSingle()
+          : await guestQuery.eq('qr_token', normalized).maybeSingle();
+        if (guestError) throw toRepositoryError(guestError);
+        if (!guestRow) {
+          return { ok: false, code: 'not_found', message: 'Tamu tidak ditemukan di undangan ini.' };
+        }
+
+        const guest = toGuestDTO(guestRowSchema.parse(guestRow));
+        const { data: existing, error: existingError } = await client
+          .from('checkin_events')
+          .select('arrival_no, pax')
+          .eq('invitation_id', input.invitationId);
+        if (existingError) throw toRepositoryError(existingError);
+
+        const rows = (existing ?? []) as { arrival_no: number; pax: number }[];
+        const { data: existingGuest, error: existingGuestError } = await client
+          .from('checkin_events')
+          .select('id')
+          .eq('guest_id', guest.id)
+          .maybeSingle();
+        if (existingGuestError) throw toRepositoryError(existingGuestError);
+        const alreadyCheckedIn = Boolean(existingGuest);
+
+        const validation = validateCheckin({
+          guest,
+          alreadyCheckedIn,
+          pax: input.pax ?? null,
+        });
+        if (!validation.ok) {
+          return { ok: false, code: validation.code, message: validation.message };
+        }
+
+        const arrivalNo =
+          rows.reduce((max, row) => Math.max(max, Number(row.arrival_no ?? 0)), 0) + 1;
+        const { data: inserted, error: insertError } = await client
+          .from('checkin_events')
+          .insert({
+            invitation_id: input.invitationId,
+            guest_id: guest.id,
+            method: input.method,
+            pax: validation.pax,
+            arrival_no: arrivalNo,
+            usher_name: input.usherName?.trim() ? input.usherName.trim() : null,
+          })
+          .select('*, guests(name, code)')
+          .maybeSingle();
+
+        if (insertError) {
+          // 23505 = tamu ini sudah check-in (mis. antrean offline yang terlambat).
+          if (insertError.code === '23505') {
+            return { ok: false, code: 'sudah-checkin', message: 'Tamu ini sudah tercatat hadir.' };
+          }
+          throw toRepositoryError(insertError);
+        }
+        if (!inserted) {
+          return { ok: false, code: 'not_found', message: 'Gagal mencatat kehadiran.' };
+        }
+
+        const record = inserted as Record<string, unknown> & {
+          guests?: { name?: string; code?: string } | null;
+        };
+        const entry: CheckinEntryDTO = {
+          id: String(record.id),
+          invitationId: String(record.invitation_id),
+          guestId: String(record.guest_id),
+          guestName: record.guests?.name ?? guest.name,
+          guestCode: record.guests?.code ?? guest.code,
+          method: input.method,
+          pax: validation.pax,
+          arrivalNo: Number(record.arrival_no ?? arrivalNo),
+          usherName: (record.usher_name as string | null) ?? null,
+          createdAt: String(record.created_at),
+        };
+        return { ok: true, entry, alreadyCheckedIn: false };
+      },
+      async summary(_actor, invitationId) {
+        const [guestCount, events] = await Promise.all([
+          client
+            .from('guests')
+            .select('id', { count: 'exact', head: true })
+            .eq('invitation_id', invitationId),
+          client.from('checkin_events').select('pax').eq('invitation_id', invitationId),
+        ]);
+        if (guestCount.error) throw toRepositoryError(guestCount.error);
+        if (events.error) throw toRepositoryError(events.error);
+        const rows = (events.data ?? []) as { pax: number }[];
+        return {
+          guests: guestCount.count ?? 0,
+          checkedIn: rows.length,
+          totalPax: rows.reduce((total, row) => total + Number(row.pax ?? 0), 0),
         };
       },
     },

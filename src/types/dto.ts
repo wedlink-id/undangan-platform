@@ -132,6 +132,8 @@ export interface GuestDTO {
   phone: string | null;
   email: string | null;
   code: string;
+  /** Token QR check-in hari H (acak 128-bit), terpisah dari `code` di URL. */
+  qrToken: string;
   paxLimit: number;
   rsvpStatus: RsvpStatus;
   rsvpPax: number | null;
@@ -139,6 +141,21 @@ export interface GuestDTO {
   /** Kunjungan pertama link personal (null = belum pernah dibuka). */
   openedAt: string | null;
   openCount: number;
+}
+
+export type CheckinMethod = 'qr' | 'cari' | 'manual';
+
+export interface CheckinEntryDTO {
+  id: string;
+  invitationId: string;
+  guestId: string;
+  guestName: string;
+  guestCode: string;
+  method: CheckinMethod;
+  pax: number;
+  arrivalNo: number;
+  usherName: string | null;
+  createdAt: string;
 }
 
 export interface GuestGroupDTO {

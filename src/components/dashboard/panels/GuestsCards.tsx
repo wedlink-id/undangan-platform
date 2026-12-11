@@ -85,25 +85,34 @@ export function GuestsCards({
         {forms.map((form) => {
           const meta = TITLE[form.key] ?? { title: form.key, description: '', icon: '•' };
           const locked = isFormLocked(form, plan);
-          const badge = form.soon
-            ? 'Segera hadir'
-            : locked
-              ? `🔒 ${planLabelOf(form.minPlan as PlanTier)}`
-              : form.key === 'daftar'
-                ? `${counts.registered} tamu`
-                : form.key === 'kehadiran'
-                  ? `${counts.attending} hadir`
-                  : form.key === 'ucapan'
-                    ? `${counts.wishes} ucapan`
-                    : null;
+          // Buku tamu hari H sudah bisa dipakai (Fase 20A) meski fitur lain di
+          // panel ini belum dibangun.
+          const available = form.key === 'buku-tamu';
+          const badge = available
+            ? 'Hari H'
+            : form.soon
+              ? 'Segera hadir'
+              : locked
+                ? `🔒 ${planLabelOf(form.minPlan as PlanTier)}`
+                : form.key === 'daftar'
+                  ? `${counts.registered} tamu`
+                  : form.key === 'kehadiran'
+                    ? `${counts.attending} hadir`
+                    : form.key === 'ucapan'
+                      ? `${counts.wishes} ucapan`
+                      : null;
 
           return (
             <li key={form.key}>
               <Link
-                href={`/configuration/${invitationId}?menu=guests&form=${form.key}`}
+                href={
+                  available
+                    ? `/configuration/${invitationId}/checkin`
+                    : `/configuration/${invitationId}?menu=guests&form=${form.key}`
+                }
                 data-testid={`guest-card-${form.key}`}
                 data-locked={locked ? 'true' : undefined}
-                data-soon={form.soon ? 'true' : undefined}
+                data-soon={form.soon && !available ? 'true' : undefined}
                 className="flex h-full flex-col gap-1 rounded-2xl border border-black/5 bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
               >
                 <span aria-hidden="true" className="text-lg leading-none">

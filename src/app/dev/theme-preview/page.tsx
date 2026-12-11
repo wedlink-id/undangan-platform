@@ -58,6 +58,7 @@ function demoGuest(invitationId: string, name: string): GuestDTO {
     phone: '081200000001',
     email: null,
     code: 'budi-x5',
+    qrToken: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     paxLimit: 2,
     rsvpStatus: 'pending',
     rsvpPax: null,

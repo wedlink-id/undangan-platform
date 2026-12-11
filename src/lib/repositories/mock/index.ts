@@ -1,6 +1,7 @@
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import type {
   AdminActionDTO,
+  CheckinEntryDTO,
   GuestDTO,
   GuestGroupDTO,
   InvitationDTO,
@@ -16,6 +17,13 @@ import type {
   WishDTO,
 } from '@/types/dto';
 import { approvalEffect, canSubmitProof, decideReview } from '@/lib/payments/orders';
+import {
+  isValidQrToken,
+  makeQrToken,
+  nextArrivalNo,
+  normalizeQrToken,
+  validateCheckin,
+} from '@/lib/checkin/logic';
 import type { InvitationContent } from '@/types/section-data';
 import type { InvitationDesign } from '@/types/dto';
 import { withDemoPhotos } from '@/lib/demo/photos';
@@ -79,7 +87,12 @@ export function createMockRepositories(): Repositories {
     withDemoPhotos(contentSchema.parse(MOCK_RAW_CONTENT_A)),
     withDemoPhotos(contentSchema.parse(MOCK_RAW_CONTENT_B)),
   );
-  const guests: GuestDTO[] = clone(MOCK_GUESTS as GuestDTO[]);
+  // Token QR hari H selalu acak dan tidak pernah dipakai ulang antar sesi uji.
+  const guests: GuestDTO[] = clone(MOCK_GUESTS as GuestDTO[]).map((guest) => ({
+    ...guest,
+    qrToken: makeQrToken(),
+  }));
+  const checkinEvents: CheckinEntryDTO[] = [];
   const guestGroups: GuestGroupDTO[] = clone(MOCK_GROUPS as GuestGroupDTO[]);
   const wishes: WishDTO[] = clone(MOCK_WISHES as WishDTO[]);
   const views: Array<{
@@ -428,6 +441,72 @@ export function createMockRepositories(): Repositories {
       },
     },
 
+    checkin: {
+      async list(actor, invitationId) {
+        assertInvitationAccess(actor, invitationId);
+        return clone(
+          checkinEvents
+            .filter((entry) => entry.invitationId === invitationId)
+            .sort((a, b) => a.arrivalNo - b.arrivalNo),
+        );
+      },
+      async findByQrToken(actor, invitationId, token) {
+        assertInvitationAccess(actor, invitationId);
+        const normalized = normalizeQrToken(token);
+        if (!isValidQrToken(normalized)) return null;
+        const guest = guests.find(
+          (item) => item.invitationId === invitationId && item.qrToken === normalized,
+        );
+        return guest ? clone(guest) : null;
+      },
+      async record(actor, input) {
+        const invitation = assertInvitationAccess(actor, input.invitationId);
+        const normalized = normalizeQrToken(input.qrToken ?? '');
+        const guest = input.guestId
+          ? guests.find((item) => item.id === input.guestId && item.invitationId === invitation.id)
+          : guests.find(
+              (item) => item.invitationId === invitation.id && item.qrToken === normalized,
+            );
+        if (!guest) {
+          return { ok: false, code: 'not_found', message: 'Tamu tidak ditemukan di undangan ini.' };
+        }
+
+        const exists = checkinEvents.some((entry) => entry.guestId === guest.id);
+        const validation = validateCheckin({
+          guest,
+          alreadyCheckedIn: exists,
+          pax: input.pax ?? null,
+        });
+        if (!validation.ok) {
+          return { ok: false, code: validation.code, message: validation.message };
+        }
+
+        const entry: CheckinEntryDTO = {
+          id: crypto.randomUUID(),
+          invitationId: invitation.id,
+          guestId: guest.id,
+          guestName: guest.name,
+          guestCode: guest.code,
+          method: input.method,
+          pax: validation.pax,
+          arrivalNo: nextArrivalNo(checkinEvents),
+          usherName: input.usherName?.trim() ? input.usherName.trim() : null,
+          createdAt: new Date().toISOString(),
+        };
+        checkinEvents.push(entry);
+        return { ok: true, entry: clone(entry), alreadyCheckedIn: false };
+      },
+      async summary(actor, invitationId) {
+        assertInvitationAccess(actor, invitationId);
+        const list = checkinEvents.filter((entry) => entry.invitationId === invitationId);
+        return {
+          guests: guests.filter((item) => item.invitationId === invitationId).length,
+          checkedIn: list.length,
+          totalPax: list.reduce((total, entry) => total + entry.pax, 0),
+        };
+      },
+    },
+
     themes: {
       async listPublished() {
         return clone(themes.filter((t) => t.isPublished).sort((a, b) => a.sortOrder - b.sortOrder));
@@ -720,6 +799,7 @@ export function createMockRepositories(): Repositories {
           phone: input.phone ?? null,
           email: input.email ?? null,
           code,
+          qrToken: makeQrToken(),
           paxLimit: input.paxLimit ?? 2,
           rsvpStatus: 'pending',
           rsvpPax: null,
@@ -762,6 +842,7 @@ export function createMockRepositories(): Repositories {
             phone: input.phone ?? null,
             email: input.email ?? null,
             code,
+            qrToken: makeQrToken(),
             paxLimit: input.paxLimit ?? 2,
             rsvpStatus: 'pending',
             rsvpPax: null,
