@@ -665,3 +665,60 @@ describe('riwayat versi undangan (Q4)', () => {
     ).rejects.toThrow(RepositoryError);
   });
 });
+
+describe('domain kustom (Fase 18)', () => {
+  const client = actor(CLIENT_ID, 'client');
+
+  it('seed punya domain aktif yang bisa dipetakan dari host', async () => {
+    const repo = createMockRepositories();
+    expect(await repo.invitations.getSlugByDomain('undangan-laras.test')).toBe('laras-bima');
+    expect(await repo.invitations.getSlugByDomain('UNDANGAN-LARAS.TEST')).toBe('laras-bima');
+    expect(await repo.invitations.getPublicDomain('laras-bima')).toBe('undangan-laras.test');
+  });
+
+  it('domain yang belum/tidak aktif tidak dipetakan (fallback domain utama)', async () => {
+    const repo = createMockRepositories();
+    await repo.invitations.setDomain(client, INVITATION_ID, {
+      host: 'undangan-laras.test',
+      status: 'pending',
+    });
+    expect(await repo.invitations.getSlugByDomain('undangan-laras.test')).toBeNull();
+    expect(await repo.invitations.getPublicDomain('laras-bima')).toBeNull();
+    // Undangan tetap bisa dibuka lewat domain utama.
+    expect(await repo.invitations.getPublic('laras-bima')).not.toBeNull();
+  });
+
+  it('status aktif memetakan host lagi, dan hapus domain mengembalikan none', async () => {
+    const repo = createMockRepositories();
+    await repo.invitations.setDomain(client, INVITATION_ID, {
+      host: 'undangan-laras.test',
+      status: 'active',
+    });
+    expect(await repo.invitations.getSlugByDomain('undangan-laras.test')).toBe('laras-bima');
+
+    await repo.invitations.setDomain(client, INVITATION_ID, { host: null, status: 'none' });
+    expect(await repo.invitations.getSlugByDomain('undangan-laras.test')).toBeNull();
+    const invitation = await repo.invitations.get(client, INVITATION_ID);
+    expect(invitation?.customDomain).toBeNull();
+    expect(invitation?.domainStatus).toBe('none');
+  });
+
+  it('domain yang sama tidak bisa dipakai undangan lain', async () => {
+    const repo = createMockRepositories();
+    const other = actor(CLIENT_B_ID, 'client');
+    await expect(
+      repo.invitations.setDomain(other, INVITATION_B_ID, {
+        host: 'undangan-laras.test',
+        status: 'pending',
+      }),
+    ).rejects.toBeInstanceOf(RepositoryError);
+  });
+
+  it('client lain tidak boleh mengubah domain tenant lain', async () => {
+    const repo = createMockRepositories();
+    const other = actor(CLIENT_B_ID, 'client');
+    await expect(
+      repo.invitations.setDomain(other, INVITATION_ID, { host: 'x.test', status: 'pending' }),
+    ).rejects.toBeInstanceOf(RepositoryError);
+  });
+});

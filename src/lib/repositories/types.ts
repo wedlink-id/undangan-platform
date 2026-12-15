@@ -1,3 +1,4 @@
+import type { DomainStatus } from '@/types/dto';
 import type { ViewRow } from '@/lib/invitations/visits';
 import type {
   AdminActionDTO,
@@ -163,6 +164,19 @@ export interface InvitationRepository {
   getPublicState(slug: string): Promise<PublicPrivacyState>;
   /** Pemilik: nyalakan/matikan tamu private. */
   setPrivate(actor: RepoActor, id: string, isPrivate: boolean): Promise<boolean>;
+  /**
+   * Publik: slug undangan untuk sebuah host domain kustom (Fase 18). Hanya
+   * domain berstatus verified/active dan undangan trial/active.
+   */
+  getSlugByDomain(host: string): Promise<string | null>;
+  /** Publik: domain kustom aktif untuk sebuah slug (canonical/OG). */
+  getPublicDomain(slug: string): Promise<string | null>;
+  /** Pemilik: simpan/ubah/hapus domain kustom beserta statusnya. */
+  setDomain(
+    actor: RepoActor,
+    id: string,
+    domain: { host: string | null; status: DomainStatus; error?: string | null },
+  ): Promise<boolean>;
   /**
    * Hapus draf milik akun belum-terverifikasi yang lebih tua dari `before`.
    * Dipakai cron pembersihan; undangan trial/aktif tidak pernah ikut terhapus.

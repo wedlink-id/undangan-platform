@@ -73,6 +73,7 @@ function toPublic(invitation: InvitationDTO): PublicInvitationDTO {
     music: invitation.music,
     isIndexable: invitation.isIndexable,
     isPrivate: invitation.isPrivate,
+    customDomain: invitation.customDomain,
   };
 }
 
@@ -684,6 +685,10 @@ export function createMockRepositories(): Repositories {
           music: {},
           isIndexable: false,
           isPrivate: false,
+          customDomain: null,
+          domainStatus: 'none',
+          domainCheckedAt: null,
+          domainError: null,
           trialEndsAt: null,
           activatedAt: null,
           createdAt: now,
@@ -898,6 +903,46 @@ export function createMockRepositories(): Repositories {
       async setPrivate(actor, id, isPrivate) {
         const invitation = assertInvitationAccess(actor, id);
         invitation.isPrivate = isPrivate;
+        return true;
+      },
+
+      async getSlugByDomain(host) {
+        const normalized = host.trim().toLowerCase();
+        if (!normalized) return null;
+        const invitation = invitations.find(
+          (i) =>
+            i.customDomain?.toLowerCase() === normalized &&
+            (i.domainStatus === 'verified' || i.domainStatus === 'active') &&
+            (i.status === 'trial' || i.status === 'active'),
+        );
+        return invitation?.slug ?? null;
+      },
+
+      async getPublicDomain(slug) {
+        const invitation = invitations.find(
+          (i) =>
+            i.slug === slug &&
+            i.customDomain &&
+            (i.domainStatus === 'verified' || i.domainStatus === 'active') &&
+            (i.status === 'trial' || i.status === 'active'),
+        );
+        return invitation?.customDomain ?? null;
+      },
+
+      async setDomain(actor, id, input) {
+        const invitation = assertInvitationAccess(actor, id);
+        const host = input.host ? input.host.trim().toLowerCase() : null;
+        if (host) {
+          const taken = invitations.some(
+            (i) => i.id !== id && i.customDomain !== null && i.customDomain?.toLowerCase() === host,
+          );
+          if (taken) throw new RepositoryError('Domain sudah dipakai undangan lain.', 'duplicate');
+        }
+        invitation.customDomain = host;
+        invitation.domainStatus = host ? input.status : 'none';
+        invitation.domainCheckedAt = host ? new Date().toISOString() : null;
+        invitation.domainError = input.error ?? null;
+        invitation.updatedAt = new Date().toISOString();
         return true;
       },
     },

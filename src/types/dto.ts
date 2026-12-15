@@ -33,6 +33,9 @@ export interface MusicConfig {
 }
 
 /** Undangan untuk pemilik (dashboard). */
+/** Status domain kustom (Fase 18). */
+export type DomainStatus = 'none' | 'pending' | 'verified' | 'active' | 'failed';
+
 export interface InvitationDTO {
   id: string;
   ownerId: string;
@@ -50,6 +53,14 @@ export interface InvitationDTO {
   isIndexable: boolean;
   /** Bila true, hanya tamu terdaftar dengan kode valid yang bisa membuka. */
   isPrivate: boolean;
+  /** Domain kustom aktif/menunggu (null = memakai domain platform). */
+  customDomain: string | null;
+  /** Status verifikasi domain kustom. */
+  domainStatus: DomainStatus;
+  /** Kapan status domain terakhir diperiksa. */
+  domainCheckedAt: string | null;
+  /** Pesan galat dari penyedia domain (ditampilkan ke pemilik). */
+  domainError: string | null;
   trialEndsAt: string | null;
   activatedAt: string | null;
   createdAt: string;
@@ -146,6 +157,8 @@ export interface PublicInvitationDTO {
   isPrivate: boolean;
   /** Vendor pemilik undangan (null = dijual langsung oleh platform). */
   vendor?: PublicVendorDTO | null;
+  /** Domain kustom yang sedang dipakai (null = domain platform). */
+  customDomain?: string | null;
 }
 
 /** Status antrean kirim WhatsApp manual (tanpa gateway). */

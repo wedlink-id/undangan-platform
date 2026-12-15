@@ -17,7 +17,7 @@ values
    '{"gift":false,"story":false,"bilingual":false,"customDomain":false,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false,"privateGuests":false}',
    1),
   ('premium', 'Premium', 110000, 160000, 10, 100,
-   '{"gift":true,"story":true,"bilingual":false,"customDomain":false,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false,"privateGuests":true}',
+   '{"gift":true,"story":true,"bilingual":false,"customDomain":true,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false,"privateGuests":true}',
    2),
   ('eksklusif', 'Eksklusif', 180000, 250000, 20, null,
    '{"gift":true,"story":true,"bilingual":true,"customDomain":false,"livestream":true,"coverVideo":false,"groupVersions":true,"qrCheckin":true,"privateGuests":true}',

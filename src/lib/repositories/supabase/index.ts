@@ -1198,6 +1198,39 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return true;
       },
+
+      async getSlugByDomain(host) {
+        const normalized = host.trim().toLowerCase();
+        if (!normalized) return null;
+        const { data, error } = await client.rpc('public_invitation_slug_by_domain', {
+          p_host: normalized,
+        });
+        if (error) throw toRepositoryError(error);
+        return typeof data === 'string' && data ? data : null;
+      },
+
+      async getPublicDomain(slug) {
+        const { data, error } = await client.rpc('public_invitation_domain', { p_slug: slug });
+        if (error) throw toRepositoryError(error);
+        return typeof data === 'string' && data ? data : null;
+      },
+
+      async setDomain(actor, id, input) {
+        const current = await this.get(actor, id);
+        if (!current) throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+        const host = input.host ? input.host.trim().toLowerCase() : null;
+        const { error } = await client
+          .from('invitations')
+          .update({
+            custom_domain: host,
+            domain_status: host ? input.status : 'none',
+            domain_checked_at: host ? new Date().toISOString() : null,
+            domain_error: input.error ?? null,
+          })
+          .eq('id', id);
+        if (error) throw toRepositoryError(error);
+        return true;
+      },
     },
 
     guests: {
