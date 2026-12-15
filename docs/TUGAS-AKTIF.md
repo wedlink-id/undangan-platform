@@ -57,7 +57,11 @@ Remote: `https://github.com/wedlink-id/undangan-platform.git` (branch `main`).
 > Selesai 2026-12-15. 19/19 migrasi terpasang (0 pending), integration 12/12 lulus, staging E2E 9/9 lulus,
 > data uji (5 akun, 1 undangan, 2 berkas) dihapus.
 
-## [ ] Q4 — Fase 13C: tur onboarding bertahap (Lanjut/Cukup, sekali per fitur, bisa diulang dari Bantuan), asisten bantuan dengan maskot ORISINAL berupa SVG sederhana buatan sendiri (bukan burung hantu referensi), undo/redo minimal 20 langkah untuk aksi desain, riwayat versi sederhana (snapshot saat aktivasi dan manual, pulihkan versi). Aksesibilitas keyboard, kontras AA, reduced-motion, mobile 360–430px tanpa overflow. >>> BERHENTI dan lapor setelah Q4 karena saya harus memeriksa tampilan.
+## [x] Q4 — Fase 13C: tur onboarding bertahap (Lanjut/Cukup, sekali per fitur, bisa diulang dari Bantuan), asisten bantuan dengan maskot ORISINAL berupa SVG sederhana buatan sendiri (bukan burung hantu referensi), undo/redo minimal 20 langkah untuk aksi desain, riwayat versi sederhana (snapshot saat aktivasi dan manual, pulihkan versi). Aksesibilitas keyboard, kontras AA, reduced-motion, mobile 360–430px tanpa overflow. >>> BERHENTI dan lapor setelah Q4 karena saya harus memeriksa tampilan.
+> Selesai 2026-12-15. Commit: `9d7cf76` (riwayat versi + migrasi), `35aaab0` (undo/redo 30 langkah),
+> `3c9108b` (tur + asisten + maskot orisinal), `3f3c853` (e2e 14/14), `a827acf` (PROGRESS).
+> Unit 671 lulus, e2e `onboarding-assistant` 14/14, `dashboard-frame` 33 lulus + 1 skip. Migrasi
+> `20261215100000_invitation_versions.sql` terpasang di staging. **BERHENTI di sini** menunggu pemeriksaan tampilan.
 
 ## [ ] Q5 — Fase 16 sisa: tamu private (hanya terdaftar yang bisa membuka, ditegakkan di server), kunci desain oleh vendor, versi undangan per kelompok tamu lengkap (jadwal, bahasa, section), dan pengingat RSVP berbasis daftar (tanpa kirim otomatis, hanya antrean WhatsApp seperti Q2).
 
