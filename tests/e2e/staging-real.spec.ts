@@ -203,6 +203,15 @@ async function logout(page: Page) {
   await page.context().clearCookies();
 }
 
+/**
+ * Nomor tujuan dari tautan WhatsApp. wa.me mengalihkan ke
+ * `api.whatsapp.com/send/?phone=...`, jadi kedua bentuk diterima.
+ */
+function waPhone(rawUrl: string): string | null {
+  const match = rawUrl.match(/wa\.me\/(\d+)/) ?? rawUrl.match(/[?&]phone=(\d+)/);
+  return match?.[1] ?? null;
+}
+
 /** Setiap test Playwright punya konteks baru; akun onboarding tidak punya kata sandi. */
 async function loginAsOnboarded(page: Page) {
   const link = await recoveryLink(onboarded.email, '/configuration');
@@ -396,6 +405,159 @@ test.describe('Alur nyata Supabase staging', () => {
       .eq('id', onboarded.invitationId)
       .maybeSingle();
     expect(active.data?.status).toBe('active');
+  });
+
+  test('antrean WhatsApp massal menyimpan status kirim per tamu di database', async ({ page }) => {
+    await loginAsOnboarded(page);
+    await goto(page, `/configuration/${onboarded.invitationId}/guests`);
+    await expect(page.getByTestId('guest-stats')).toContainText('0 tamu', { timeout: 30_000 });
+
+    // Dua tamu dengan nomor 08xx (harus dinormalkan ke 628xx saat membuka wa.me).
+    for (const [name, phone] of [
+      ['Stg WA Satu', '081211110001'],
+      ['Stg WA Dua', '081211110002'],
+    ] as const) {
+      await page.getByTestId('add-guest').click();
+      await page.getByTestId('guest-name-input').fill(name);
+      await page.getByTestId('guest-phone-input').fill(phone);
+      await page.getByTestId('save-guest').click();
+      await expect(page.getByTestId('guest-dialog')).toBeHidden({ timeout: 30_000 });
+    }
+    await expect(page.getByTestId('guest-stats')).toContainText('2 tamu', { timeout: 30_000 });
+
+    // Nomor tersimpan seperti yang diketik (normalisasi 628xx terjadi saat
+    // membuka wa.me — diuji lewat URL popup di bawah).
+    const stored = await admin!
+      .from('guests')
+      .select('name, phone, wa_status')
+      .eq('invitation_id', onboarded.invitationId)
+      .order('name');
+    expect(stored.error).toBeNull();
+    // Urutan kolasi "Stg WA Dua" < "Stg WA Satu", jadi bandingkan sebagai himpunan.
+    expect([...(stored.data ?? [])].map((row) => row.phone).sort()).toEqual([
+      '081211110001',
+      '081211110002',
+    ]);
+    expect(stored.data?.every((row) => row.wa_status === 'belum')).toBe(true);
+
+    // Pilih kedua tamu → antrean menampilkan satu per satu.
+    await page.getByLabel('Pilih Stg WA Satu').check();
+    await page.getByLabel('Pilih Stg WA Dua').check();
+    await page.getByTestId('wa-queue-selected').click();
+    await expect(page.getByTestId('wa-queue-count')).toContainText('Tamu 1 dari 2');
+
+    // Urutan antrean mengikuti urutan daftar tamu (kolasi nama), jadi nomor
+    // pertama ditentukan dari nama yang benar-benar tampil.
+    const queueName = (await page.getByTestId('wa-queue-name').textContent())?.trim() ?? '';
+    expect(['Stg WA Satu', 'Stg WA Dua']).toContain(queueName);
+    const firstPhone = queueName === 'Stg WA Satu' ? '6281211110001' : '6281211110002';
+
+    // Kirim pertama: wa.me dibuka dengan nomor 08xx yang dinormalkan ke 62xx.
+    const [firstPopup] = await Promise.all([
+      page.waitForEvent('popup', { timeout: 30_000 }),
+      page.getByTestId('wa-send').click(),
+    ]);
+    expect(waPhone(firstPopup.url())).toBe(firstPhone);
+    await firstPopup.close();
+    await expect(page.getByTestId('wa-notice')).toContainText('1 tamu ditandai terkirim', {
+      timeout: 40_000,
+    });
+    await expect(page.getByTestId('wa-queue-count')).toContainText('Tamu 1 dari 1');
+
+    const [secondPopup] = await Promise.all([
+      page.waitForEvent('popup', { timeout: 30_000 }),
+      page.getByTestId('wa-send').click(),
+    ]);
+    expect(waPhone(secondPopup.url())).toMatch(/^628121111000[12]$/);
+    expect(waPhone(secondPopup.url())).not.toBe(firstPhone);
+    await secondPopup.close();
+    await expect(page.getByTestId('wa-queue-done')).toBeVisible({ timeout: 40_000 });
+
+    // Status tersimpan di database (bukan hanya di UI).
+    const afterSend = await admin!
+      .from('guests')
+      .select('name, wa_status, wa_status_at')
+      .eq('invitation_id', onboarded.invitationId)
+      .order('name');
+    expect(afterSend.data?.every((row) => row.wa_status === 'terkirim')).toBe(true);
+    expect(afterSend.data?.every((row) => row.wa_status_at)).toBe(true);
+
+    // Tidak ada kiriman ganda: setelah muat ulang, antrean baru tidak bisa dimulai.
+    await page.reload();
+    await page.getByTestId('guest-tab-whatsapp').click();
+    await expect(page.getByTestId('wa-stats')).toContainText('2 terkirim', { timeout: 30_000 });
+    await expect(page.getByTestId('wa-start-queue')).toBeDisabled();
+
+    // Opsi "tandai belum terkirim" mengembalikan tamu ke antrean.
+    await page.getByTestId('wa-filter-terkirim').click();
+    await page.getByTestId('wa-unsend-row').first().click();
+    await expect(page.getByTestId('wa-notice')).toContainText('belum terkirim', {
+      timeout: 40_000,
+    });
+    await expect(page.getByTestId('wa-start-queue')).toBeEnabled();
+  });
+
+  test('usher memakai PIN acara lalu mencatat kehadiran tamu', async ({ page }) => {
+    await loginAsOnboarded(page);
+    await goto(page, `/configuration/${onboarded.invitationId}/checkin`);
+    await expect(page.getByTestId('usher-pin-card')).toBeVisible({ timeout: 30_000 });
+
+    await page.getByTestId('usher-pin-new').fill('246810');
+    await page.getByTestId('usher-pin-save').click();
+    await expect(page.getByTestId('usher-pin-card')).toContainText('Aktif', { timeout: 30_000 });
+
+    // Aplikasi usher dipakai tanpa akun platform: hanya PIN acara.
+    await logout(page);
+    await goto(page, `/usher/${onboarded.slug}`);
+    await expect(page.getByTestId('usher-gate')).toBeVisible({ timeout: 30_000 });
+
+    await page.getByTestId('usher-pin-input').fill('111111');
+    await page.getByTestId('usher-pin-submit').click();
+    await expect(page.getByTestId('usher-gate')).toBeVisible();
+    await expect(page.getByText(/PIN salah|tidak cocok/i)).toBeVisible({ timeout: 30_000 });
+
+    await page.getByTestId('usher-pin-input').fill('246810');
+    await page.getByTestId('usher-name-input').fill('Rina');
+    await page.getByTestId('usher-pin-submit').click();
+    await expect(page.getByTestId('usher-panel')).toBeVisible({ timeout: 40_000 });
+
+    await page.getByTestId('usher-search').fill('Stg WA Satu');
+    // Tombol per tamu ada di dalam daftar; jangan pakai `[data-testid^="usher-guest-"]`
+    // karena itu juga cocok dengan wadah `<ul data-testid="usher-guest-list">`.
+    const guestButton = page
+      .getByTestId('usher-guest-list')
+      .getByRole('button', { name: 'Catat hadir' });
+    await expect(guestButton).toHaveCount(1, { timeout: 20_000 });
+    await guestButton.click();
+
+    // Kehadiran tersimpan di tabel checkin_events, sekali per tamu.
+    await expect
+      .poll(
+        async () => {
+          const { data } = await admin!
+            .from('checkin_events')
+            .select('guest_id, method, arrival_no, usher_name')
+            .eq('invitation_id', onboarded.invitationId);
+          return data ?? [];
+        },
+        { timeout: 40_000 },
+      )
+      .toHaveLength(1);
+
+    const entry = await admin!
+      .from('checkin_events')
+      .select('guest_id, method, arrival_no, usher_name')
+      .eq('invitation_id', onboarded.invitationId)
+      .maybeSingle();
+    expect(entry.data?.method).toBe('cari');
+    expect(entry.data?.arrival_no).toBe(1);
+    expect(entry.data?.usher_name).toBe('Rina');
+
+    // Tombol "Catat hadir" untuk tamu itu hilang (tidak tercatat dua kali).
+    await expect(
+      page.getByTestId('usher-guest-list').getByRole('button', { name: 'Catat hadir' }),
+    ).toHaveCount(0, { timeout: 40_000 });
+    await expect(page.getByTestId('usher-recent')).toContainText('Stg WA Satu');
   });
 
   test('client A tidak bisa membaca undangan, order, atau bukti bayar client B', async ({
