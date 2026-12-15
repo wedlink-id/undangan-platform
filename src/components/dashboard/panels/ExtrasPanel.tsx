@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { DomainForm } from '@/components/dashboard/panels/DomainForm';
 import { FeatureSoon } from '@/components/dashboard/panels/FeatureCard';
 import { DASHBOARD_MENUS, isFormLocked, planLabelOf } from '@/lib/dashboard/menu';
-import type { InvitationDTO } from '@/types/dto';
+import type { InvitationDTO, PlanFeatures } from '@/types/dto';
 
 const EXTRAS = DASHBOARD_MENUS.find((menu) => menu.key === 'extras');
 
@@ -51,9 +52,13 @@ const INTRO: Record<string, { title: string; description: string; bullets: strin
 export function ExtrasPanel({
   invitation,
   formKey,
+  features,
+  planLabel,
 }: {
   invitation: InvitationDTO;
   formKey: string;
+  features?: PlanFeatures;
+  planLabel?: string;
 }) {
   const forms = EXTRAS?.forms ?? [];
   const active = forms.find((item) => item.key === formKey) ?? forms[0];
@@ -92,7 +97,18 @@ export function ExtrasPanel({
         })}
       </ul>
 
-      {active ? (
+      {active?.key === 'domain' ? (
+        <DomainForm
+          invitationId={invitation.id}
+          domain={invitation.customDomain}
+          status={invitation.domainStatus}
+          checkedAt={invitation.domainCheckedAt}
+          error={invitation.domainError}
+          allowed={features?.customDomain === true}
+          planLabel={planLabel ?? planLabelOf(invitation.plan)}
+          publicPath={`/${invitation.slug}`}
+        />
+      ) : active ? (
         <FeatureSoon
           testId={`extra-feature-${active.key}`}
           title={INTRO[active.key]?.title ?? active.key}

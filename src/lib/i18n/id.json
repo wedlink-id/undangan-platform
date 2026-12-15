@@ -541,6 +541,13 @@
       "langId": "Bahasa Indonesia",
       "hiddenSections": "Section yang disembunyikan",
       "previewEmpty": "Tambahkan anggota grup untuk melihat pratinjau versi ini."
+    },
+    "domain": {
+      "yourPlan": "Paket Anda:",
+      "open": "Buka:",
+      "dnsHint": "Tambahkan dua catatan berikut di panel domain Anda (registrar/DNS). Untuk domain tanpa",
+      "dnsHintA": "pakai A; untuk",
+      "dnsHintCname": "pakai CNAME. Perubahan DNS bisa butuh sampai 24 jam."
     }
   },
   "admin": {

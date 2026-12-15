@@ -92,7 +92,7 @@ export const DASHBOARD_MENUS: readonly MenuDefinition[] = [
     icon: 'sparkles',
     forms: [
       { key: 'reveal', labelKey: 'dash.form.reveal', soon: true },
-      { key: 'domain', labelKey: 'dash.form.domain', minPlan: 'luxury', soon: true },
+      { key: 'domain', labelKey: 'dash.form.domain', minPlan: 'premium' },
       { key: 'filter-ig', labelKey: 'dash.form.filter-ig', soon: true },
       { key: 'affiliate', labelKey: 'dash.form.affiliate', soon: true },
     ],

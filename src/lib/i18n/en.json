@@ -541,6 +541,13 @@
       "langId": "Indonesian",
       "hiddenSections": "Hidden sections",
       "previewEmpty": "Add a group member to preview this version."
+    },
+    "domain": {
+      "yourPlan": "Your plan:",
+      "open": "Open:",
+      "dnsHint": "Add both records below in your domain panel (registrar/DNS). For a domain without",
+      "dnsHintA": "use A; for",
+      "dnsHintCname": "use CNAME. DNS changes can take up to 24 hours."
     }
   },
   "admin": {

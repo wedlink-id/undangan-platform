@@ -6,6 +6,8 @@ import { GuestsPanel } from '@/components/dashboard/panels/GuestsPanel';
 import { HelpPanel } from '@/components/dashboard/panels/HelpPanel';
 import { SettingsPanel } from '@/components/dashboard/panels/SettingsPanel';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
+import { getUserRepositories } from '@/lib/repositories/server';
+import { planLabel } from '@/lib/plans/gating';
 import { resolveServerMenu } from '@/lib/dashboard/server';
 
 /**
@@ -34,8 +36,17 @@ export default async function DashboardPage({
       return <GuestsPanel session={session} invitation={invitation} formKey={form.key} />;
     case 'settings':
       return <SettingsPanel invitation={invitation} formKey={form.key} />;
-    case 'extras':
-      return <ExtrasPanel invitation={invitation} formKey={form.key} />;
+    case 'extras': {
+      const plan = await (await getUserRepositories()).plans.get(invitation.plan);
+      return (
+        <ExtrasPanel
+          invitation={invitation}
+          formKey={form.key}
+          features={plan?.features}
+          planLabel={planLabel(invitation.plan)}
+        />
+      );
+    }
     case 'help':
       return <HelpPanel formKey={form.key} />;
     default:
