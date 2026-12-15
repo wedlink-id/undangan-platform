@@ -1019,3 +1019,33 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   canonical, dan fallback diuji dengan `DOMAIN_PROVIDER=mock`; adapter Vercel hanya diuji
   dengan `fetch` tiruan (belum pernah memanggil API Vercel sungguhan, belum ada verifikasi DNS
   nyata). Belum ada uji di staging untuk RPC pemetaan host.
+
+## Fase 19 — vendor lanjutan (2026-12-15)
+- **Konfigurasi, bukan hardcode** (`20261215140000_vendor_program.sql`): `vendor_levels` dan
+  `vendor_reward_tiers` diberi `label`/`sort_order` + kebijakan tulis super admin;
+  `src/lib/vendor/config.ts` menormalkan konfigurasi dan dipakai semua perhitungan
+  (level, diskon modal, tier reward, poin). Angka di docs/17 hanya dipakai bila tabel kosong.
+- **Kuota bundel** `vendor_quota_bundles` (beli, sisa, masa berlaku) + `consumeBundle` yang
+  menolak sisa kurang/kedaluwarsa.
+- **Poin** `point_ledger`: unik per (vendor, undangan/order, alasan) → idempoten; trigger
+  `point_ledger_guard` menolak saldo negatif dan menyinkronkan `vendors.reward_points`.
+- **Aktivasi vendor satu jalur** (`src/features/vendor/activation-actions.ts`): kuota dulu →
+  poin → sisa lewat jalur pembayaran yang sudah ada; bila kuota/poin menutup penuh,
+  `orders.completeIncluded` membuat order lunas Rp0 dan undangan langsung aktif. Efek vendor
+  (tambah `active_invitations`, naik level otomatis, poin reward) dijalankan
+  `settleVendorActivation` dari **persetujuan order manual dan webhook Midtrans**, idempoten
+  lewat `vendor_activations` (unik per undangan).
+- **UI**: `/mitra` menampilkan level, diskon, tier reward, saldo poin, kuota, dan riwayat poin;
+  tombol aktivasi (hitung modal → aktifkan/buat tagihan sisa) di detail klien; `/vendor`
+  membaca konfigurasi nyata; admin `/admin/program-vendor` mengelola level/diskon/tier dan
+  koreksi poin (setiap perubahan masuk `admin_actions`).
+- **Uji**: lint 0 error (1 warning lama), typecheck 0, unit **762 lulus / 78 berkas** (baru:
+  `vendor/config` 11, repo program vendor 8), e2e `vendor-program` **4 lulus**, regresi
+  `admin`/`payments`/`marketing`/`dashboard-frame` **126 lulus + 1 skip** (satu tes overflow
+  diberi timeout 90 dtk karena halaman Ekstra kini memuat form domain). Build produksi sukses.
+  Migrasi diterapkan di **staging (24)**.
+- **Terbuka/jujur**: alur aktivasi vendor (kuota → poin → sisa, lunas Rp0) terbukti lewat unit
+  test repo + logika kutipan; **belum ada e2e** yang menekan tombol aktivasi sampai aktif
+  (butuh undangan trial milik vendor di data uji). Pembelian kuota belum punya UI/alur bayar —
+  hanya repo (`buyBundle`). Baseline i18n dinaikkan 8 string untuk teks admin/vendor baru
+  (utang ekstraksi lanjutan).
