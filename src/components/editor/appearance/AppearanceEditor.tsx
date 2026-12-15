@@ -27,6 +27,7 @@ export function AppearanceEditor({
   plan,
   features,
   initialForm = 'design',
+  designLocked = false,
 }: {
   invitation: InvitationDTO;
   themes: ThemeRecord[];
@@ -35,6 +36,8 @@ export function AppearanceEditor({
   features: PlanFeatures;
   /** Sub-menu aktif dari URL (?form=design|edit|advanced). */
   initialForm?: 'design' | 'edit' | 'advanced';
+  /** Vendor melarang klien mengubah desain (docs/17 §2). */
+  designLocked?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>(
     initialForm === 'advanced' ? 'lanjutan' : initialForm === 'edit' ? 'desain' : 'tema',
@@ -73,7 +76,25 @@ export function AppearanceEditor({
           ))}
         </div>
 
-        <section className="bg-surface rounded-card border border-black/5 p-4 shadow-sm">
+        {designLocked ? (
+          <p
+            role="status"
+            data-testid="design-locked"
+            className="rounded-xl bg-amber-50 px-3 py-2 text-[0.72rem] text-amber-900"
+          >
+            Desain undangan ini dikunci oleh vendor Anda. Anda masih bisa mengubah konten, tamu, dan
+            pengaturan; hubungi vendor untuk mengganti tema, warna, atau urutan section.
+          </p>
+        ) : null}
+
+        <section
+          data-testid="appearance-locked-area"
+          className={
+            'bg-surface rounded-card border border-black/5 p-4 shadow-sm ' +
+            (designLocked ? 'pointer-events-none opacity-60' : '')
+          }
+          inert={designLocked || undefined}
+        >
           {tab === 'tema' ? (
             <ThemeGrid
               invitationId={invitation.id}
