@@ -14,6 +14,7 @@ import {
   resolvePublicInvitationView,
   shouldTrackOpen,
 } from '@/features/invitations/public-view';
+import { localizeContent } from '@/lib/content/localize';
 import { getRepositories } from '@/lib/repositories';
 import { ThemeRenderer } from '@/themes/_core/ThemeRenderer';
 import { getCoverComponent } from '@/themes/_core/cover-registry.server';
@@ -97,7 +98,7 @@ async function renderInvitation({
       <ThemeRenderer
         invitation={{
           ...view.invitation,
-          content: view.content,
+          content: localizeContent(view.content, view.lang),
           lang: view.lang,
           sectionVisible: view.sectionVisible,
         }}

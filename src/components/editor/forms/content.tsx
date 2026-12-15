@@ -173,7 +173,14 @@ export function StoryForm(_props: SectionFormProps) {
         type="button"
         onClick={() =>
           patchContent((content) => {
-            content.story.push({ date: '', title: '', text: '', photo: '' });
+            content.story.push({
+              date: '',
+              title: '',
+              titleEn: '',
+              text: '',
+              textEn: '',
+              photo: '',
+            });
             return content;
           })
         }

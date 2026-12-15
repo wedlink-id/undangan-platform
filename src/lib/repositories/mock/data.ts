@@ -613,6 +613,9 @@ export const VIP_OVERRIDE: ContentOverride = {
     {
       key: 'akad',
       title: 'Akad Nikah (Khusus VIP)',
+      titleEn: '',
+      venueEn: '',
+      addressEn: '',
       date: '2027-06-12',
       start: '08:00',
       end: '10:00',

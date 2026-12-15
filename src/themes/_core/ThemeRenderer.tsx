@@ -21,6 +21,7 @@ import { usePrefersReducedMotion } from '@/themes/_core/motion/useReducedMotion'
 import { useScrollLock } from '@/themes/_core/motion/useScrollLock';
 import { useMusic } from '@/themes/_core/music/useMusic';
 import { MusicFab } from '@/themes/_core/music/MusicFab';
+import { localizeContent } from '@/lib/content/localize';
 import { LanguageProvider, useLanguage } from '@/themes/_core/i18n/LanguageProvider';
 import { sharedSections } from '@/themes/_shared';
 import { ScrollProgress } from '@/themes/_shared/global/ScrollProgress';
@@ -241,6 +242,8 @@ export function ThemeRenderer({
     );
   }
 
+  // Konten mengikuti bahasa aktif: field EN bila ada, selain itu Indonesia (Fase 17).
+  const localizedInvitation = { ...invitation, content: localizeContent(invitation.content, lang) };
   const cssVars = themeTokensToCssVars(tokens);
   const coverActions: CoverActions = {
     onOpen: handleOpen,
@@ -256,6 +259,7 @@ export function ThemeRenderer({
       <div
         data-testid="theme-root"
         data-theme={manifest.slug}
+        lang={lang}
         style={cssVars}
         className={cn(
           'relative mx-auto w-full max-w-[480px] overflow-x-hidden bg-[var(--c-bg)] font-[family-name:var(--f-body)] text-[var(--c-text)] antialiased',
@@ -283,13 +287,13 @@ export function ThemeRenderer({
           )}
         >
           {body.map(({ key, Component }) => {
-            const data = invitation.content[key] as SectionDataMap[SectionKey];
+            const data = localizedInvitation.content[key] as SectionDataMap[SectionKey];
             return (
               <m.div key={key} data-section={key} data-layout={layouts[key] ?? 'default'}>
                 <Component
                   section={key}
                   data={data}
-                  invitation={invitation}
+                  invitation={localizedInvitation}
                   guest={guest}
                   tokens={tokens}
                   isPreview={isPreview}

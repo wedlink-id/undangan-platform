@@ -37,6 +37,9 @@ export const heroSchema = z.object({
 export const quoteSchema = z.object({
   text: z.string().trim().max(1000).default(''),
   source: text(120),
+  /** Versi Inggris (opsional). Kosong → pakai versi Indonesia. */
+  textEn: z.string().trim().max(1000).default(''),
+  sourceEn: text(120),
   arabic: z.string().trim().max(1000).default(''),
   rtl: z.boolean().default(false),
 });
@@ -45,6 +48,9 @@ export const quoteSchema = z.object({
 export const personSchema = z.object({
   name: text(60),
   full: text(120),
+  /** Versi Inggris (opsional). Kosong → fallback ke versi Indonesia. */
+  nameEn: text(60),
+  fullEn: text(120),
   father: text(120),
   mother: text(120),
   birthOrder: text(80),
@@ -78,6 +84,9 @@ export const countdownSchema = z.object({
 export const eventSchema = z.object({
   key: z.string().trim().min(1).max(40),
   title: text(80),
+  titleEn: text(80),
+  venueEn: text(120),
+  addressEn: text(300),
   date: isoDate,
   start: time,
   end: time,
@@ -108,6 +117,8 @@ export const locationSchema = z.object({
 export const storyItemSchema = z.object({
   date: text(40),
   title: text(80),
+  titleEn: text(80),
+  textEn: z.string().trim().max(600).default(''),
   text: z.string().trim().max(600).default(''),
   photo: assetPath,
 });
@@ -197,6 +208,7 @@ export const dresscodeSchema = z.object({
 // --- 16. Closing -----------------------------------------------------------
 export const closingSchema = z.object({
   text: z.string().trim().max(1000).default(''),
+  textEn: z.string().trim().max(1000).default(''),
   family: text(160),
   signature: text(120),
 });

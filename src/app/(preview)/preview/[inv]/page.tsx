@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { localizeContent } from '@/lib/content/localize';
 import { notFound } from 'next/navigation';
 import { PreviewLive } from '@/components/preview/PreviewLive';
 import { loadInvitationForDashboard } from '@/features/invitations/load';
@@ -26,7 +27,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ inv: s
     plan: invitation.plan,
     status: invitation.status,
     lang: invitation.lang,
-    content: invitation.content,
+    content: localizeContent(invitation.content, invitation.lang),
     design: invitation.design,
     sectionOrder: invitation.sectionOrder,
     sectionVisible: invitation.sectionVisible,

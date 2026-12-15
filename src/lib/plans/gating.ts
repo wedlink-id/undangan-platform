@@ -63,6 +63,25 @@ export function sanitizeContentForPlan(
   const stripped: SectionKey[] = [];
   const next: InvitationContent = structuredClone(content);
 
+  // Field Inggris hanya untuk paket bilingual (Eksklusif+). Paket lain disimpan
+  // tanpa field EN supaya tidak bisa ditembus lewat API/DevTools.
+  if (features.bilingual !== true) {
+    next.quote.textEn = '';
+    next.quote.sourceEn = '';
+    next.couple.groom.nameEn = '';
+    next.couple.groom.fullEn = '';
+    next.couple.bride.nameEn = '';
+    next.couple.bride.fullEn = '';
+    next.events = next.events.map((event) => ({
+      ...event,
+      titleEn: '',
+      venueEn: '',
+      addressEn: '',
+    }));
+    next.story = next.story.map((item) => ({ ...item, titleEn: '', textEn: '' }));
+    next.closing.textEn = '';
+  }
+
   if (features.story !== true && next.story.length > 0) {
     next.story = [];
     stripped.push('story');

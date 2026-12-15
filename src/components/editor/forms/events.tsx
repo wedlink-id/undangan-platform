@@ -11,6 +11,9 @@ function newEvent(index: number): EventData {
   return {
     key: `acara-${Date.now().toString(36)}-${index}`,
     title: '',
+    titleEn: '',
+    venueEn: '',
+    addressEn: '',
     date: '',
     start: '',
     end: '',

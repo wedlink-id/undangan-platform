@@ -33,6 +33,9 @@ export function WizardSteps() {
         content.events.push({
           key: 'akad',
           title: 'Akad Nikah',
+          titleEn: '',
+          venueEn: '',
+          addressEn: '',
           date: '',
           start: '',
           end: '',
