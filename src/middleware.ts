@@ -1,6 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { SESSION_COOKIE } from '@/lib/auth/constants';
+import {
+  domainRewritePath,
+  isPlatformHost,
+  isRewriteExempt,
+  normalizeHost,
+} from '@/lib/domains/host';
+import { platformHostsFrom } from '@/lib/domains/validate';
 
 /**
  * Middleware dua lapis:
@@ -28,8 +35,40 @@ function hasSessionCookie(request: NextRequest): boolean {
   return false;
 }
 
+function requestHost(request: NextRequest): string {
+  // Di belakang proxy (Vercel/Cloudflare) host asli ada di x-forwarded-host.
+  // Header itu bisa dipalsukan klien, jadi hanya dipakai bila diizinkan env.
+  const forwarded =
+    process.env.ALLOW_FORWARDED_HOST === '1'
+      ? normalizeHost(request.headers.get('x-forwarded-host'))
+      : '';
+  const direct = normalizeHost(request.headers.get('host'));
+  const platformHosts = platformHostsFrom(
+    process.env.NEXT_PUBLIC_APP_URL,
+    (process.env.APP_ALT_HOSTS ?? '').split(','),
+  );
+  if (forwarded && isPlatformHost(direct, { platformHosts })) return forwarded;
+  return direct;
+}
+
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+
+  /**
+   * Domain kustom (Fase 18): host yang bukan milik platform di-rewrite ke
+   * /domain/{host}{path}. Pemetaan host → undangan terjadi di server route
+   * (repository), bukan di edge. Host tak dikenal menghasilkan 404 netral.
+   */
+  const host = requestHost(request);
+  const platformHosts = platformHostsFrom(
+    process.env.NEXT_PUBLIC_APP_URL,
+    (process.env.APP_ALT_HOSTS ?? '').split(','),
+  );
+  if (host && !isPlatformHost(host, { platformHosts }) && !isRewriteExempt(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = domainRewritePath(host, pathname);
+    return NextResponse.rewrite(url);
+  }
 
   const isProtected = PROTECTED.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -83,14 +122,10 @@ function redirectToLogin(request: NextRequest, pathname: string): NextResponse {
 }
 
 export const config = {
-  matcher: [
-    '/configuration',
-    '/configuration/:path*',
-    '/preview',
-    '/preview/:path*',
-    '/admin',
-    '/admin/:path*',
-    '/mitra',
-    '/mitra/:path*',
-  ],
+  /**
+   * Semua rute dinamis ikut middleware supaya domain kustom bisa dipetakan
+   * (Fase 18). Aset statis, gambar Next, API, dan berkas ber-ekstensi dilewati
+   * agar tidak menambah beban per request.
+   */
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/|.*\.[a-zA-Z0-9]+$).*)'],
 };

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PublicInvitationPage } from '@/components/invitation/public-invitation-page';
 import {
+  getPublicCustomDomain,
   getPublicInvitationByCode,
   getPublicInvitationState,
 } from '@/features/invitations/public-data';
@@ -23,10 +24,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
     return { title: 'Undangan tidak ditemukan', robots: { index: false, follow: false } };
   }
+  const customHost = await getPublicCustomDomain(slug);
   return buildInvitationMetadata(invitation, {
     slug,
     guestCode,
     appUrl: env.NEXT_PUBLIC_APP_URL,
+    host: customHost,
   });
 }
 

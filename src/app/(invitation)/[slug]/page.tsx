@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { PublicInvitationPage } from '@/components/invitation/public-invitation-page';
 import {
   getCachedPublicInvitation,
+  getPublicCustomDomain,
   getPublicInvitationState,
 } from '@/features/invitations/public-data';
 import { buildInvitationMetadata } from '@/lib/seo/metadata';
@@ -24,7 +25,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
     return { title: 'Undangan tidak ditemukan', robots: { index: false, follow: false } };
   }
-  return buildInvitationMetadata(invitation, { slug, appUrl: env.NEXT_PUBLIC_APP_URL });
+  // Canonical & OG memakai domain kustom bila sudah aktif (Fase 18).
+  const customHost = await getPublicCustomDomain(slug);
+  return buildInvitationMetadata(invitation, {
+    slug,
+    appUrl: env.NEXT_PUBLIC_APP_URL,
+    host: customHost,
+  });
 }
 
 export default async function InvitationBySlugPage({ params, searchParams }: PageProps) {

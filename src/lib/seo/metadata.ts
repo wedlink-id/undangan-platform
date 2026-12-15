@@ -7,6 +7,11 @@ export interface InvitationMetadataOptions {
   slug: string;
   appUrl: string;
   guestCode?: string;
+  /**
+   * Host publik yang dipakai di canonical/OG (Fase 18). Diisi domain kustom
+   * bila aktif, sehingga tautan yang dibagikan memakai domain pemilik.
+   */
+  host?: string | null;
 }
 
 /**
@@ -39,7 +44,8 @@ export function buildInvitationMetadata(
       ? `Wedding invitation of ${brideName} & ${groomName}.`
       : `Undangan pernikahan ${brideName} & ${groomName}.`);
 
-  const base = options.appUrl.replace(/\/$/, '');
+  // Domain kustom yang aktif menang atas domain platform (Fase 18).
+  const base = options.host ? `https://${options.host}` : options.appUrl.replace(/\/$/, '');
   const canonicalPath = options.guestCode
     ? `/${options.slug}/${options.guestCode}`
     : `/${options.slug}`;

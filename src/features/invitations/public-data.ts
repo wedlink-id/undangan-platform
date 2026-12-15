@@ -49,3 +49,24 @@ export async function getPublicInvitationState(
     return { found: false, isPrivate: false };
   }
 }
+
+/**
+ * Domain kustom aktif untuk sebuah slug (Fase 18). Tidak di-cache: perubahan
+ * status domain harus langsung terasa di canonical/OG.
+ */
+export async function getPublicCustomDomain(slug: string): Promise<string | null> {
+  try {
+    return await getRepositories().invitations.getPublicDomain(slug);
+  } catch {
+    return null;
+  }
+}
+
+/** Slug undangan dari host domain kustom (null bila host tak dikenal). */
+export async function getSlugByHost(host: string): Promise<string | null> {
+  try {
+    return await getRepositories().invitations.getSlugByDomain(host);
+  } catch {
+    return null;
+  }
+}

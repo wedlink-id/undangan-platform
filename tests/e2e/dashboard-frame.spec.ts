@@ -257,15 +257,20 @@ test.describe.serial('Isi menu (13B)', () => {
     await expect(page.getByTestId('settings-history')).toHaveCount(0);
   });
 
-  test('Ekstra: empat kartu, domain terkunci Luxury', async ({ page }) => {
+  test('Ekstra: empat kartu, domain terbuka sejak Premium (Fase 18)', async ({ page }) => {
     await login(page);
     await page.goto(`${BASE}?menu=extras&form=reveal`);
 
     for (const key of ['reveal', 'domain', 'filter-ig', 'affiliate']) {
       await expect(page.getByTestId(`extra-card-${key}`)).toBeVisible();
     }
-    await expect(page.getByTestId('extra-card-domain')).toHaveAttribute('data-locked', 'true');
     await expect(page.getByTestId('extra-feature-reveal')).toContainText('Segera hadir');
+
+    // Domain sendiri: add-on Premium, termasuk Luxury (docs/11 §3).
+    await expect(page.getByTestId('extra-card-domain')).not.toHaveAttribute('data-locked', 'true');
+    await page.getByTestId('extra-card-domain').click();
+    await expect(page.getByTestId('domain-form')).toBeVisible();
+    await expect(page.getByTestId('dns-records')).toContainText('76.76.21.21');
   });
 
   test('Bantuan: cari FAQ, panduan, lapor bug', async ({ page }) => {
