@@ -920,3 +920,33 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   build produksi sukses.
 - Belum/terbuka: banner konflik `updated_at` di alur lama tidak diubah; pemulihan versi tetap
   memakai `window.confirm` bawaan peramban (belum dialog kustom).
+
+## Fase 16 sisa — tamu private, kunci desain, versi grup, pengingat RSVP (2026-12-15)
+- **Tamu private (Premium+)**: migrasi baru `20261215120000_invitation_private.sql` —
+  `invitations.is_private`, RPC `public_invitation(slug, code)` yang hanya mengembalikan isi bila
+  kode tamu cocok, RPC `public_invitation_state(slug)` untuk halaman netral, dan trigger `wishes`
+  yang menolak ucapan tanpa kode valid pada undangan privat. Halaman publik memeriksa privasi
+  **sebelum** cache (kalau tidak, isi lama di cache bisa bocor) dan menampilkan
+  `private-notice` tanpa nama/isi. Pengaturan di **Tamu → Private** (gating `privateGuests`).
+  Cache "null" dari masa privat juga tidak lagi membuat 404 setelah undangan dibuka kembali.
+- **Kunci desain vendor**: `resolveDesignLock`/`isDesignLocked` menolak perubahan **desain** di
+  `saveDraftAction`, `saveSectionsAction`, dan `applyThemeAction` saat
+  `vendors.allow_client_design = false` (vendor sendiri & super admin tetap boleh). Panel
+  Tampilan menampilkan penjelasan dan mengunci area kontrol (`inert`), konten tetap bisa diubah.
+- **Versi per kelompok (Luxury)**: `content_override` kini menerima `lang` dan `sectionVisible`
+  (server menerapkannya sebagai bahasa + visibilitas section saat tamu membuka link personal),
+  panel **Tamu → Versi** punya editor bahasa, daftar section yang disembunyikan, pemilihan acara,
+  dan tautan **pratinjau lewat anggota grup**. Server action menolak override bila paket tidak
+  punya `groupVersions` (sebelumnya bisa ditembus dari Premium).
+- **Pengingat RSVP**: tombol "Antrekan pengingat RSVP (n)" memilih tamu bernomor yang belum
+  merespons (`rsvp_status = pending`) lalu membuka antrean WhatsApp yang sudah ada. Tidak ada
+  pengiriman otomatis.
+- Uji: lint 0 error (1 warning lama), typecheck 0, unit **697 lulus / 70 berkas**, e2e baru
+  `private-guests` (3), `design-lock` (2), `group-versions` (3) **8 skenario = 16 uji lulus**
+  (desktop + mobile 390); regresi `guests`, `wa-queue`, `public-page`, `vendor`,
+  `dashboard-frame` **116 lulus + 2 skip**. Build produksi sukses.
+  Ekspektasi lama di `guests.spec.ts` diperbarui: override grup untuk paket Premium kini
+  **ditolak server** (sesuai docs/13), bukan tersimpan.
+- Migrasi `20261215120000` diterapkan di **staging** (22/22). Tidak ada perintah ke produksi.
+- Terbuka: RLS tamu private diuji lewat repository mock dan server action, belum lewat E2E
+  staging; kunci desain diuji lewat UI + unit aturan, belum lewat request server terpisah.
