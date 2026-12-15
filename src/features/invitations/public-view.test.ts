@@ -62,6 +62,38 @@ describe('resolvePublicInvitationView', () => {
     expect(invitation.content.events).toHaveLength(2);
   });
 
+  it('override grup juga mengatur bahasa dan visibilitas section (Fase 16)', async () => {
+    const invitation = await getInvitation();
+    const guest = await repositories.guests.getByCode(invitation.id, 'hendra-x8');
+    const view = resolvePublicInvitationView({
+      invitation,
+      guest: {
+        ...guest!,
+        contentOverride: {
+          ...guest!.contentOverride,
+          lang: 'en',
+          sectionVisible: { gallery: false, gift: false },
+        },
+      },
+    });
+
+    expect(view.lang).toBe('en');
+    expect(view.sectionVisible.gallery).toBe(false);
+    expect(view.sectionVisible.gift).toBe(false);
+    // Section lain tetap mengikuti undangan induk.
+    expect(view.sectionVisible.cover).toBe(invitation.sectionVisible.cover);
+    // Meta tidak bocor ke isi section.
+    expect((view.content as Record<string, unknown>).lang).toBeUndefined();
+    expect((view.content as Record<string, unknown>).sectionVisible).toBeUndefined();
+  });
+
+  it('tanpa override, bahasa & visibilitas section memakai undangan induk', async () => {
+    const invitation = await getInvitation();
+    const view = resolvePublicInvitationView({ invitation, guest: null });
+    expect(view.lang).toBe(invitation.lang);
+    expect(view.sectionVisible).toEqual(invitation.sectionVisible);
+  });
+
   it('grup tanpa override tetap memakai konten utama', async () => {
     const invitation = await getInvitation();
     const guest = await repositories.guests.getByCode(invitation.id, 'sutrisno-x1');

@@ -225,6 +225,9 @@ export const contentSchema = z.object({
 /** Override per grup tamu: tiap section boleh sebagian (partial) atau tidak ada. */
 export const contentOverrideSchema = z
   .object({
+    /** Meta per kelompok: bahasa + visibilitas section (Fase 16). */
+    lang: z.enum(['id', 'en']).optional(),
+    sectionVisible: z.record(z.string(), z.boolean()).optional(),
     cover: coverSchema.partial(),
     hero: heroSchema.partial(),
     quote: quoteSchema.partial(),

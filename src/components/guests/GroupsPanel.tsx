@@ -22,6 +22,8 @@ export function GroupsPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [coverLabel, setCoverLabel] = useState('');
   const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
+  const [lang, setLang] = useState<'id' | 'en' | ''>('');
+  const [hiddenSections, setHiddenSections] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [creating, startCreate] = useTransition();
@@ -34,6 +36,12 @@ export function GroupsPanel({
     setEditingId(group.id);
     setCoverLabel(group.contentOverride.cover?.label ?? '');
     setSelectedEvents((group.contentOverride.events ?? []).map((event) => event.key));
+    setLang(group.contentOverride.lang ?? '');
+    setHiddenSections(
+      Object.entries(group.contentOverride.sectionVisible ?? {})
+        .filter(([, visible]) => visible === false)
+        .map(([key]) => key),
+    );
     setMessage(null);
   };
 
@@ -46,6 +54,12 @@ export function GroupsPanel({
       override.events = invitation.content.events
         .filter((event) => selectedEvents.includes(event.key))
         .map((event) => ({ ...event }));
+    }
+    if (lang) override.lang = lang;
+    if (hiddenSections.length > 0) {
+      override.sectionVisible = Object.fromEntries(
+        hiddenSections.map((key) => [key, false] as const),
+      );
     }
     const result = await saveGroupOverrideAction({
       invitationId: invitation.id,
@@ -183,6 +197,59 @@ export function GroupsPanel({
                     ))}
                   </ul>
                 )}
+
+                <Labeled label="Bahasa untuk grup ini" htmlFor={`group-lang-${group.id}`}>
+                  <select
+                    id={`group-lang-${group.id}`}
+                    value={lang}
+                    onChange={(event) => setLang(event.target.value as 'id' | 'en' | '')}
+                    data-testid={`group-lang-${group.name}`}
+                    className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-sm"
+                  >
+                    <option value="">
+                      Ikuti undangan ({invitation.lang === 'en' ? 'EN' : 'ID'})
+                    </option>
+                    <option value="id">Bahasa Indonesia</option>
+                    <option value="en">English</option>
+                  </select>
+                </Labeled>
+
+                <p className="text-xs font-medium">Section yang disembunyikan</p>
+                <ul className="grid grid-cols-2 gap-1">
+                  {invitation.sectionOrder.map((key) => (
+                    <li key={key}>
+                      <Toggle
+                        id={`group-section-${group.id}-${key}`}
+                        label={key}
+                        checked={hiddenSections.includes(key)}
+                        onChange={(next) =>
+                          setHiddenSections((current) =>
+                            next ? [...current, key] : current.filter((item) => item !== key),
+                          )
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+
+                {(() => {
+                  const firstGuest = guests.find((guest) => guest.groupId === group.id);
+                  return firstGuest ? (
+                    <a
+                      href={`/${invitation.slug}/${firstGuest.code}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-testid={`preview-group-${group.name}`}
+                      className="text-primary inline-flex min-h-11 items-center text-[0.7rem] underline underline-offset-4"
+                    >
+                      Pratinjau versi grup ini (lewat {firstGuest.name})
+                    </a>
+                  ) : (
+                    <p className="text-muted text-[0.68rem]">
+                      Tambahkan anggota grup untuk melihat pratinjau versi ini.
+                    </p>
+                  );
+                })()}
 
                 <div className="flex gap-2">
                   <button

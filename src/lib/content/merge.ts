@@ -27,5 +27,9 @@ export function applyContentOverride(
   override: ContentOverride | null | undefined,
 ): InvitationContent {
   if (!override || Object.keys(override).length === 0) return content;
-  return mergeDeep(content, override) as InvitationContent;
+  // `lang` dan `sectionVisible` adalah meta tampilan, bukan isi section, jadi
+  // tidak ikut di-merge ke konten tema (dipakai terpisah oleh public-view).
+  const { lang: _lang, sectionVisible: _sectionVisible, ...contentOnly } = override;
+  if (Object.keys(contentOnly).length === 0) return content;
+  return mergeDeep(content, contentOnly) as InvitationContent;
 }

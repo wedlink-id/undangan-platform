@@ -309,6 +309,12 @@ export async function saveGroupOverrideAction(input: unknown): Promise<GuestActi
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
 
+  // Versi per kelompok = fitur Luxury (docs/13). Ditegakkan di server, bukan UI.
+  const plan = await repositories.plans.get(invitation.plan);
+  if (plan?.features.groupVersions !== true) {
+    return { status: 'error', message: 'Versi per kelompok tamu tersedia di paket Luxury.' };
+  }
+
   const override = contentOverrideSchema.safeParse(parsed.data.contentOverride ?? {});
   if (!override.success) {
     return { status: 'error', message: 'Isi override tidak valid (periksa tanggal/jam/URL).' };
