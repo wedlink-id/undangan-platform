@@ -182,8 +182,15 @@ test.describe.serial('Isi menu (13B)', () => {
       await expect(page.getByTestId(`guest-card-${key}`)).toBeVisible();
     }
 
+    // Buku tamu hari H sudah tersedia (Fase 20A) → tautan nyata ke /checkin.
+    await expect(page.getByTestId('guest-card-buku-tamu')).toHaveAttribute(
+      'href',
+      new RegExp('/checkin$'),
+    );
+    await expect(page.getByTestId('guest-card-buku-tamu')).not.toHaveAttribute('data-soon', 'true');
+
     // Fitur yang belum dibangun punya badge, bukan tautan mati
-    for (const key of ['buku-tamu', 'meja', 'camera']) {
+    for (const key of ['meja', 'camera']) {
       await expect(page.getByTestId(`guest-card-${key}`)).toHaveAttribute('data-soon', 'true');
     }
     // Premium tidak punya Versi (butuh Luxury)
@@ -245,7 +252,9 @@ test.describe.serial('Isi menu (13B)', () => {
 
     await page.goto(`${BASE}?menu=settings&form=lainnya`);
     await expect(page.getByTestId('settings-slug')).toHaveValue('laras-bima');
-    await expect(page.getByTestId('settings-history')).toContainText('Segera hadir');
+    // Riwayat versi sudah nyata (Fase 13C), bukan lagi kartu "Segera hadir".
+    await expect(page.getByTestId('version-history')).toContainText('Riwayat versi');
+    await expect(page.getByTestId('settings-history')).toHaveCount(0);
   });
 
   test('Ekstra: empat kartu, domain terkunci Luxury', async ({ page }) => {
