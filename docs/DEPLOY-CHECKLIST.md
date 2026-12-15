@@ -334,9 +334,17 @@ $env:E2E_ENV_FILE=".env.staging.local"
 npx playwright test tests/e2e/staging-real.spec.ts --project=desktop-chromium --workers=1
 ```
 
-9 skenario: registrasi + konfirmasi email, login, reset kata sandi, onboarding tanpa kata
-sandi, unggah foto, magic link, order + bukti transfer, admin membuka signed URL lalu
-menyetujui, isolasi tenant (client A tidak bisa membaca data client B) dan logout.
+11 skenario (terakhir diverifikasi 2026-12-15: **11/11 lulus**): registrasi + konfirmasi email,
+reset kata sandi, onboarding tanpa kata sandi lewat `/design/buat/[tema]`, unggah foto mempelai,
+magic link, order + unggah bukti transfer, admin membuka signed URL lalu menyetujui, **antrean
+WhatsApp massal** (normor 08xx → 628xx, status kirim tersimpan, tidak ada kiriman ganda),
+**usher PIN + check-in hari H**, isolasi tenant (client A tidak bisa membaca data client B), logout.
+
+**Penting — host harus sama.** `E2E_BASE_URL` wajib memakai host yang sama dengan
+`NEXT_PUBLIC_APP_URL` (mis. keduanya `http://localhost:3000`). `/auth/callback` mengalihkan ke
+`NEXT_PUBLIC_APP_URL`, jadi bila tes memakai `127.0.0.1` sementara app URL `localhost`, cookie
+sesi tertulis untuk host lain dan uji reset kata sandi gagal dengan pesan “Tautan reset mungkin
+sudah kedaluwarsa” — itu masalah harness, bukan bug aplikasi.
 
 Prasyarat konfigurasi Supabase yang diperiksa uji ini:
 - **Auth → Email**: "Confirm email" boleh aktif; uji mengonfirmasi akun lewat Admin API.
@@ -347,6 +355,34 @@ Prasyarat konfigurasi Supabase yang diperiksa uji ini:
   lihat kotak masuk/spam, atau buka **Supabase → Auth → Users → … → Send magic link**.
 - `AUTH_SECRET` wajib diisi (min. 32 karakter) untuk build/`next start` produksi; nilai kosong
   hanya aman untuk `next dev`.
+
+### 3e. Hasil verifikasi staging (2026-12-15)
+
+Ringkasan apa adanya dari eksekusi nyata terhadap project staging `paksqeozpqruxzjosqff`
+(**tidak ada** perintah ke produksi):
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Migrasi lokal vs remote (`supabase migration list`) | **20 lokal = 20 remote, 0 pending**; tidak perlu `db:push` |
+| `pnpm test:integration` | **12/12 lulus** (REST + `plans`, bucket publik/privat, unggah + URL publik, privat menolak URL publik (HTTP 400) tetapi signed URL 200, Admin API buat user, profil otomatis `role=client`, login, RLS profil sendiri) |
+| `tests/e2e/staging-real.spec.ts` | **11/11 lulus** (9 lama + 2 baru), 1 worker, build produksi lokal |
+| Data uji | dibersihkan: **20 akun, 6 undangan, 12 berkas storage**; sisa 0 akun / 0 undangan / 0 berkas |
+
+Temuan dan tindakan:
+1. **Tidak ada kegagalan yang berakar di skema.** Semua migrasi sudah terpasang, jadi tidak ada
+   migrasi baru yang dibuat pada sesi ini (larangan mengubah migrasi lama tetap dipegang).
+2. **Build bisa gagal sementara** karena `next/font` mengambil Google Fonts
+   (`TypeError: Cannot read properties of null`). Bukan bug repo: ulangi `pnpm build` (berhasil
+   pada percobaan kedua). Untuk deploy, jalankan build sekali lagi bila error ini muncul.
+3. **`E2E_BASE_URL` harus satu host dengan `NEXT_PUBLIC_APP_URL`** (lihat §3d). Ini penyebab satu
+   kegagalan awal yang bukan bug aplikasi.
+4. **Selektor `[data-testid^="usher-guest-"]` juga cocok dengan `usher-guest-list`** — uji memakai
+   `getByTestId('usher-guest-list').getByRole('button', { name: 'Catat hadir' })`.
+5. **Cacat kosmetik (belum diperbaiki, di luar lingkup):** undangan yang dibuat lewat onboarding
+   `/design/buat` hanya mengisi satu `coupleName`, sehingga template WhatsApp menampilkan
+   `*Nama & *` (mempelai pria kosong). Perlu pemetaan nama pasangan lebih baik di alur onboarding.
+6. Pembersihan data uji kini otomatis: `pnpm staging:cleanup` (menolak berjalan bila project ref
+   bukan staging; `--dry-run` untuk melihat dampaknya).
 
 ---
 

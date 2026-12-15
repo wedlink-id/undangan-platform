@@ -847,3 +847,42 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   `tmp/e2e-b.log`, build produksi sukses (heap 4096). E2E dijalankan pada repository **mock**
   (`.env.local` dipindah sementara), bukan staging.
 - Belum: jadwal kirim otomatis, pengingat RSVP, dan status baca WhatsApp (butuh API pihak ketiga).
+
+## Verifikasi staging menyeluruh + skenario baru (2026-12-15)
+- **Migrasi**: `supabase migration list` (via `DATABASE_URL` staging) menunjukkan **20 lokal =
+  20 remote, 0 pending** — termasuk `storage_buckets`, `storage_buckets_fix`, `checkin_usher`,
+  `guest_wa_status`, dan `invitation_versions`. Tidak ada `db:push` yang perlu dijalankan dan
+  tidak ada migrasi lama yang diubah.
+- **Integrasi** (`pnpm test:integration`): **12/12 lulus** (plans, bucket publik/privat, unggah +
+  URL publik 200, privat menolak URL publik 400 tetapi signed URL 200, Admin API buat user, profil
+  otomatis `role=client`, login, RLS profil sendiri). User uji dihapus otomatis oleh skrip.
+- **E2E staging** (`tests/e2e/staging-real.spec.ts`, `E2E_STAGING=1`, 1 worker, build produksi
+  lokal): **11/11 lulus**. Dua skenario baru ditambahkan sesi ini:
+  - *antrean WhatsApp massal*: dua tamu bernomor `08xx` → antrean 1-per-1, `wa.me` membuka
+    `628…` (setelah redirect `api.whatsapp.com/send?phone=`), status `terkirim` + `wa_status_at`
+    tersimpan di database, kirim ganda tidak mungkin (tombol mulai antrean nonaktif), "tandai
+    belum terkirim" mengembalikan tamu ke antrean;
+  - *usher PIN + check-in*: pemilik menyimpan PIN 6 digit, PIN salah ditolak, usher masuk tanpa
+    akun platform, `Catat hadir` menulis satu baris `checkin_events` (method `cari`,
+    `arrival_no=1`, `usher_name=Rina`), tombol tamu itu hilang sesudahnya.
+  Dua skenario yang diminta dan **sudah ada sebelumnya** ikut diverifikasi lulus: onboarding
+  `/design/buat/[tema]` dan unggah bukti bayar oleh client → persetujuan admin (signed URL ≤5 menit).
+- **Temuan & perbaikan**:
+  1. Kegagalan awal bukan bug aplikasi: `E2E_BASE_URL` memakai `127.0.0.1` sementara
+     `NEXT_PUBLIC_APP_URL` = `localhost`, sehingga cookie sesi dari `/auth/callback` tidak terbaca
+     (reset kata sandi gagal). Uji diulang dengan host yang sama → lulus. Dicatat di
+     `docs/DEPLOY-CHECKLIST.md` §3d.
+  2. `pnpm build` sekali gagal karena `next/font` mengambil Google Fonts (`Cannot read properties
+     of null`); percobaan ulang berhasil. Bukan bug repo.
+  3. Selektor uji `[data-testid^="usher-guest-"]` juga cocok dengan `usher-guest-list`; uji
+     diperbaiki memakai `getByTestId('usher-guest-list').getByRole('button', ...)`.
+  4. Cacat kosmetik ditemukan, **belum diperbaiki** (di luar lingkup): undangan dari onboarding
+     `/design/buat` hanya punya satu `coupleName`, sehingga template WhatsApp menampilkan
+     `*Nama & *`.
+- **Kebersihan data**: skrip baru `scripts/staging-cleanup.mjs` (`pnpm staging:cleanup`, ada
+  `--dry-run`, menolak project selain staging) menghapus **20 akun, 6 undangan, 12 berkas
+  storage**. Verifikasi akhir: 0 akun uji, 0 undangan, 0 berkas di `public-media`/`private-media`,
+  0 baris `checkin_events`.
+- Uji lokal: lint 0 error (1 warning lama), typecheck 0, unit **674 lulus / 66 berkas**.
+- Tidak ada perintah ke produksi (Supabase/Vercel/domain/pembayaran). Tidak ada nilai rahasia di
+  dokumen atau log.
