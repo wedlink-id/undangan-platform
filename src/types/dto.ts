@@ -123,6 +123,9 @@ export interface PublicInvitationDTO {
   vendor?: PublicVendorDTO | null;
 }
 
+/** Status antrean kirim WhatsApp manual (tanpa gateway). */
+export type WaStatus = 'belum' | 'terkirim' | 'tidak_terkirim';
+
 export interface GuestDTO {
   id: string;
   invitationId: string;
@@ -134,6 +137,9 @@ export interface GuestDTO {
   code: string;
   /** Token QR check-in hari H (acak 128-bit), terpisah dari `code` di URL. */
   qrToken: string;
+  /** Status kirim WhatsApp; `terkirim` tidak boleh dikirim ulang tanpa reset. */
+  waStatus: WaStatus;
+  waStatusAt: string | null;
   paxLimit: number;
   rsvpStatus: RsvpStatus;
   rsvpPax: number | null;

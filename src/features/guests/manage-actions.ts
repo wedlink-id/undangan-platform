@@ -343,6 +343,74 @@ export async function deleteGroupAction(
 }
 
 /* -------------------------------------------------------------------------- */
+/* Antrean kirim WhatsApp manual (Q2)                                         */
+/* -------------------------------------------------------------------------- */
+
+const waStatusSchema = z.object({
+  invitationId: z.string().uuid(),
+  guestIds: z.array(z.string().uuid()).min(1, 'Pilih minimal satu tamu.').max(1000),
+  status: z.enum(['terkirim', 'tidak_terkirim']),
+});
+
+export interface WaStatusActionResult extends GuestActionResult {
+  updated?: number;
+  skipped?: number;
+}
+
+/**
+ * Tandai status kirim WhatsApp (tanpa gateway). Aturan "sekali kirim" ditegakkan
+ * di server: tamu yang sudah `terkirim` tidak bisa ditandai `terkirim` lagi;
+ * untuk mengirim ulang, tandai `tidak_terkirim` lebih dulu.
+ */
+export async function setGuestWaStatusAction(input: unknown): Promise<WaStatusActionResult> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+  const parsed = waStatusSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
+  }
+
+  const repositories = await getUserRepositories();
+  const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
+  if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+
+  const guests = await repositories.guests.list(actor, invitation.id);
+  const byId = new Map(guests.map((guest) => [guest.id, guest]));
+
+  let updated = 0;
+  let skipped = 0;
+  for (const guestId of parsed.data.guestIds) {
+    const guest = byId.get(guestId);
+    if (!guest) {
+      skipped += 1;
+      continue;
+    }
+    if (parsed.data.status === 'terkirim' && guest.waStatus === 'terkirim') {
+      skipped += 1;
+      continue;
+    }
+    try {
+      await repositories.guests.setWaStatus(actor, guestId, parsed.data.status);
+      updated += 1;
+    } catch {
+      skipped += 1;
+    }
+  }
+
+  revalidatePath(`/configuration/${invitation.id}/guests`);
+  const skippedNote = skipped > 0 ? ` ${skipped} dilewati (sudah terkirim/tidak ditemukan).` : '';
+  return {
+    status: updated > 0 ? 'success' : 'error',
+    message:
+      parsed.data.status === 'terkirim'
+        ? `${updated} tamu ditandai terkirim.${skippedNote}`
+        : `${updated} tamu ditandai tidak terkirim.${skippedNote}`,
+    updated,
+    skipped,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
 /* Kode tamu                                                                  */
 /* -------------------------------------------------------------------------- */
 

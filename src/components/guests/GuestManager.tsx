@@ -28,7 +28,9 @@ import {
   buildWaLink,
   guestLink,
   renderWaTemplate,
+  waTemplateVars,
 } from '@/lib/guests/whatsapp';
+import { WA_STATUS_LABEL, buildWaQueue } from '@/lib/guests/queue';
 import { cn } from '@/lib/utils';
 import type { GuestDTO, GuestGroupDTO, InvitationDTO, PlanRecord } from '@/types/dto';
 
@@ -68,6 +70,7 @@ export function GuestManager({
   const [page, setPage] = useState(1);
   const [scrollTop, setScrollTop] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [waQueueIds, setWaQueueIds] = useState<string[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<GuestDTO | null>(null);
   const [adding, setAdding] = useState(false);
@@ -153,16 +156,16 @@ export function GuestManager({
   };
 
   const waFor = (guest: GuestDTO): string | null => {
-    const message = renderWaTemplate(template, {
-      salutation: guest.salutation || 'Bapak/Ibu/Saudara/i',
-      nama: guest.name,
-      couple: `${invitation.content.couple.bride.name} & ${invitation.content.couple.groom.name}`,
-      tanggal: invitation.content.events[0]?.date ?? '',
-      lokasi: invitation.content.events[0]?.venue ?? '',
-      link: guestLink(publicBaseUrl, invitation.slug, guest.code),
-    });
+    const message = renderWaTemplate(template, waTemplateVars(invitation, guest, publicBaseUrl));
     return buildWaLink(guest.phone, message);
   };
+
+  /** Tamu terpilih yang masih bisa dikirimi WA (punya nomor & belum terkirim). */
+  const waQueueSelection = (): GuestDTO[] =>
+    buildWaQueue(
+      filtered.filter((guest) => selected.has(guest.id)),
+      {},
+    );
 
   const copyLink = async (guest: GuestDTO): Promise<void> => {
     const link = guestLink(publicBaseUrl, invitation.slug, guest.code);
@@ -366,6 +369,23 @@ export function GuestManager({
               >
                 Salin link
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const queue = waQueueSelection();
+                  if (queue.length === 0) {
+                    setNotice('Tamu terpilih belum punya nomor atau sudah ditandai terkirim.');
+                    return;
+                  }
+                  setWaQueueIds(queue.map((guest) => guest.id));
+                  setTab('whatsapp');
+                  setNotice(`${queue.length} tamu masuk antrean WhatsApp.`);
+                }}
+                data-testid="wa-queue-selected"
+                className="rounded-lg bg-emerald-600 px-2 py-1 text-white"
+              >
+                Antrean WA ({waQueueSelection().length})
+              </button>
             </div>
           ) : null}
 
@@ -418,6 +438,18 @@ export function GuestManager({
                           <p className="text-muted truncate text-[0.65rem]">
                             {guest.code}
                             {guest.phone ? ` · ${displayPhone(guest.phone)}` : ''}
+                            {guest.waStatus !== 'belum' ? (
+                              <span
+                                data-testid="guest-wa-status"
+                                className={
+                                  guest.waStatus === 'terkirim'
+                                    ? 'ml-1 text-emerald-700'
+                                    : 'ml-1 text-red-600'
+                                }
+                              >
+                                · WA {WA_STATUS_LABEL[guest.waStatus].toLowerCase()}
+                              </span>
+                            ) : null}
                           </p>
                         </div>
                         <span
@@ -530,6 +562,8 @@ export function GuestManager({
           guests={initialGuests}
           publicBaseUrl={publicBaseUrl}
           template={template}
+          selectedIds={waQueueIds}
+          onChanged={() => router.refresh()}
           onTemplateChange={(next) => {
             setTemplate(next);
             templateRef.current = next;

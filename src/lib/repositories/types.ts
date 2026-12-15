@@ -21,6 +21,7 @@ import type {
   RsvpStatus,
   ThemeRecord,
   UserRole,
+  WaStatus,
   WishDTO,
 } from '@/types/dto';
 import type { InvitationContent } from '@/types/section-data';
@@ -204,6 +205,11 @@ export interface GuestRepository {
     opts: { guestIds?: string[]; useNameSlug: boolean },
   ): Promise<number>;
   remove(actor: RepoActor, guestId: string): Promise<boolean>;
+  /**
+   * Tandai status kirim WhatsApp satu tamu. `terkirim` ditolak bila tamu sudah
+   * `terkirim` (mencegah kirim ganda); reset lewat `tidak_terkirim`.
+   */
+  setWaStatus(actor: RepoActor, guestId: string, status: WaStatus): Promise<GuestDTO>;
   /** Publik: padanan RPC `get_guest_by_code`. */
   getByCode(invitationId: string, code: string): Promise<GuestDTO | null>;
   /** Publik: padanan RPC `submit_rsvp`. `null` = kode tidak ditemukan. */

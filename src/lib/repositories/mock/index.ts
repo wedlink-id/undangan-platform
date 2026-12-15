@@ -91,6 +91,8 @@ export function createMockRepositories(): Repositories {
   const guests: GuestDTO[] = clone(MOCK_GUESTS as GuestDTO[]).map((guest) => ({
     ...guest,
     qrToken: makeQrToken(),
+    waStatus: guest.waStatus ?? 'belum',
+    waStatusAt: guest.waStatusAt ?? null,
   }));
   const checkinEvents: CheckinEntryDTO[] = [];
   // Hash PIN usher per undangan (kolom `invitations.usher_pin_hash`).
@@ -812,6 +814,8 @@ export function createMockRepositories(): Repositories {
           email: input.email ?? null,
           code,
           qrToken: makeQrToken(),
+          waStatus: 'belum',
+          waStatusAt: null,
           paxLimit: input.paxLimit ?? 2,
           rsvpStatus: 'pending',
           rsvpPax: null,
@@ -855,6 +859,8 @@ export function createMockRepositories(): Repositories {
             email: input.email ?? null,
             code,
             qrToken: makeQrToken(),
+            waStatus: 'belum',
+            waStatusAt: null,
             paxLimit: input.paxLimit ?? 2,
             rsvpStatus: 'pending',
             rsvpPax: null,
@@ -914,6 +920,17 @@ export function createMockRepositories(): Repositories {
         assertInvitationAccess(actor, guest.invitationId);
         guests.splice(guests.indexOf(guest), 1);
         return true;
+      },
+      async setWaStatus(actor, guestId, status) {
+        const guest = guests.find((g) => g.id === guestId);
+        if (!guest) throw new RepositoryError('Tamu tidak ditemukan.', 'not_found');
+        assertInvitationAccess(actor, guest.invitationId);
+        if (status === 'terkirim' && guest.waStatus === 'terkirim') {
+          throw new RepositoryError('Tamu ini sudah ditandai terkirim.', 'invalid');
+        }
+        guest.waStatus = status;
+        guest.waStatusAt = new Date().toISOString();
+        return clone(guest);
       },
       async getByCode(invitationId, code) {
         const guest = guests.find(

@@ -516,3 +516,42 @@ describe('repository mock — pembersihan draf (cron)', () => {
     for (const slug of kept) expect(remaining).toContain(slug);
   });
 });
+
+describe('status WhatsApp per tamu (Q2)', () => {
+  const client = { id: CLIENT_ID, role: 'client' as const };
+
+  async function withPhoneGuest() {
+    const repo = createMockRepositories();
+    const guest = await repo.guests.add(client, {
+      invitationId: INVITATION_ID,
+      name: 'Ibu Sari',
+      phone: '081200000099',
+    });
+    return { repo, guest };
+  }
+
+  it('menandai terkirim sekali, menolak kiriman ganda, dan bisa direset', async () => {
+    const { repo, guest } = await withPhoneGuest();
+    expect(guest.waStatus).toBe('belum');
+
+    const sent = await repo.guests.setWaStatus(client, guest.id, 'terkirim');
+    expect(sent.waStatus).toBe('terkirim');
+    expect(sent.waStatusAt).toMatch(/\d{4}-\d{2}-\d{2}T/);
+
+    await expect(repo.guests.setWaStatus(client, guest.id, 'terkirim')).rejects.toThrow(
+      RepositoryError,
+    );
+
+    const reset = await repo.guests.setWaStatus(client, guest.id, 'tidak_terkirim');
+    expect(reset.waStatus).toBe('tidak_terkirim');
+    const again = await repo.guests.setWaStatus(client, guest.id, 'terkirim');
+    expect(again.waStatus).toBe('terkirim');
+  });
+
+  it('tenant lain tidak bisa mengubah status tamu', async () => {
+    const { repo, guest } = await withPhoneGuest();
+    await expect(
+      repo.guests.setWaStatus({ id: CLIENT_B_ID, role: 'client' }, guest.id, 'terkirim'),
+    ).rejects.toThrow(RepositoryError);
+  });
+});

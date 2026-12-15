@@ -24,6 +24,8 @@ function guest(overrides: Partial<GuestDTO> = {}): GuestDTO {
     email: null,
     code: 'kode-1234',
     qrToken: overrides.qrToken ?? 'b'.repeat(32),
+    waStatus: overrides.waStatus ?? 'belum',
+    waStatusAt: overrides.waStatusAt ?? null,
     paxLimit: 2,
     rsvpStatus: 'pending',
     rsvpPax: null,

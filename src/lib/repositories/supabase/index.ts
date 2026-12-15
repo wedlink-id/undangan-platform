@@ -1161,6 +1161,34 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return (data ?? []).length > 0;
       },
+      async setWaStatus(actor, guestId, status) {
+        // Baca dulu supaya tamu yang sudah terkirim tidak bisa ditandai lagi
+        // (mencegah kirim ganda). Reset dilakukan lewat `tidak_terkirim`.
+        const { data: current, error: readError } = await client
+          .from('guests')
+          .select('id, wa_status')
+          .eq('id', guestId)
+          .maybeSingle();
+        if (readError) throw toRepositoryError(readError);
+        if (!current) throw new RepositoryError('Tamu tidak ditemukan.', 'not_found');
+        if (status === 'terkirim' && current.wa_status === 'terkirim') {
+          throw new RepositoryError('Tamu ini sudah ditandai terkirim.', 'invalid');
+        }
+
+        const { data, error } = await client
+          .from('guests')
+          .update({
+            wa_status: status,
+            wa_status_at: new Date().toISOString(),
+            wa_status_by: actor.id,
+          })
+          .eq('id', guestId)
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) throw new RepositoryError('Tamu tidak ditemukan.', 'not_found');
+        return toGuestDTO(guestRowSchema.parse(data));
+      },
       async getByCode(invitationId, code) {
         return getGuestByCode(invitationId, code);
       },
