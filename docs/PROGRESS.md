@@ -811,3 +811,39 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Catatan jujur: uji e2e dijalankan pada repository **mock** (`.env.local` dipindah sementara ke `tmp/`), bukan
   staging; verifikasi staging untuk fitur ini belum dilakukan (masuk Q9 bila diperlukan).
 - BERHENTI setelah Q4 sesuai instruksi pemilik (pemeriksaan tampilan).
+
+## A - Penyelarasan dokumen dengan `git log` (2026-12-15)
+- T1–T4 dikonfirmasi ulang lewat `git log -1` dan dicentang dengan bukti commit:
+  - **T1** kecepatan undangan publik: `0ae41f1` (render cover di server, LCP < 2,5 dtk) + `7f9ac8b` (catatan 24A).
+  - **T2** Fase 8B pembayaran otomatis: `cda4d86` (Midtrans Snap + webhook); adapter nonaktif tanpa kunci.
+  - **T3** fitur pemasaran docs/22: `e4445e0` (kalkulator biaya, proses 4 langkah, jaminan, cuplikan vendor — 26C);
+    kuis/bandingkan/favorit 26B (`36ee291`, `c2208c1`).
+  - **T4** hero interaktif berkas 26A: `65e0780` (+ `16ea4ec` catatan).
+- `README.md` bagian **Status fase** diperbarui ke penomoran terkini: 13C ✅, 16 🟡 (WA massal selesai),
+  17/18/19 tinggal daftar belum, catatan "dicek terhadap `git log`".
+- `docs/ROADMAP.md`: baris tabel 13C → ✅, 16 → 🟡 dengan rincian yang sudah selesai, catatan status
+  per 2026-12-15 diperbarui, bagian naratif **13C** dan **16** ditulis ulang sesuai kode nyata, dan tabel
+  paritas dashboard (9 kartu tamu, Bantuan, tur/asisten, undo/redo, aksesibilitas, riwayat versi) disejajarkan.
+- Tidak ada perubahan kode di bagian ini; hanya dokumen agar tidak menjanjikan hal yang sudah/belum ada.
+
+## B - Kirim WhatsApp massal tanpa gateway (Fase 16, 2026-12-15)
+- Sudah ada dari Q2 dan diverifikasi ulang di sesi ini: pilih banyak tamu → antrean "Tamu x dari y",
+  tombol **Buka WhatsApp & tandai terkirim** membuka `wa.me` (nomor dinormalkan `08xx`/`+62` → `628xx`
+  lewat `normalizePhone`), template bisa diedit dengan variabel docs/08
+  (`{salutation} {nama} {pria} {wanita} {tanggal} {lokasi} {link_personal}` + alias `{couple}` `{link}`),
+  status per tamu disimpan di `guests.wa_status` (migrasi `20261215090000_guest_wa_status.sql`,
+  RLS pemilik lewat `can_manage_invitation`), kirim ganda ditolak di server dan di UI
+  (`isWaSendable`), tombol "Berikutnya (lewati)", "Tandai tidak terkirim", dan "Batalkan".
+- Ditambahkan di sesi ini:
+  - **Filter status** pada daftar status kirim: Semua / Belum dikirim / Sudah dikirim / Tidak terkirim,
+    lengkap dengan jumlah per filter, `aria-pressed`, dan pesan kosong per filter
+    (`filterByWaStatus` + `WA_STATUS_FILTERS` di `src/lib/guests/queue.ts`).
+  - **Tandai belum terkirim**: `setGuestWaStatusAction` kini menerima status `belum` (Zod + pesan),
+    sehingga tamu yang sudah terkirim bisa dikembalikan ke antrean tanpa memalsukan status "nomor salah".
+    Tombol "Nomor salah" tetap tersedia untuk status `tidak_terkirim`.
+  - Tidak perlu migrasi baru: constraint `guests_wa_status_check` sudah mengizinkan `belum`.
+- Uji: lint 0 error (1 warning lama `no-console`), typecheck 0, unit **674 lulus** (queue 12, guests 18
+  di antaranya), e2e `wa-queue` + `guests` **21 lulus + 1 skip** (desktop + mobile 390) dengan log di
+  `tmp/e2e-b.log`, build produksi sukses (heap 4096). E2E dijalankan pada repository **mock**
+  (`.env.local` dipindah sementara), bukan staging.
+- Belum: jadwal kirim otomatis, pengingat RSVP, dan status baca WhatsApp (butuh API pihak ketiga).
