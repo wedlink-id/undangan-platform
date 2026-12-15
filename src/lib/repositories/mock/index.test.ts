@@ -722,3 +722,217 @@ describe('domain kustom (Fase 18)', () => {
     ).rejects.toBeInstanceOf(RepositoryError);
   });
 });
+
+describe('program vendor (Fase 19)', () => {
+  const vendor = actor(RESELLER_ID, 'reseller');
+  const otherVendor = actor('99999999-9999-4999-8999-999999999999', 'reseller');
+
+  it('konfigurasi level & reward dapat diubah admin, vendor hanya membaca', async () => {
+    const repo = createMockRepositories();
+    const levels = await repo.vendors.getLevels();
+    expect(levels[0]?.level).toBe('bronze');
+
+    const admin = actor(SUPER_ADMIN_ID, 'super_admin');
+    await repo.vendors.setLevels(admin, [
+      { level: 'bronze', label: 'Bronze', minActive: 0, discountPct: 7 },
+      { level: 'silver', label: 'Silver', minActive: 5, discountPct: 12 },
+    ]);
+    expect((await repo.vendors.getLevels())[0]?.discountPct).toBe(7);
+
+    await expect(
+      repo.vendors.setLevels(vendor, [
+        { level: 'bronze', label: 'Bronze', minActive: 0, discountPct: 50 },
+      ]),
+    ).rejects.toBeInstanceOf(RepositoryError);
+  });
+
+  it('kuota: kurangi saat dipakai, tidak bisa melebihi sisa atau saat kedaluwarsa', async () => {
+    const repo = createMockRepositories();
+    const bundle = await repo.vendors.buyBundle(vendor, {
+      plan: 'premium',
+      qty: 2,
+      amountPaid: 180_000,
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    expect(bundle.remaining).toBe(2);
+
+    expect(await repo.vendors.consumeBundle(vendor, bundle.id)).toBe(true);
+    expect((await repo.vendors.listBundles(vendor))[0]?.remaining).toBe(1);
+
+    const expired = await repo.vendors.buyBundle(vendor, {
+      plan: 'premium',
+      qty: 1,
+      amountPaid: 90_000,
+      expiresAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    expect(await repo.vendors.consumeBundle(vendor, expired.id)).toBe(false);
+  });
+
+  it('poin: idempoten per undangan, tidak bisa negatif, saldo ikut memperbarui vendor', async () => {
+    const repo = createMockRepositories();
+    const first = await repo.vendors.addPoints(vendor, {
+      delta: 5_000,
+      reason: 'activation',
+      invitationId: INVITATION_ID,
+      orderId: null,
+    });
+    expect(first?.delta).toBe(5_000);
+
+    // Alasan + undangan sama → tidak dobel.
+    const duplicate = await repo.vendors.addPoints(vendor, {
+      delta: 5_000,
+      reason: 'activation',
+      invitationId: INVITATION_ID,
+      orderId: null,
+    });
+    expect(duplicate).toBeNull();
+    expect(await repo.vendors.pointsBalance(vendor)).toBe(5_000);
+
+    // Saldo tidak boleh negatif.
+    await expect(
+      repo.vendors.addPoints(vendor, { delta: -9_000, reason: 'redeem' }),
+    ).rejects.toBeInstanceOf(RepositoryError);
+
+    await repo.vendors.addPoints(vendor, { delta: -2_000, reason: 'redeem' });
+    expect(await repo.vendors.pointsBalance(vendor)).toBe(3_000);
+    expect((await repo.vendors.getOwn(vendor))?.rewardPoints).toBe(3_000);
+  });
+
+  it('aktivasi vendor menaikkan level otomatis dan hanya dihitung sekali', async () => {
+    const repo = createMockRepositories();
+    const admin = actor(SUPER_ADMIN_ID, 'super_admin');
+    await repo.vendors.setLevels(admin, [
+      { level: 'bronze', label: 'Bronze', minActive: 0, discountPct: 0 },
+      { level: 'silver', label: 'Silver', minActive: 1, discountPct: 5 },
+    ]);
+
+    const before = await repo.vendors.getOwn(vendor);
+    const recorded = await repo.vendors.recordActivation(vendor, {
+      invitationId: INVITATION_ID,
+      orderId: null,
+      plan: 'premium',
+      basis: 100_000,
+      discountPct: 0,
+      pointsUsed: 0,
+      awardPoints: 2_000,
+      levelBefore: 'bronze',
+    });
+    expect(recorded.alreadyApplied).toBe(false);
+    expect(recorded.activation?.levelAfter).toBe('silver');
+
+    const again = await repo.vendors.recordActivation(vendor, {
+      invitationId: INVITATION_ID,
+      orderId: null,
+      plan: 'premium',
+      basis: 100_000,
+      discountPct: 0,
+      pointsUsed: 0,
+      awardPoints: 2_000,
+    });
+    expect(again.alreadyApplied).toBe(true);
+
+    const after = await repo.vendors.getOwn(vendor);
+    expect(after?.activeInvitations).toBe((before?.activeInvitations ?? 0) + 1);
+    expect(after?.level).toBe('silver');
+    expect(after?.rewardPoints).toBe(0);
+  });
+
+  it('isolasi: vendor lain tidak bisa membaca kuota, poin, atau mengaktifkan undangan vendor A', async () => {
+    const repo = createMockRepositories();
+    await repo.vendors.buyBundle(vendor, {
+      plan: 'premium',
+      qty: 1,
+      amountPaid: 0,
+      expiresAt: null,
+    });
+    await repo.vendors.addPoints(vendor, { delta: 1_000, reason: 'activation' });
+
+    expect(await repo.vendors.listBundles(otherVendor)).toEqual([]);
+    expect(await repo.vendors.pointsBalance(otherVendor)).toBe(0);
+    expect(await repo.vendors.listPoints(otherVendor)).toEqual([]);
+    expect(await repo.vendors.getActivation(otherVendor, INVITATION_ID)).toBeNull();
+
+    await expect(
+      repo.vendors.recordActivation(otherVendor, {
+        invitationId: INVITATION_ID,
+        plan: 'premium',
+        basis: 0,
+        discountPct: 0,
+        pointsUsed: 0,
+        awardPoints: 0,
+      }),
+    ).rejects.toBeInstanceOf(RepositoryError);
+    await expect(repo.vendors.consumeBundle(otherVendor, 'tidak-ada')).resolves.toBe(false);
+  });
+
+  it('klien tidak bisa melihat harga modal (harga jual vendor) sama sekali', async () => {
+    const repo = createMockRepositories();
+    const client = actor(CLIENT_ID, 'client');
+    // Repo vendor_prices hanya untuk vendor pemilik; klien mendapat daftar kosong.
+    expect(await repo.vendors.listPrices(client)).toEqual([]);
+    expect(await repo.vendors.getOwn(client)).toBeNull();
+    expect(await repo.vendors.pointsBalance(client)).toBe(0);
+  });
+});
+
+describe('aktivasi vendor tertutup kuota/poin (Fase 19)', () => {
+  const vendor = actor(RESELLER_ID, 'reseller');
+
+  /** Undangan trial milik klien vendor (dibuat lewat jalur vendor). */
+  async function draftInvitation(repo: ReturnType<typeof createMockRepositories>, slug: string) {
+    return repo.invitations.create(vendor, {
+      slug,
+      themeSlug: 'minimal-mono',
+      plan: 'premium',
+      lang: 'id',
+      ownerId: CLIENT_B_ID,
+      content: contentSchema.parse({}),
+    });
+  }
+
+  it('completeIncluded: order lunas 0, undangan aktif, ditandai dibayar vendor', async () => {
+    const repo = createMockRepositories();
+    const draft = await draftInvitation(repo, 'vendor-baru-1');
+    expect(draft.status).not.toBe('active');
+
+    const order = await repo.orders.completeIncluded(vendor, {
+      invitationId: draft.id,
+      ownerId: draft.ownerId,
+      tier: 'premium',
+      note: 'Aktivasi memakai kuota vendor.',
+    });
+    expect(order.amount).toBe(0);
+    expect(order.status).toBe('approved');
+
+    const after = await repo.invitations.get(vendor, draft.id);
+    expect(after?.status).toBe('active');
+    expect(after?.plan).toBe('premium');
+    expect(after?.activationPaidBy).toBe('vendor');
+  });
+
+  it('aktivasi tercatat sekali walau dipanggil berulang (idempoten)', async () => {
+    const repo = createMockRepositories();
+    const draft = await draftInvitation(repo, 'vendor-baru-2');
+    const first = await repo.vendors.recordActivation(vendor, {
+      invitationId: draft.id,
+      orderId: null,
+      plan: 'premium',
+      basis: 90_000,
+      discountPct: 10,
+      pointsUsed: 0,
+      awardPoints: 1_800,
+    });
+    const second = await repo.vendors.recordActivation(vendor, {
+      invitationId: draft.id,
+      orderId: null,
+      plan: 'premium',
+      basis: 90_000,
+      discountPct: 10,
+      pointsUsed: 0,
+      awardPoints: 1_800,
+    });
+    expect(first.alreadyApplied).toBe(false);
+    expect(second.alreadyApplied).toBe(true);
+    expect(await repo.vendors.getActivation(vendor, draft.id)).not.toBeNull();
+  });
+});

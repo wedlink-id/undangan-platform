@@ -342,6 +342,8 @@ test.describe.serial('Isi menu (13B)', () => {
   });
 
   test('tanpa scroll horizontal di 360/390/430 (semua menu)', async ({ page }) => {
+    // 6 menu × 3 lebar viewport; halaman Ekstra kini memuat form domain.
+    test.setTimeout(90_000);
     await login(page);
     for (const width of [360, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
