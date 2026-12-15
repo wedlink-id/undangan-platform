@@ -57,6 +57,8 @@ export interface InvitationDTO {
   customDomain: string | null;
   /** Status verifikasi domain kustom. */
   domainStatus: DomainStatus;
+  /** Siapa yang membayar aktivasi (Fase 19): klien atau vendornya. */
+  activationPaidBy?: 'client' | 'vendor' | null;
   /** Kapan status domain terakhir diperiksa. */
   domainCheckedAt: string | null;
   /** Pesan galat dari penyedia domain (ditampilkan ke pemilik). */
@@ -310,7 +312,8 @@ export interface RepoActor {
 /* Pembayaran manual (Fase 8A)                                                */
 /* -------------------------------------------------------------------------- */
 
-export type OrderKind = 'baru' | 'upgrade';
+/** 'baru' = aktivasi paket, 'upgrade' = naik paket, 'vendor' = ditutup kuota/poin vendor. */
+export type OrderKind = 'baru' | 'upgrade' | 'vendor';
 
 /**
  * Status order manual:
@@ -363,4 +366,62 @@ export interface OrderDTO {
   createdAt: string;
   updatedAt: string;
   proofs: PaymentProofDTO[];
+}
+
+/** Konfigurasi level vendor (Fase 19) — dapat diubah super admin. */
+export interface VendorLevelDTO {
+  level: string;
+  label: string;
+  minActive: number;
+  discountPct: number;
+}
+
+/** Konfigurasi tier reward poin vendor. */
+export interface VendorRewardTierDTO {
+  tier: string;
+  label: string;
+  minMonths: number;
+  rewardPct: number;
+}
+
+/** Bundel kuota aktivasi yang dibeli vendor. */
+export interface VendorQuotaBundleDTO {
+  id: string;
+  vendorId: string;
+  plan: PlanTier;
+  qty: number;
+  remaining: number;
+  amountPaid: number;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+/** Satu baris mutasi poin vendor (positif = dapat, negatif = dipakai). */
+export interface PointLedgerEntryDTO {
+  id: string;
+  vendorId: string;
+  delta: number;
+  reason: string;
+  orderId: string | null;
+  invitationId: string | null;
+  note: string;
+  actorId: string | null;
+  createdAt: string;
+}
+
+/** Catatan satu aktivasi undangan oleh vendor (idempoten per undangan). */
+export interface VendorActivationDTO {
+  id: string;
+  vendorId: string;
+  invitationId: string;
+  orderId: string | null;
+  plan: PlanTier;
+  basis: number;
+  discountPct: number;
+  quotaBundleId: string | null;
+  pointsUsed: number;
+  awardPoints: number;
+  levelBefore: string | null;
+  levelAfter: string | null;
+  createdAt: string;
 }

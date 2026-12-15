@@ -48,6 +48,15 @@ export function rewardForMonths(monthsActive: number): RewardTier {
     .find((tier) => monthsActive >= tier.minMonthsActive) as RewardTier;
 }
 
+import {
+  FALLBACK_LEVELS,
+  FALLBACK_REWARDS,
+  levelForActiveCount as levelForCount,
+  rewardTierForMonths,
+  type LevelConfig,
+  type RewardConfig,
+} from '@/lib/vendor/config';
+
 export interface ProfitInput {
   /** Harga paket platform (modal dasar), dari tabel `plans`. */
   planPrice: number;
@@ -61,6 +70,10 @@ export interface ProfitInput {
   paymentMode: 'online' | 'manual';
   /** Undangan aktif yang sudah dimiliki sebelum simulasi. */
   startingActive?: number;
+  /** Konfigurasi level dari database (default: nilai terdokumentasi). */
+  levels?: readonly LevelConfig[];
+  /** Konfigurasi tier reward dari database. */
+  tiers?: readonly RewardConfig[];
 }
 
 export interface ProfitMonth {
@@ -101,8 +114,20 @@ export function vendorProfit(input: ProfitInput): ProfitResult {
   let pointsYear1 = 0;
 
   for (let month = 1; month <= 12; month += 1) {
-    const level = levelForActiveCount(activeTotal);
-    const reward = rewardForMonths(month - 1);
+    const levelRow = levelForCount(activeTotal, input.levels ?? FALLBACK_LEVELS);
+    const rewardRow = rewardTierForMonths(month - 1, input.tiers ?? FALLBACK_REWARDS);
+    const level = {
+      id: levelRow.level,
+      label: levelRow.label,
+      minActive: levelRow.minActive,
+      discountPct: levelRow.discountPct,
+    };
+    const reward = {
+      id: rewardRow.tier,
+      label: rewardRow.label,
+      minMonthsActive: rewardRow.minMonths,
+      rewardPct: rewardRow.rewardPct,
+    };
     const modalPerInvitation = planPrice * (1 - level.discountPct / 100) + adminFee;
     const profitPerInvitation = sellPrice - modalPerInvitation;
     const profit = profitPerInvitation * clients;

@@ -9,6 +9,11 @@ import type {
   InvitationVersionDTO,
   OrderDTO,
   PlanChangeDTO,
+  PointLedgerEntryDTO,
+  VendorActivationDTO,
+  VendorLevelDTO,
+  VendorQuotaBundleDTO,
+  VendorRewardTierDTO,
   PlanRecord,
   ProfileDTO,
   PublicInvitationDTO,
@@ -47,6 +52,11 @@ import {
   MOCK_BLOCKED_WORDS,
   buildInvitationDTOs,
 } from '@/lib/repositories/mock/data';
+
+/** Vendor efektif dari aktor (super admin tidak punya vendor sendiri). */
+function vendorIdFor(actor: RepoActor): string {
+  return actor.id;
+}
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -113,6 +123,22 @@ export function createMockRepositories(): Repositories {
   const vendors: VendorDTO[] = clone(MOCK_VENDORS as VendorDTO[]);
   const vendorPrices: VendorPriceDTO[] = clone(MOCK_VENDOR_PRICES as VendorPriceDTO[]);
   const planChanges: PlanChangeDTO[] = [];
+  // Program vendor (Fase 19): konfigurasi yang diubah super admin + ledger.
+  const vendorLevels: VendorLevelDTO[] = [
+    { level: 'bronze', label: 'Bronze', minActive: 0, discountPct: 2 },
+    { level: 'silver', label: 'Silver', minActive: 16, discountPct: 5 },
+    { level: 'gold', label: 'Gold', minActive: 50, discountPct: 10 },
+    { level: 'platinum', label: 'Platinum', minActive: 100, discountPct: 20 },
+  ];
+  const vendorRewardTiers: VendorRewardTierDTO[] = [
+    { tier: 'mitra', label: 'Mitra', minMonths: 0, rewardPct: 2 },
+    { tier: 'setia', label: 'Setia', minMonths: 2, rewardPct: 4 },
+    { tier: 'andalan', label: 'Andalan', minMonths: 4, rewardPct: 7 },
+    { tier: 'utama', label: 'Utama', minMonths: 5, rewardPct: 15 },
+  ];
+  const quotaBundles: VendorQuotaBundleDTO[] = [];
+  const pointEntries: PointLedgerEntryDTO[] = [];
+  const vendorActivations: VendorActivationDTO[] = [];
   const adminLog: AdminActionDTO[] = [];
   const orders: OrderDTO[] = [];
   const versions: InvitationVersionDTO[] = [];
@@ -429,6 +455,42 @@ export function createMockRepositories(): Repositories {
           proofs: [],
         };
         orders.push(created);
+        return clone(created);
+      },
+      async completeIncluded(actor, input) {
+        const invitation = assertInvitationAccess(actor, input.invitationId);
+        const now = new Date().toISOString();
+        const created: OrderDTO = {
+          id: crypto.randomUUID(),
+          invitationId: invitation.id,
+          invitationSlug: invitation.slug,
+          ownerId: invitation.ownerId,
+          kind: 'vendor',
+          tier: input.tier,
+          previousTier: null,
+          baseAmount: 0,
+          creditAmount: 0,
+          adminFee: 0,
+          amount: 0,
+          status: 'approved',
+          provider: null,
+          providerRef: null,
+          paidAt: now,
+          note: input.note?.trim() ? input.note.trim() : null,
+          reviewNote: 'Ditutup kuota/poin vendor.',
+          reviewedAt: now,
+          createdAt: now,
+          updatedAt: now,
+          proofs: [],
+        };
+        orders.push(created);
+        const effect = approvalEffect(created);
+        invitation.plan = effect.plan;
+        invitation.status = effect.status;
+        invitation.activatedAt = effect.activatedAt;
+        invitation.trialEndsAt = effect.trialEndsAt;
+        invitation.activationPaidBy = 'vendor';
+        invitation.updatedAt = now;
         return clone(created);
       },
       async submitProof(actor, input) {
@@ -1252,6 +1314,207 @@ export function createMockRepositories(): Repositories {
       },
       async isSlugAvailable(slug) {
         return !vendors.some((vendor) => vendor.slug === slug.trim().toLowerCase());
+      },
+
+      /* --- program vendor (Fase 19) ------------------------------------- */
+
+      async getLevels() {
+        return clone([...vendorLevels].sort((a, b) => a.minActive - b.minActive));
+      },
+
+      async setLevels(actor, rows) {
+        assertSuperAdmin(actor);
+        if (rows.length === 0) {
+          throw new RepositoryError('Minimal satu level harus ada.', 'invalid');
+        }
+        vendorLevels.length = 0;
+        vendorLevels.push(
+          ...rows
+            .map((row) => ({
+              level: row.level.trim().toLowerCase(),
+              label: row.label.trim() || row.level,
+              minActive: Math.max(0, Math.floor(row.minActive)),
+              discountPct: Math.min(100, Math.max(0, row.discountPct)),
+            }))
+            .sort((a, b) => a.minActive - b.minActive),
+        );
+        return clone(vendorLevels);
+      },
+
+      async getRewardTiers() {
+        return clone([...vendorRewardTiers].sort((a, b) => a.minMonths - b.minMonths));
+      },
+
+      async setRewardTiers(actor, rows) {
+        assertSuperAdmin(actor);
+        if (rows.length === 0) {
+          throw new RepositoryError('Minimal satu tier reward harus ada.', 'invalid');
+        }
+        vendorRewardTiers.length = 0;
+        vendorRewardTiers.push(
+          ...rows
+            .map((row) => ({
+              tier: row.tier.trim().toLowerCase(),
+              label: row.label.trim() || row.tier,
+              minMonths: Math.max(0, Math.floor(row.minMonths)),
+              rewardPct: Math.min(100, Math.max(0, row.rewardPct)),
+            }))
+            .sort((a, b) => a.minMonths - b.minMonths),
+        );
+        return clone(vendorRewardTiers);
+      },
+
+      async listBundles(actor) {
+        const vendorId = vendorIdFor(actor);
+        return clone(
+          quotaBundles
+            .filter((bundle) => bundle.vendorId === vendorId)
+            .sort((a, b) => ((a.expiresAt ?? '9999') < (b.expiresAt ?? '9999') ? -1 : 1)),
+        );
+      },
+
+      async buyBundle(actor, input) {
+        const vendorId = vendorIdFor(actor);
+        if (input.qty < 1) {
+          throw new RepositoryError('Jumlah kuota minimal 1.', 'invalid');
+        }
+        const bundle: VendorQuotaBundleDTO = {
+          id: crypto.randomUUID(),
+          vendorId,
+          plan: input.plan,
+          qty: input.qty,
+          remaining: input.qty,
+          amountPaid: Math.max(0, input.amountPaid),
+          expiresAt: input.expiresAt,
+          createdAt: new Date().toISOString(),
+        };
+        quotaBundles.push(bundle);
+        return clone(bundle);
+      },
+
+      async consumeBundle(actor, bundleId, qty = 1) {
+        const vendorId = vendorIdFor(actor);
+        const bundle = quotaBundles.find(
+          (item) => item.id === bundleId && item.vendorId === vendorId,
+        );
+        if (!bundle) return false;
+        if (bundle.remaining < qty) return false;
+        if (bundle.expiresAt && new Date(bundle.expiresAt).getTime() <= Date.now()) return false;
+        bundle.remaining -= qty;
+        return true;
+      },
+
+      async listPoints(actor, limit = 50) {
+        const vendorId = vendorIdFor(actor);
+        return clone(
+          pointEntries
+            .filter((entry) => entry.vendorId === vendorId)
+            .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+            .slice(0, limit),
+        );
+      },
+
+      async pointsBalance(actor) {
+        const vendorId = vendorIdFor(actor);
+        return pointEntries
+          .filter((entry) => entry.vendorId === vendorId)
+          .reduce((sum, entry) => sum + entry.delta, 0);
+      },
+
+      async addPoints(actor, input) {
+        const vendorId = vendorIdFor(actor);
+        if (input.delta === 0 || !Number.isFinite(input.delta)) {
+          throw new RepositoryError('Perubahan poin tidak boleh nol.', 'invalid');
+        }
+        // Idempoten: alasan yang sama untuk undangan/order yang sama tidak dobel.
+        const duplicate = pointEntries.some(
+          (entry) =>
+            entry.vendorId === vendorId &&
+            entry.reason === input.reason &&
+            ((input.invitationId && entry.invitationId === input.invitationId) ||
+              (input.orderId && entry.orderId === input.orderId)),
+        );
+        if (duplicate) return null;
+
+        const balance = pointEntries
+          .filter((entry) => entry.vendorId === vendorId)
+          .reduce((sum, entry) => sum + entry.delta, 0);
+        if (balance + input.delta < 0) {
+          throw new RepositoryError('Saldo poin tidak cukup.', 'invalid');
+        }
+
+        const entry: PointLedgerEntryDTO = {
+          id: `pt_${pointEntries.length + 1}_${Date.now().toString(36)}`,
+          vendorId,
+          delta: input.delta,
+          reason: input.reason,
+          orderId: input.orderId ?? null,
+          invitationId: input.invitationId ?? null,
+          note: input.note ?? '',
+          actorId: actor.id,
+          createdAt: new Date().toISOString(),
+        };
+        pointEntries.push(entry);
+        const vendor = vendors.find((item) => item.id === vendorId);
+        if (vendor) vendor.rewardPoints = balance + entry.delta;
+        return clone(entry);
+      },
+
+      async recordActivation(actor, input) {
+        const vendorId = vendorIdFor(actor);
+        const existing = vendorActivations.find((item) => item.invitationId === input.invitationId);
+        if (existing) return { alreadyApplied: true, activation: clone(existing) };
+
+        const invitation = invitations.find((item) => item.id === input.invitationId);
+        if (!invitation) {
+          throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+        }
+        if (invitation.vendorId !== vendorId) {
+          throw new RepositoryError('Undangan ini bukan milik vendor Anda.', 'forbidden');
+        }
+
+        const activation: VendorActivationDTO = {
+          id: crypto.randomUUID(),
+          vendorId,
+          invitationId: input.invitationId,
+          orderId: input.orderId ?? null,
+          plan: input.plan,
+          basis: input.basis,
+          discountPct: input.discountPct,
+          quotaBundleId: input.quotaBundleId ?? null,
+          pointsUsed: input.pointsUsed,
+          awardPoints: input.awardPoints,
+          levelBefore: input.levelBefore ?? null,
+          levelAfter: input.levelAfter ?? null,
+          createdAt: new Date().toISOString(),
+        };
+        vendorActivations.push(activation);
+        invitation.activationPaidBy = 'vendor';
+
+        // Naik level otomatis: hitung ulang dari jumlah undangan aktif vendor.
+        const vendor = vendors.find((item) => item.id === vendorId);
+        if (vendor) {
+          vendor.activeInvitations += 1;
+          const level = [...vendorLevels]
+            .sort((a, b) => a.minActive - b.minActive)
+            .reduce(
+              (current, item) =>
+                vendor.activeInvitations >= item.minActive ? item.level : current,
+              vendorLevels[0]?.level ?? 'bronze',
+            );
+          activation.levelAfter = level;
+          vendor.level = level;
+        }
+
+        return { alreadyApplied: false, activation: clone(activation) };
+      },
+
+      async getActivation(actor, invitationId) {
+        const vendorId = vendorIdFor(actor);
+        const found = vendorActivations.find(
+          (item) => item.invitationId === invitationId && item.vendorId === vendorId,
+        );
+        return found ? clone(found) : null;
       },
     },
 

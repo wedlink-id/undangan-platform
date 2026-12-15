@@ -2,6 +2,11 @@ import type { DomainStatus } from '@/types/dto';
 import type { ViewRow } from '@/lib/invitations/visits';
 import type {
   AdminActionDTO,
+  PointLedgerEntryDTO,
+  VendorActivationDTO,
+  VendorLevelDTO,
+  VendorQuotaBundleDTO,
+  VendorRewardTierDTO,
   CheckinEntryDTO,
   CheckinMethod,
   GuestDTO,
@@ -357,6 +362,14 @@ export interface OrderRepository {
     actor: RepoActor,
     input: { orderId: string; fileUrl: string; mime: string; size: number },
   ): Promise<SubmitProofResult>;
+  /**
+   * Aktivasi yang sudah tertutup penuh oleh kuota/poin vendor: order tercatat
+   * lunas (nominal 0) dan undangan langsung aktif. Tanpa jalur pembayaran.
+   */
+  completeIncluded(
+    actor: RepoActor,
+    input: { invitationId: string; ownerId: string; tier: PlanTier; note?: string | null },
+  ): Promise<OrderDTO>;
   /** Setujui/tolak order (admin). Idempoten: aksi ulang tidak berefek ganda. */
   review(
     actor: RepoActor,
@@ -480,6 +493,58 @@ export interface VendorRepository {
   listPrices(actor: RepoActor): Promise<VendorPriceDTO[]>;
   setPrice(actor: RepoActor, plan: PlanTier, sellPrice: number): Promise<VendorPriceDTO>;
   isSlugAvailable(slug: string): Promise<boolean>;
+
+  /* --- program vendor (Fase 19) ------------------------------------------ */
+  /** Konfigurasi level (dapat diubah super admin). */
+  getLevels(): Promise<VendorLevelDTO[]>;
+  setLevels(actor: RepoActor, rows: VendorLevelDTO[]): Promise<VendorLevelDTO[]>;
+  /** Konfigurasi tier reward poin. */
+  getRewardTiers(): Promise<VendorRewardTierDTO[]>;
+  setRewardTiers(actor: RepoActor, rows: VendorRewardTierDTO[]): Promise<VendorRewardTierDTO[]>;
+  /** Bundel kuota milik vendor (yang kedaluwarsa disaring saat pemakaian). */
+  listBundles(actor: RepoActor): Promise<VendorQuotaBundleDTO[]>;
+  buyBundle(
+    actor: RepoActor,
+    input: { plan: PlanTier; qty: number; amountPaid: number; expiresAt: string | null },
+  ): Promise<VendorQuotaBundleDTO>;
+  /** Kurangi kuota satu bundel; false bila sisa/kedaluwarsa tidak memenuhi. */
+  consumeBundle(actor: RepoActor, bundleId: string, qty?: number): Promise<boolean>;
+  /** Riwayat poin terbaru lebih dulu. */
+  listPoints(actor: RepoActor, limit?: number): Promise<PointLedgerEntryDTO[]>;
+  /** Saldo poin vendor (jumlah ledger, tidak pernah negatif). */
+  pointsBalance(actor: RepoActor): Promise<number>;
+  /**
+   * Catat mutasi poin. Idempoten: kombinasi (vendor, undangan, alasan) atau
+   * (vendor, order, alasan) yang sudah ada mengembalikan null, bukan dobel.
+   * Saldo tidak boleh negatif (ditolak).
+   */
+  addPoints(
+    actor: RepoActor,
+    input: {
+      delta: number;
+      reason: string;
+      orderId?: string | null;
+      invitationId?: string | null;
+      note?: string;
+    },
+  ): Promise<PointLedgerEntryDTO | null>;
+  /** Catatan aktivasi vendor; satu undangan hanya sekali (idempoten). */
+  recordActivation(
+    actor: RepoActor,
+    input: {
+      invitationId: string;
+      orderId?: string | null;
+      plan: PlanTier;
+      basis: number;
+      discountPct: number;
+      quotaBundleId?: string | null;
+      pointsUsed: number;
+      awardPoints: number;
+      levelBefore?: string | null;
+      levelAfter?: string | null;
+    },
+  ): Promise<{ alreadyApplied: boolean; activation: VendorActivationDTO | null }>;
+  getActivation(actor: RepoActor, invitationId: string): Promise<VendorActivationDTO | null>;
 }
 
 export interface InvitationVersionRepository {

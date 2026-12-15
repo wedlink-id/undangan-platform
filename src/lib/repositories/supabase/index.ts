@@ -1,6 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import type { CheckinEntryDTO, PlanChangeDTO, VendorDTO, VendorPriceDTO } from '@/types/dto';
+import type {
+  CheckinEntryDTO,
+  PlanChangeDTO,
+  PlanTier,
+  VendorActivationDTO,
+  VendorDTO,
+  VendorPriceDTO,
+} from '@/types/dto';
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import { VERSION_LIMIT } from '@/lib/invitations/versions';
 import {
@@ -47,6 +54,24 @@ function toRepositoryError(error: { message?: string; code?: string } | null): R
     return new RepositoryError(message, 'invalid');
   }
   return new RepositoryError(message, 'unknown');
+}
+
+function mapActivation(row: Record<string, unknown>): VendorActivationDTO {
+  return {
+    id: String(row.id),
+    vendorId: String(row.vendor_id),
+    invitationId: String(row.invitation_id),
+    orderId: (row.order_id as string | null) ?? null,
+    plan: row.plan as VendorActivationDTO['plan'],
+    basis: Number(row.basis ?? 0),
+    discountPct: Number(row.discount_pct ?? 0),
+    quotaBundleId: (row.quota_bundle_id as string | null) ?? null,
+    pointsUsed: Number(row.points_used ?? 0),
+    awardPoints: Number(row.award_points ?? 0),
+    levelBefore: (row.level_before as string | null) ?? null,
+    levelAfter: (row.level_after as string | null) ?? null,
+    createdAt: String(row.created_at),
+  };
 }
 
 function firstOrNull<T>(rows: T[] | null): T | null {
@@ -573,6 +598,41 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
         if (error) throw toRepositoryError(error);
         return (data ?? []).length > 0;
       },
+      async completeIncluded(actor, input) {
+        const current = await this.get(actor, input.invitationId).catch(() => null);
+        if (!current) throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+        const now = new Date().toISOString();
+        const { data, error } = await client
+          .from('orders')
+          .insert({
+            invitation_id: input.invitationId,
+            user_id: input.ownerId,
+            plan: input.tier,
+            amount: 0,
+            admin_fee: 0,
+            status: 'approved',
+            kind: 'vendor',
+            note: input.note ?? null,
+            paid_at: now,
+          })
+          .select('*')
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        const { error: invitationError } = await client
+          .from('invitations')
+          .update({
+            status: 'active',
+            plan: input.tier,
+            activated_at: now,
+            trial_ends_at: null,
+            activation_paid_by: 'vendor',
+          })
+          .eq('id', input.invitationId);
+        if (invitationError) throw toRepositoryError(invitationError);
+        if (!data) throw new RepositoryError('Gagal menyimpan order.', 'unknown');
+        return toOrderDTO(orderRowSchema.parse(data));
+      },
+
       async settleFromProvider(input) {
         const found = await this.findByProviderRef(input.providerRef);
         if (!found) return { ok: false, code: 'not_found' };
@@ -1576,6 +1636,262 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .maybeSingle();
         if (error) throw toRepositoryError(error);
         return !data;
+      },
+
+      /* --- program vendor (Fase 19) ------------------------------------- */
+
+      async getLevels() {
+        const { data, error } = await client
+          .from('vendor_levels')
+          .select('level,label,min_active,discount_pct')
+          .order('min_active', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => ({
+          level: String(row.level),
+          label: String(row.label ?? row.level),
+          minActive: Number(row.min_active ?? 0),
+          discountPct: Number(row.discount_pct ?? 0),
+        }));
+      },
+
+      async setLevels(actor, rows) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError('Hanya super admin yang boleh mengubah level.', 'forbidden');
+        }
+        const payload = rows.map((row) => ({
+          level: row.level.trim().toLowerCase(),
+          label: row.label.trim() || row.level,
+          min_active: Math.max(0, Math.floor(row.minActive)),
+          discount_pct: Math.min(100, Math.max(0, row.discountPct)),
+          updated_at: new Date().toISOString(),
+        }));
+        const { error } = await client
+          .from('vendor_levels')
+          .upsert(payload, { onConflict: 'level' });
+        if (error) throw toRepositoryError(error);
+        return this.getLevels();
+      },
+
+      async getRewardTiers() {
+        const { data, error } = await client
+          .from('vendor_reward_tiers')
+          .select('tier,label,min_months,reward_pct')
+          .order('min_months', { ascending: true });
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => ({
+          tier: String(row.tier),
+          label: String(row.label ?? row.tier),
+          minMonths: Number(row.min_months ?? 0),
+          rewardPct: Number(row.reward_pct ?? 0),
+        }));
+      },
+
+      async setRewardTiers(actor, rows) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError(
+            'Hanya super admin yang boleh mengubah tier reward.',
+            'forbidden',
+          );
+        }
+        const payload = rows.map((row) => ({
+          tier: row.tier.trim().toLowerCase(),
+          label: row.label.trim() || row.tier,
+          min_months: Math.max(0, Math.floor(row.minMonths)),
+          reward_pct: Math.min(100, Math.max(0, row.rewardPct)),
+          updated_at: new Date().toISOString(),
+        }));
+        const { error } = await client
+          .from('vendor_reward_tiers')
+          .upsert(payload, { onConflict: 'tier' });
+        if (error) throw toRepositoryError(error);
+        return this.getRewardTiers();
+      },
+
+      async listBundles(actor) {
+        const vendorId = actor.id;
+        const { data, error } = await client
+          .from('vendor_quota_bundles')
+          .select('*')
+          .eq('vendor_id', vendorId)
+          .order('expires_at', { ascending: true, nullsFirst: false });
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => ({
+          id: String(row.id),
+          vendorId: String(row.vendor_id),
+          plan: row.plan as PlanTier,
+          qty: Number(row.qty ?? 0),
+          remaining: Number(row.remaining ?? 0),
+          amountPaid: Number(row.amount_paid ?? 0),
+          expiresAt: (row.expires_at as string | null) ?? null,
+          createdAt: String(row.created_at),
+        }));
+      },
+
+      async buyBundle(actor, input) {
+        const { data, error } = await client
+          .from('vendor_quota_bundles')
+          .insert({
+            vendor_id: actor.id,
+            plan: input.plan,
+            qty: input.qty,
+            remaining: input.qty,
+            amount_paid: Math.max(0, input.amountPaid),
+            expires_at: input.expiresAt,
+          })
+          .select('*')
+          .single();
+        if (error) throw toRepositoryError(error);
+        return {
+          id: String(data.id),
+          vendorId: String(data.vendor_id),
+          plan: data.plan as PlanTier,
+          qty: Number(data.qty ?? 0),
+          remaining: Number(data.remaining ?? 0),
+          amountPaid: Number(data.amount_paid ?? 0),
+          expiresAt: (data.expires_at as string | null) ?? null,
+          createdAt: String(data.created_at),
+        };
+      },
+
+      async consumeBundle(actor, bundleId, qty = 1) {
+        const { data, error } = await client
+          .from('vendor_quota_bundles')
+          .select('id,remaining,expires_at')
+          .eq('id', bundleId)
+          .eq('vendor_id', actor.id)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data) return false;
+        if (Number(data.remaining) < qty) return false;
+        if (data.expires_at && new Date(String(data.expires_at)).getTime() <= Date.now()) {
+          return false;
+        }
+        const { error: updateError } = await client
+          .from('vendor_quota_bundles')
+          .update({ remaining: Number(data.remaining) - qty })
+          .eq('id', bundleId)
+          .eq('vendor_id', actor.id);
+        if (updateError) throw toRepositoryError(updateError);
+        return true;
+      },
+
+      async listPoints(actor, limit = 50) {
+        const { data, error } = await client
+          .from('point_ledger')
+          .select('*')
+          .eq('vendor_id', actor.id)
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).map((row) => ({
+          id: String(row.id),
+          vendorId: String(row.vendor_id),
+          delta: Number(row.delta ?? 0),
+          reason: String(row.reason),
+          orderId: (row.order_id as string | null) ?? null,
+          invitationId: (row.invitation_id as string | null) ?? null,
+          note: String(row.note ?? ''),
+          actorId: (row.actor_id as string | null) ?? null,
+          createdAt: String(row.created_at),
+        }));
+      },
+
+      async pointsBalance(actor) {
+        const { data, error } = await client
+          .from('point_ledger')
+          .select('delta')
+          .eq('vendor_id', actor.id);
+        if (error) throw toRepositoryError(error);
+        return (data ?? []).reduce((sum, row) => sum + Number(row.delta ?? 0), 0);
+      },
+
+      async addPoints(actor, input) {
+        if (input.delta === 0 || !Number.isFinite(input.delta)) {
+          throw new RepositoryError('Perubahan poin tidak boleh nol.', 'invalid');
+        }
+        const { data, error } = await client
+          .from('point_ledger')
+          .insert({
+            vendor_id: actor.id,
+            delta: input.delta,
+            reason: input.reason,
+            order_id: input.orderId ?? null,
+            invitation_id: input.invitationId ?? null,
+            note: input.note ?? '',
+            actor_id: actor.id,
+          })
+          .select('*')
+          .maybeSingle();
+        if (error) {
+          // 23505 = unique index idempotensi; saldo negatif dijaga trigger.
+          if (error.code === '23505') return null;
+          throw toRepositoryError(error);
+        }
+        if (!data) return null;
+        return {
+          id: String(data.id),
+          vendorId: String(data.vendor_id),
+          delta: Number(data.delta ?? 0),
+          reason: String(data.reason),
+          orderId: (data.order_id as string | null) ?? null,
+          invitationId: (data.invitation_id as string | null) ?? null,
+          note: String(data.note ?? ''),
+          actorId: (data.actor_id as string | null) ?? null,
+          createdAt: String(data.created_at),
+        };
+      },
+
+      async recordActivation(actor, input) {
+        const { data: existing, error: existingError } = await client
+          .from('vendor_activations')
+          .select('*')
+          .eq('invitation_id', input.invitationId)
+          .maybeSingle();
+        if (existingError) throw toRepositoryError(existingError);
+        if (existing) {
+          return { alreadyApplied: true, activation: mapActivation(existing) };
+        }
+
+        const { data, error } = await client
+          .from('vendor_activations')
+          .insert({
+            vendor_id: actor.id,
+            invitation_id: input.invitationId,
+            order_id: input.orderId ?? null,
+            plan: input.plan,
+            basis: input.basis,
+            discount_pct: input.discountPct,
+            quota_bundle_id: input.quotaBundleId ?? null,
+            points_used: input.pointsUsed,
+            award_points: input.awardPoints,
+            level_before: input.levelBefore ?? null,
+            level_after: input.levelAfter ?? null,
+          })
+          .select('*')
+          .maybeSingle();
+        if (error) {
+          if (error.code === '23505') {
+            const { data: current } = await client
+              .from('vendor_activations')
+              .select('*')
+              .eq('invitation_id', input.invitationId)
+              .maybeSingle();
+            return { alreadyApplied: true, activation: current ? mapActivation(current) : null };
+          }
+          throw toRepositoryError(error);
+        }
+        return { alreadyApplied: false, activation: data ? mapActivation(data) : null };
+      },
+
+      async getActivation(actor, invitationId) {
+        const { data, error } = await client
+          .from('vendor_activations')
+          .select('*')
+          .eq('invitation_id', invitationId)
+          .eq('vendor_id', actor.id)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        return data ? mapActivation(data) : null;
       },
     },
 
