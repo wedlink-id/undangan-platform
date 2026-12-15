@@ -41,12 +41,18 @@ test.describe.serial('Tur onboarding, asisten, undo/redo, riwayat versi (Q4)', (
     await expect(tour).toBeVisible();
     await expect(page.getByTestId('tour-title')).toHaveText('Selamat datang di dasbor');
 
+    // Balon tur punya titik langkah; titik aktif mengikuti posisi.
+    await expect(page.getByTestId('tour-dots').locator('span')).toHaveCount(6);
+    await expect(page.getByTestId('tour-dot-0')).toHaveAttribute('data-active', 'true');
+
     await page.getByTestId('tour-next').click();
     await expect(page.getByTestId('tour-title')).toContainText('Tampilan');
+    await expect(page.getByTestId('tour-dot-1')).toHaveAttribute('data-active', 'true');
     await page.getByTestId('tour-next').click();
     await expect(page.getByTestId('tour-title')).toContainText('Konten');
+    await expect(page.getByTestId('tour-dot-0')).not.toHaveAttribute('data-active', 'true');
 
-    // "Cukup" menghentikan tur dan menandai selesai untuk undangan ini.
+    // "Cukup" menghentikan tur dan menandai semua langkah sudah dilihat.
     await page.getByTestId('tour-enough').click();
     await expect(tour).toBeHidden();
 
@@ -68,25 +74,37 @@ test.describe.serial('Tur onboarding, asisten, undo/redo, riwayat versi (Q4)', (
     await expect(page.getByTestId('dashboard-tour')).toBeHidden();
   });
 
-  test('asisten bantuan: tips sesuai halaman, bisa didiamkan, dan dipulihkan', async ({ page }) => {
+  test('asisten bantuan: balon sapaan sekali di Dasbor, tips sesuai halaman, diam diingat', async ({
+    page,
+  }) => {
     await login(page);
-    await page.goto(`${base}?menu=guests&form=daftar`);
+    await page.goto(base);
 
-    const button = page.getByTestId('assistant-button');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await button.click();
+    // Tur otomatis tampil lebih dulu; balon sapaan muncul setelah tur ditutup.
+    await expect(page.getByTestId('assistant-greeting')).toBeHidden();
+    await page.getByTestId('tour-enough').click();
+    const greeting = page.getByTestId('assistant-greeting');
+    await expect(greeting).toBeVisible();
+    await expect(page.getByTestId('assistant-greeting-text')).toContainText('Kak Tera');
 
+    // Membuka tips dari balon sapaan; balon tidak muncul lagi sesudahnya.
+    await page.getByTestId('assistant-greeting-open').click();
     const panel = page.getByTestId('assistant-panel');
     await expect(panel).toBeVisible();
     await expect(panel).toContainText('Kak Tera');
-    await expect(panel).toContainText('Impor tamu lebih cepat');
+    await expect(panel).toContainText('Mulai dari tur singkat');
+    const button = page.getByTestId('assistant-button');
     await expect(button).toHaveAttribute('aria-expanded', 'true');
 
     // Esc menutup panel tanpa mematikan asisten.
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
+    await expect(greeting).toBeHidden();
 
+    // Tips mengikuti halaman yang sedang dibuka.
+    await page.goto(`${base}?menu=guests&form=daftar`);
     await button.click();
+    await expect(panel).toContainText('Impor tamu lebih cepat');
     await page.getByTestId('assistant-mute').click();
     await expect(panel).toBeHidden();
 
@@ -95,11 +113,14 @@ test.describe.serial('Tur onboarding, asisten, undo/redo, riwayat versi (Q4)', (
       'aria-label',
       'Tampilkan asisten bantuan',
     );
+    await expect(page.getByTestId('assistant-greeting')).toBeHidden();
     await page.getByTestId('assistant-button').click();
     await expect(page.getByTestId('assistant-panel')).toBeVisible();
   });
 
-  test('undo/redo desain lewat tombol dan Ctrl+Z / Ctrl+Shift+Z', async ({ page }) => {
+  test('undo/redo desain & konten lewat tombol, Ctrl+Z, Ctrl+Y, dan Ctrl+Shift+Z', async ({
+    page,
+  }) => {
     await login(page);
     await page.goto(`${base}?menu=appearance&form=edit`);
     await page.getByTestId('appearance-tab-desain').click();
@@ -124,6 +145,12 @@ test.describe.serial('Tur onboarding, asisten, undo/redo, riwayat versi (Q4)', (
     await expect(accent).toHaveValue(original);
     await expect(redo).toBeEnabled();
 
+    await page.keyboard.press('Control+y');
+    await expect(accent).toHaveValue('#1d4ed8');
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Control+z');
+    await expect(accent).toHaveValue(original);
     await page.keyboard.press('Control+Shift+z');
     await expect(accent).toHaveValue('#1d4ed8');
 
@@ -132,6 +159,26 @@ test.describe.serial('Tur onboarding, asisten, undo/redo, riwayat versi (Q4)', (
     await expect(accent).toHaveValue(original);
     await redo.click();
     await expect(accent).toHaveValue('#1d4ed8');
+  });
+
+  test('undo/redo juga berlaku untuk konten', async ({ page }) => {
+    await login(page);
+    await page.goto(`${base}/content`);
+    await expect(page.getByTestId('form-couple')).toBeVisible();
+
+    const bride = page.locator('#bride-name');
+    const before = await bride.inputValue();
+    await bride.fill('Nama Undo');
+    await bride.blur();
+
+    const undo = page.getByTestId('undo-button');
+    await expect(undo).toBeEnabled();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Control+z');
+    await expect(bride).toHaveValue(before);
+
+    await page.keyboard.press('Control+y');
+    await expect(bride).toHaveValue('Nama Undo');
   });
 
   test('riwayat versi: simpan manual lalu pulihkan tanpa kehilangan tamu', async ({ page }) => {
@@ -148,6 +195,7 @@ test.describe.serial('Tur onboarding, asisten, undo/redo, riwayat versi (Q4)', (
 
     await page.goto(`${base}?menu=settings&form=lainnya`);
     await expect(page.getByTestId('version-history')).toBeVisible();
+    await expect(page.getByTestId('version-history')).toContainText('Maksimal 20 versi');
     await page.getByTestId('version-label').fill('Versi uji Q4');
     await page.getByTestId('version-save').click();
     await expect(page.getByTestId('version-notice')).toContainText('Versi tersimpan.', {
@@ -211,5 +259,14 @@ test.describe.serial('Tur onboarding, asisten, undo/redo, riwayat versi (Q4)', (
       'aria-label',
       /asisten bantuan/,
     );
+
+    // Lebar maksimum target (430px) juga tidak boleh overflow.
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 430, height: 900 });
+    const wide = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(wide.scrollWidth).toBeLessThanOrEqual(wide.innerWidth + 1);
   });
 });
