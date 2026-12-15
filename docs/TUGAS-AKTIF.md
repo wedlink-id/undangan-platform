@@ -1,61 +1,55 @@
-# TUGAS AKTIF — Verifikasi Staging (bukan produksi)
+# TUGAS AKTIF — Fase 13C (tur, asisten, undo/redo, riwayat versi)
 
-> Berkas ini sumber urutan tugas. Aturan umum ada di `CLAUDE.md` §3 dan di bagian bawah.
-> Tandai `[x]` hanya setelah benar-benar lulus atau setelah dilaporkan gagal apa adanya.
+> Sumber urutan tugas. Aturan umum: `CLAUDE.md` §3. Baca `docs/15` bagian 1 & 8 dan `docs/ROADMAP.md`
+> Fase 13C. Selesai: tes terkait, commit per bagian, push, **BERHENTI** dan laporkan URL untuk
+> diperiksa tampilannya.
 
 Folder proyek: `D:/undangan digital resmi` (ada spasi — selalu pakai kutip).
 Remote: `https://github.com/wedlink-id/undangan-platform.git` (branch `main`).
 
-**Target HANYA staging.** Kunci ada di `.env.local`; URL Supabase harus ber-ref
-`paksqeozpqruxzjosqff`. Jika ref berbeda (mis. produksi), **berhenti** dan laporkan.
+## [x] 1 — Tur onboarding bertahap
+> Selesai. Titik langkah (6), Lanjut/Cukup/Selesai, Esc menutup, status per **pengguna**
+> dan per **fitur** (`src/lib/dashboard/tour.ts`), mulai dari langkah yang belum dilihat,
+> diulang dari Bantuan. Bukti: `d857a65`, `14c0a1c`, `917e2f1`.
+Balon dengan **titik langkah**, tombol **Lanjut** dan **Cukup**; muncul **sekali per fitur**,
+status disimpan **per pengguna**, bisa diulang dari menu Bantuan.
 
-## [x] 1 — Migrasi
-Pastikan semua migrasi lokal (termasuk `storage_buckets`, `storage_buckets_fix`, `checkin_usher`,
-`guest_wa_status`, `invitation_versions`) sudah diterapkan di staging. Terapkan yang belum lewat
-`pnpm db:push` dengan konfirmasi. Migrasi lama yang sudah diterapkan tidak boleh diubah.
+## [x] 2 — Asisten bantuan
+> Selesai. Pojok kanan bawah, maskot orisinal SVG (amplop bersayap daun), balon sapaan sekali
+> per akun di Dasbor (menyingkir saat tur terbuka), "Diam dulu" diingat
+> (`src/lib/dashboard/assistant.ts`). Bukti: `d857a65`, `14c0a1c`.
+Pojok **kanan bawah**, maskot **ORISINAL** (SVG sederhana buatan sendiri, bukan burung hantu /
+karakter referensi), **balon sapaan**, tombol **"Diam dulu"** yang diingat.
 
-> Selesai 2026-12-15. `supabase migration list` → **20 lokal = 20 remote, 0 pending** (target
-> `aws-1-ap-northeast-2.pooler.supabase.com`, ref `paksqeozpqruxzjosqff`). Tidak ada yang perlu
-> di-`db:push`; tidak ada migrasi lama yang diubah dan tidak ada migrasi baru (tidak ada
-> kegagalan yang berakar di skema).
+## [x] 3 — Undo/redo
+> Selesai. 30 langkah untuk desain **dan konten** (tombol, Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z),
+> aman terhadap autosave (guard `revision`) dan konflik `updated_at` (tombol nonaktif + pesan).
+> Bukti: `14c0a1c`, uji e2e `917e2f1`.
+Minimal **20 langkah** untuk aksi desain **dan konten** (Ctrl+Z, Ctrl+Y, tombol di bilah bawah),
+tidak menabrak autosave dan penanganan konflik `updated_at`.
 
-## [ ] 2 — Uji terhadap database nyata
-1. `pnpm test:integration` terhadap staging.
-2. `tests/e2e/staging-real.spec.ts` terhadap staging, ditambah skenario baru:
-   - onboarding `/design/buat` (buat undangan dari halaman publik),
-   - antrean WhatsApp massal (pilih tamu → status kirim tersimpan → tidak ada kiriman ganda),
-   - usher PIN + check-in tamu hari H,
-   - unggah bukti bayar oleh client lalu persetujuan admin.
-Laporkan hasil **tiap skenario apa adanya**. Kegagalan diperbaiki di akar masalahnya lewat
-migrasi **baru** (jangan mengubah migrasi lama).
+## [x] 4 — Riwayat versi sederhana
+> Selesai. Snapshot aktivasi + "Simpan versi", daftar di Pengaturan → Lainnya, pulihkan dengan
+> konfirmasi, RLS pemilik, **batas 20 versi** lewat migrasi baru
+> `20261215110000_invitation_versions_cap.sql` (diterapkan di staging, 21/21).
+> Bukti: `abad653`.
+Snapshot **otomatis saat aktivasi** dan saat pemilik menekan **"Simpan versi"**; daftar versi di
+**Pengaturan → Lainnya**; **pulihkan versi dengan konfirmasi**; **migrasi baru**, **RLS pemilik**,
+**batas 20 versi per undangan**.
 
-> Selesai 2026-12-15. `pnpm test:integration` → **12/12 lulus**. `staging-real.spec.ts` →
-> **11/11 lulus** (build produksi lokal, `E2E_STAGING=1`, `--workers=1`). Skenario baru:
-> antrean WhatsApp massal (status kirim tersimpan, normalisasi 08xx→628xx, tanpa kirim ganda,
-> tandai belum terkirim) dan usher PIN + check-in (`checkin_events` 1 baris, PIN salah ditolak).
-> Onboarding `/design/buat` dan bukti bayar + persetujuan admin sudah ada dan ikut lulus.
-> Kegagalan awal berasal dari harness (host `127.0.0.1` vs `localhost`; selektor `usher-guest-`
-> yang juga cocok dengan `usher-guest-list`) — bukan bug aplikasi, jadi tidak ada perubahan skema.
-
-## [x] 3 — Bersih-bersih
-Hapus semua data uji: akun `stg-*`, undangan uji, dan berkas storage yang dibuat selama uji.
-
-> Selesai 2026-12-15 lewat `scripts/staging-cleanup.mjs` (`pnpm staging:cleanup`): **20 akun,
-> 6 undangan, 12 berkas** dihapus. Verifikasi akhir: 0 akun uji, 0 undangan, 0 berkas storage,
-> 0 baris `checkin_events`. Skrip menolak berjalan bila project ref bukan staging.
-
-## [x] 4 — Dokumen
-Perbarui `docs/DEPLOY-CHECKLIST.md` dengan temuan. Tidak boleh ada nilai rahasia di berkas mana pun.
-
-> Selesai 2026-12-15. `docs/DEPLOY-CHECKLIST.md` §3c/§3d diperbarui dan §3e baru berisi hasil
-> verifikasi (migrasi 20/20, integration 12/12, E2E 11/11, kebersihan data), syarat host
-> `E2E_BASE_URL` = host `NEXT_PUBLIC_APP_URL`, catatan build `next/font`, dan cacat kosmetik
-> onboarding (`*Nama & *`). Tidak ada kunci/rahasia yang ditulis.
+## [x] 5 — Aksesibilitas & i18n
+> Selesai. Teks komponen baru lewat i18n ID/EN (497 kunci, tes paritas), tap target ≥44px,
+> `motion-reduce`, aria-label berhitung langkah, uji overflow 360px & 430px.
+> Bukti: `d857a65`, `14c0a1c`, `917e2f1`.
+Keyboard, kontras **AA**, tap target **44px**, **reduced-motion**, mobile **360–430px** tanpa
+overflow. **Teks lewat i18n** (`src/lib/i18n`, ID + EN).
 
 ## Aturan mengikat
 - Dilarang `git add -A`, `git add .`, `git reset`, `git checkout --`, `git stash`, `git clean`,
   force push. Stage per berkas, periksa `git diff --stat`, push biasa.
-- Tidak ada perintah terhadap Supabase **produksi**, Vercel, domain, atau pembayaran asli.
-- Jangan pernah menampilkan nilai kunci/rahasia (URL boleh, kunci tidak).
-- Setelah selesai: `pnpm lint`, `pnpm typecheck`, tes terkait, commit per bagian, push, laporkan
-  jujur apa yang lulus terhadap database nyata dan apa yang tidak, lalu **berhenti**.
+- Tidak menyentuh produksi (Supabase produksi, Vercel, domain, pembayaran asli). Staging boleh
+  dipakai untuk uji.
+- Jangan menampilkan nilai kunci/rahasia.
+- Migrasi lama yang sudah diterapkan **tidak boleh diubah**; perubahan skema lewat migrasi baru.
+- Setelah selesai: `pnpm lint`, `pnpm typecheck`, tes terkait, commit per bagian, push, lalu
+  **BERHENTI** dan laporkan daftar URL + apa yang sudah/belum lulus.

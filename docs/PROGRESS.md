@@ -886,3 +886,37 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Uji lokal: lint 0 error (1 warning lama), typecheck 0, unit **674 lulus / 66 berkas**.
 - Tidak ada perintah ke produksi (Supabase/Vercel/domain/pembayaran). Tidak ada nilai rahasia di
   dokumen atau log.
+
+## Fase 13C lanjutan — tur per fitur, asisten, undo/redo, riwayat versi (2026-12-15)
+- **Tur onboarding** (`DashboardTour`): balon dengan **titik langkah** (6 titik, titik aktif
+  mengikuti posisi), tombol **Lanjut / Cukup** (tombol terakhir "Selesai"), langkah terakhir
+  bisa ditutup dengan Esc. Status disimpan **per pengguna** (`ud:tour:{userId}:v1`) dan
+  **per fitur**: tur mulai dari langkah pertama yang belum dilihat, jadi fitur yang sudah
+  dijelaskan tidak diulang. Bisa diulang kapan saja dari **Bantuan → Panduan → Ulangi tur
+  dasbor** (event `ud:tour:replay`) yang mereset status.
+- **Asisten bantuan** (`DashboardAssistant`): pojok kanan bawah, maskot **ORISINAL**
+  `Mascot.tsx` (amplop bersayap daun, bukan burung hantu), **balon sapaan** yang muncul sekali
+  per akun di halaman Dasbor (dan menyingkir selama tur terbuka), tombol **"Diam dulu"** yang
+  diingat (`ud:assistant:{userId}:v1`), tips mengikuti menu/form aktif. Tombol mengambang
+  diberi ruang di bilah simpan (`pr-[4.25rem]`) supaya tidak menutupi tombol Simpan di HP.
+- **Undo/redo**: 30 langkah untuk **desain dan konten** (riwayat di `draft-store`), tombol ↶/↷
+  di bilah bawah + Ctrl+Z, **Ctrl+Y**, Ctrl+Shift+Z (diabaikan saat fokus di kolom isian).
+  Aman terhadap autosave & konflik: hasil simpan yang datang terlambat tidak menandai "tersimpan"
+  bila draft berubah lagi (dibandingkan lewat `revision`), dan saat konflik `updated_at`
+  tombol undo/redo dinonaktifkan dengan pesan jelas (`save-bar-conflict`).
+- **Riwayat versi**: snapshot otomatis saat aktivasi (`ensureActivationVersion`) + tombol
+  "Simpan versi sekarang", daftar di **Pengaturan → Lainnya**, pemulihan dengan **konfirmasi**
+  (menyimpan "Sebelum dipulihkan" lebih dulu). **Migrasi baru**
+  `20261215110000_invitation_versions_cap.sql`: fungsi `invitation_version_limit()` (20) +
+  trigger pemangkas sehingga hanya 20 versi terbaru per undangan disimpan. RLS tetap
+  `can_manage_invitation` (pemilik/vendor induk/super admin). Migrasi diterapkan di **staging**
+  (21/21 lokal = remote).
+- **Aksesibilitas & i18n**: seluruh teks komponen baru lewat `src/lib/i18n` (ID + EN, 497 kunci
+  per bahasa, ada tes paritas & tidak ada teks kosong), `aria-label` berhitung langkah,
+  tap target ≥44px, `motion-reduce` pada transisi, serta uji overflow di **360px** dan **430px**.
+- Uji: lint 0 error (1 warning lama), typecheck 0, unit **688 lulus / 69 berkas** (+14:
+  tur, asisten, paritas i18n, batas 20 versi di mock), e2e `onboarding-assistant` **16 lulus**
+  (desktop + mobile 390), `dashboard-frame` + `dashboard` + `editor` **78 lulus + 2 skip**,
+  build produksi sukses.
+- Belum/terbuka: banner konflik `updated_at` di alur lama tidak diubah; pemulihan versi tetap
+  memakai `window.confirm` bawaan peramban (belum dialog kustom).

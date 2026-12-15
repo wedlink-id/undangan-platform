@@ -187,12 +187,16 @@ deskripsi, varian, daftar fitur, Coba langsung, Buat undangan), banner melayang 
   background per section (Eksklusif+), cover foto/video.
 
 ### Fase 13C — Tur, asisten, undo/redo — **SELESAI 2026-12-15**
-- Tur onboarding bertahap (Lanjut/Cukup, sekali per undangan, bisa diulang dari Bantuan),
-  asisten dengan maskot **orisinal** (SVG amplop bersayap daun) + tombol "Diam dulu",
-  undo/redo **30 langkah** untuk aksi desain (tombol + Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y),
-  status simpan konsisten, dan **riwayat versi** (snapshot saat aktivasi + manual, pulihkan versi).
-- Bukti: `9d7cf76`, `35aaab0`, `3c9108b`, `3f3c853`; migrasi `20261215100000_invitation_versions.sql`.
-- Banner konflik `updated_at` tetap seperti sebelumnya (belum diubah di fase ini).
+- Tur onboarding bertahap (titik langkah, Lanjut/Cukup) **sekali per fitur**, status per
+  **pengguna**, bisa diulang dari Bantuan; asisten pojok kanan bawah dengan maskot **orisinal**
+  (SVG amplop bersayap daun), balon sapaan sekali, dan "Diam dulu" yang diingat.
+- Undo/redo **30 langkah** untuk desain **dan konten** (tombol + Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z),
+  aman terhadap autosave: hasil simpan basi tidak menimpa draft, dan undo/redo dinonaktifkan saat
+  konflik `updated_at`.
+- **Riwayat versi**: snapshot otomatis saat aktivasi + tombol "Simpan versi", daftar di
+  Pengaturan → Lainnya, pulihkan dengan konfirmasi, RLS pemilik, dan **batas 20 versi** per
+  undangan lewat trigger baru `20261215110000_invitation_versions_cap.sql`. Seluruh teks lewat i18n.
+- Bukti: `9d7cf76`, `35aaab0`, `3c9108b`, `3f3c853`, `d857a65`, `14c0a1c`, `abad653`, `917e2f1`.
 
 ### Fase 14 — Admin panel + rilis produksi (3 sesi, P0)
 - `/admin`: CRUD tema (publish, tier, badge, urutan, unggah mockup, statistik pemakaian),
