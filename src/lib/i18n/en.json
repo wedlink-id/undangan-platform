@@ -530,6 +530,17 @@
       "restored": "Version restored.",
       "failedSave": "Could not save the version.",
       "failedRestore": "Could not restore the version."
+    },
+    "groups": {
+      "title": "Guest groups & content versions",
+      "empty": "No groups yet.",
+      "editVersion": "Edit version",
+      "delete": "Delete",
+      "events": "Events shown to this group",
+      "eventsEmpty": "No events in this invitation yet.",
+      "langId": "Indonesian",
+      "hiddenSections": "Hidden sections",
+      "previewEmpty": "Add a group member to preview this version."
     }
   },
   "admin": {

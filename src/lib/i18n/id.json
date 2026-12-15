@@ -530,6 +530,17 @@
       "restored": "Versi dipulihkan.",
       "failedSave": "Gagal menyimpan versi.",
       "failedRestore": "Gagal memulihkan versi."
+    },
+    "groups": {
+      "title": "Grup tamu & versi isi",
+      "empty": "Belum ada grup.",
+      "editVersion": "Edit versi",
+      "delete": "Hapus",
+      "events": "Acara yang tampil untuk grup ini",
+      "eventsEmpty": "Belum ada acara di undangan.",
+      "langId": "Bahasa Indonesia",
+      "hiddenSections": "Section yang disembunyikan",
+      "previewEmpty": "Tambahkan anggota grup untuk melihat pratinjau versi ini."
     }
   },
   "admin": {

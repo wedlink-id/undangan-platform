@@ -1,12 +1,15 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { getTranslator } from '@/lib/i18n';
 import { deleteGroupAction, saveGroupOverrideAction } from '@/features/guests/manage-actions';
 import { createGroupAction } from '@/features/guests/manage-actions';
 import { Labeled, TextInput, Toggle } from '@/components/editor/fields';
 import { Alert, Card } from '@/components/ui/card';
 import type { GuestDTO, GuestGroupDTO, InvitationDTO } from '@/types/dto';
 import type { ContentOverride } from '@/types/section-data';
+
+const t = getTranslator('id');
 
 export function GroupsPanel({
   invitation,
@@ -78,7 +81,7 @@ export function GroupsPanel({
   return (
     <Card className="space-y-3" data-testid="groups-panel">
       <div>
-        <h2 className="text-sm font-semibold">Grup tamu &amp; versi isi</h2>
+        <h2 className="text-sm font-semibold">{t('dash.groups.title')}</h2>
         <p className="text-muted text-xs">
           Versi per grup mengganti isi untuk anggota grup (mis. acara khusus keluarga). Fitur ini
           mengikuti paket; override disimpan di server.
@@ -129,7 +132,9 @@ export function GroupsPanel({
       </form>
 
       <ul className="space-y-2">
-        {groups.length === 0 ? <li className="text-muted text-xs">Belum ada grup.</li> : null}
+        {groups.length === 0 ? (
+          <li className="text-muted text-xs">{t('dash.groups.empty')}</li>
+        ) : null}
         {groups.map((group) => (
           <li key={group.id} className="rounded-xl border border-black/5 bg-white/70 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,7 +149,7 @@ export function GroupsPanel({
                   data-testid={`edit-group-${group.name}`}
                   className="rounded-lg border border-black/10 bg-white px-2 py-1"
                 >
-                  Edit versi
+                  {t('dash.groups.editVersion')}
                 </button>
                 <button
                   type="button"
@@ -155,7 +160,7 @@ export function GroupsPanel({
                   }}
                   className="rounded-lg px-2 py-1 text-red-600"
                 >
-                  Hapus
+                  {t('dash.groups.delete')}
                 </button>
               </div>
             </div>
@@ -174,9 +179,9 @@ export function GroupsPanel({
                   />
                 </Labeled>
 
-                <p className="text-xs font-medium">Acara yang tampil untuk grup ini</p>
+                <p className="text-xs font-medium">{t('dash.groups.events')}</p>
                 {invitation.content.events.length === 0 ? (
-                  <p className="text-muted text-[0.7rem]">Belum ada acara di undangan.</p>
+                  <p className="text-muted text-[0.7rem]">{t('dash.groups.eventsEmpty')}</p>
                 ) : (
                   <ul className="space-y-1">
                     {invitation.content.events.map((event) => (
@@ -209,12 +214,12 @@ export function GroupsPanel({
                     <option value="">
                       Ikuti undangan ({invitation.lang === 'en' ? 'EN' : 'ID'})
                     </option>
-                    <option value="id">Bahasa Indonesia</option>
+                    <option value="id">{t('dash.groups.langId')}</option>
                     <option value="en">English</option>
                   </select>
                 </Labeled>
 
-                <p className="text-xs font-medium">Section yang disembunyikan</p>
+                <p className="text-xs font-medium">{t('dash.groups.hiddenSections')}</p>
                 <ul className="grid grid-cols-2 gap-1">
                   {invitation.sectionOrder.map((key) => (
                     <li key={key}>
@@ -245,9 +250,7 @@ export function GroupsPanel({
                       Pratinjau versi grup ini (lewat {firstGuest.name})
                     </a>
                   ) : (
-                    <p className="text-muted text-[0.68rem]">
-                      Tambahkan anggota grup untuk melihat pratinjau versi ini.
-                    </p>
+                    <p className="text-muted text-[0.68rem]">{t('dash.groups.previewEmpty')}</p>
                   );
                 })()}
 
