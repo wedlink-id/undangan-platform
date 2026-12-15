@@ -154,13 +154,27 @@ export interface InvitationRepository {
   getUsherPinHash(invitationId: string): Promise<string | null>;
   /** Pemilik: atur PIN usher (`null` = hapus PIN, check-in kembali butuh login). */
   setUsherPin(actor: RepoActor, id: string, hash: string | null): Promise<boolean>;
-  /** Publik: padanan RPC `public_invitation(slug)`. Hanya status trial/active. */
-  getPublic(slug: string): Promise<PublicInvitationDTO | null>;
+  /**
+   * Publik: padanan RPC `public_invitation(slug, code)`. Hanya status trial/active.
+   * Undangan privat mengembalikan null bila kode tamu tidak valid.
+   */
+  getPublic(slug: string, code?: string | null): Promise<PublicInvitationDTO | null>;
+  /** Status privasi tanpa membocorkan isi (dipakai halaman netral). */
+  getPublicState(slug: string): Promise<PublicPrivacyState>;
+  /** Pemilik: nyalakan/matikan tamu private. */
+  setPrivate(actor: RepoActor, id: string, isPrivate: boolean): Promise<boolean>;
   /**
    * Hapus draf milik akun belum-terverifikasi yang lebih tua dari `before`.
    * Dipakai cron pembersihan; undangan trial/aktif tidak pernah ikut terhapus.
    */
   purgeStaleDrafts(before: Date): Promise<StaleDraftPurgeResult>;
+}
+
+export interface PublicPrivacyState {
+  /** Slug dikenali dan statusnya trial/active. */
+  found: boolean;
+  /** Undangan privat: tanpa kode tamu isinya tidak boleh dikirim. */
+  isPrivate: boolean;
 }
 
 export interface StaleDraftPurgeResult {

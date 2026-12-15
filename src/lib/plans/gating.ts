@@ -28,6 +28,7 @@ export const FEATURE_LABEL: Record<GatedFeature, string> = {
   coverVideo: 'Video cover',
   groupVersions: 'Versi per kelompok tamu',
   qrCheckin: 'Buku tamu QR',
+  privateGuests: 'Tamu private',
 };
 
 /** Section yang terkunci untuk paket ini. */

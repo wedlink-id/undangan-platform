@@ -15,7 +15,15 @@ export type DeepPartial<T> = T extends readonly unknown[]
     : T;
 
 /** Override konten per kelompok tamu. */
-export type ContentOverride = DeepPartial<InvitationContent>;
+/** Meta override yang bukan bagian dari isi undangan (Fase 16). */
+export interface GuestOverrideMeta {
+  /** Bahasa tampilan khusus kelompok ini (fallback: bahasa undangan). */
+  lang?: 'id' | 'en';
+  /** Section yang disembunyikan/ditampilkan khusus kelompok ini. */
+  sectionVisible?: Record<string, boolean>;
+}
+
+export type ContentOverride = DeepPartial<InvitationContent> & GuestOverrideMeta;
 
 /** Kunci section undangan (docs/04 §2). */
 export type SectionKey =

@@ -27,6 +27,7 @@ function invitation(overrides: Partial<InvitationDTO> = {}): InvitationDTO {
     sectionVisible: {},
     music: {},
     isIndexable: false,
+    isPrivate: false,
     trialEndsAt: '2027-01-01T00:00:00.000Z',
     activatedAt: null,
     createdAt: '2026-01-01T00:00:00.000Z',

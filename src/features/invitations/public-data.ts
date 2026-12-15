@@ -21,3 +21,31 @@ export const getCachedPublicInvitation = unstable_cache(
   ['ud-public-invitation'],
   { revalidate: 60, tags: ['public-invitation'] },
 );
+
+/**
+ * Undangan untuk pengunjung yang membawa kode tamu (mis. `/slug/abc123`).
+ *
+ * Sengaja TIDAK di-cache: hasilnya bergantung pada kode, dan undangan privat
+ * tidak boleh ikut tersimpan di cache halaman umum (bisa bocor antar request).
+ */
+export async function getPublicInvitationByCode(
+  slug: string,
+  code?: string | null,
+): Promise<PublicInvitationDTO | null> {
+  try {
+    return await getRepositories().invitations.getPublic(slug, code ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** Status privasi (tanpa isi) untuk memilih halaman netral vs 404. */
+export async function getPublicInvitationState(
+  slug: string,
+): Promise<{ found: boolean; isPrivate: boolean }> {
+  try {
+    return await getRepositories().invitations.getPublicState(slug);
+  } catch {
+    return { found: false, isPrivate: false };
+  }
+}

@@ -88,6 +88,7 @@ export default async function PortfolioPreviewPage({
     sectionVisible: { video: false, livestream: false },
     music: {},
     isIndexable: false,
+    isPrivate: false,
   };
 
   return (

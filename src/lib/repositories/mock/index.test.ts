@@ -557,6 +557,47 @@ describe('status WhatsApp per tamu (Q2)', () => {
   });
 });
 
+describe('tamu private (Fase 16)', () => {
+  const client = actor(CLIENT_ID, 'client');
+
+  it('tanpa kode, kode salah, dan kode valid berperilaku berbeda', async () => {
+    const repo = createMockRepositories();
+    await repo.invitations.setPrivate(client, INVITATION_ID, true);
+
+    expect(await repo.invitations.getPublic('laras-bima')).toBeNull();
+    expect(await repo.invitations.getPublic('laras-bima', 'kode-salah')).toBeNull();
+
+    const guest = (await repo.guests.list(client, INVITATION_ID))[0];
+    expect(guest).toBeTruthy();
+    const opened = await repo.invitations.getPublic('laras-bima', guest!.code);
+    expect(opened?.id).toBe(INVITATION_ID);
+    expect(opened?.isPrivate).toBe(true);
+
+    // Status privasi tetap terbaca tanpa isi (untuk halaman netral).
+    expect(await repo.invitations.getPublicState('laras-bima')).toEqual({
+      found: true,
+      isPrivate: true,
+    });
+    expect(await repo.invitations.getPublicState('tidak-ada')).toEqual({
+      found: false,
+      isPrivate: false,
+    });
+  });
+
+  it('undangan publik tetap terbuka setelah privasi dimatikan', async () => {
+    const repo = createMockRepositories();
+    await repo.invitations.setPrivate(client, INVITATION_ID, false);
+    expect(await repo.invitations.getPublic('laras-bima')).not.toBeNull();
+  });
+
+  it('client lain dan anon tidak bisa mengubah privasi undangan bukan miliknya', async () => {
+    const repo = createMockRepositories();
+    await expect(
+      repo.invitations.setPrivate(actor(CLIENT_B_ID, 'client'), INVITATION_ID, true),
+    ).rejects.toThrow(RepositoryError);
+  });
+});
+
 describe('riwayat versi undangan (Q4)', () => {
   const client = { id: CLIENT_ID, role: 'client' as const };
 

@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { FeatureLinkCard, FeatureSoon } from '@/components/dashboard/panels/FeatureCard';
 import { GuestsCards } from '@/components/dashboard/panels/GuestsCards';
 import { GuestManager } from '@/components/guests/GuestManager';
+import { GroupVersionsPanel } from '@/components/guests/GroupVersionsPanel';
+import { PrivateSettings } from '@/components/guests/PrivateSettings';
 import { env } from '@/lib/env';
 import {
   isFormLocked,
@@ -145,6 +147,14 @@ export async function GuestsPanel({
         planLabel={planLabelOf(invitation.plan)}
       />
     );
+  }
+
+  if (form.key === 'versi') {
+    return <GroupVersionsPanel invitation={invitation} groups={groups} guests={guests} />;
+  }
+
+  if (form.key === 'private') {
+    return <PrivateSettings invitation={invitation} plan={plan} guestCount={guests.length} />;
   }
 
   if (form.key === 'kehadiran') {

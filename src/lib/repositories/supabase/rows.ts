@@ -83,6 +83,7 @@ export const invitationRowSchema = z.object({
   section_visible: z.unknown(),
   music: z.unknown(),
   is_indexable: z.boolean().catch(false),
+  is_private: z.boolean().catch(false),
   portfolio_consent: z.boolean().catch(false),
   consent_at: z.string().nullable().catch(null),
   vendor_id: z.string().nullable().catch(null).optional(),
@@ -109,6 +110,7 @@ export function toInvitationDTO(row: InvitationRow): InvitationDTO {
     sectionVisible: jsonRecord.parse(row.section_visible ?? {}),
     music: musicSchema.parse(row.music ?? {}),
     isIndexable: row.is_indexable,
+    isPrivate: row.is_private,
     vendorId: row.vendor_id ?? null,
     portfolioConsent: row.portfolio_consent,
     consentAt: row.consent_at,
@@ -187,6 +189,7 @@ export function toPublicInvitationDTO(row: PublicInvitationRow): PublicInvitatio
     sectionVisible: jsonRecord.parse(row.section_visible ?? {}),
     music: musicSchema.parse(row.music ?? {}),
     isIndexable: row.is_indexable,
+    isPrivate: row.is_private,
     vendor:
       row.vendor_slug && row.vendor_name
         ? {

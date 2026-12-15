@@ -72,6 +72,7 @@ function toPublic(invitation: InvitationDTO): PublicInvitationDTO {
     sectionVisible: invitation.sectionVisible,
     music: invitation.music,
     isIndexable: invitation.isIndexable,
+    isPrivate: invitation.isPrivate,
   };
 }
 
@@ -682,6 +683,7 @@ export function createMockRepositories(): Repositories {
           sectionVisible: {},
           music: {},
           isIndexable: false,
+          isPrivate: false,
           trialEndsAt: null,
           activatedAt: null,
           createdAt: now,
@@ -763,6 +765,7 @@ export function createMockRepositories(): Repositories {
           slug,
           status: 'draft',
           isIndexable: false,
+          isPrivate: false,
           trialEndsAt: null,
           activatedAt: null,
           createdAt: now,
@@ -853,11 +856,20 @@ export function createMockRepositories(): Repositories {
         }
         return { deleted: removed.length, slugs: removed };
       },
-      async getPublic(slug) {
+      async getPublic(slug, code) {
         const invitation = invitations.find(
           (i) => i.slug === slug && (i.status === 'trial' || i.status === 'active'),
         );
         if (!invitation) return null;
+        // Undangan privat: kode tamu wajib cocok (meniru RPC, bukan UI).
+        if (invitation.isPrivate) {
+          const normalized = (code ?? '').trim().toLowerCase();
+          if (!normalized) return null;
+          const guest = guests.find(
+            (item) => item.invitationId === invitation.id && item.code === normalized,
+          );
+          if (!guest) return null;
+        }
         const publicInvitation = toPublic(invitation);
         const vendor = invitation.vendorId
           ? vendors.find((item) => item.id === invitation.vendorId)
@@ -874,6 +886,19 @@ export function createMockRepositories(): Repositories {
               }
             : null,
         });
+      },
+
+      async getPublicState(slug) {
+        const invitation = invitations.find(
+          (i) => i.slug === slug && (i.status === 'trial' || i.status === 'active'),
+        );
+        return { found: Boolean(invitation), isPrivate: Boolean(invitation?.isPrivate) };
+      },
+
+      async setPrivate(actor, id, isPrivate) {
+        const invitation = assertInvitationAccess(actor, id);
+        invitation.isPrivate = isPrivate;
+        return true;
       },
     },
 

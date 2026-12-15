@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import type { CheckinEntryDTO, PlanChangeDTO, VendorDTO, VendorPriceDTO } from '@/types/dto';
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
 import { VERSION_LIMIT } from '@/lib/invitations/versions';
@@ -1167,11 +1168,35 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .filter((slug: string | null | undefined): slug is string => Boolean(slug));
         return { deleted: slugs.length, slugs };
       },
-      async getPublic(slug) {
-        const { data, error } = await client.rpc('public_invitation', { p_slug: slug });
+      async getPublic(slug, code) {
+        const { data, error } = await client.rpc('public_invitation', {
+          p_slug: slug,
+          p_code: code ?? null,
+        });
         if (error) throw toRepositoryError(error);
         const row = firstOrNull(publicInvitationRowSchema.array().parse(data ?? []));
         return row ? toPublicInvitationDTO(row) : null;
+      },
+      async getPublicState(slug) {
+        const { data, error } = await client.rpc('public_invitation_state', { p_slug: slug });
+        if (error) throw toRepositoryError(error);
+        const row = firstOrNull(
+          z
+            .object({ found: z.boolean(), is_private: z.boolean() })
+            .array()
+            .parse(data ?? []),
+        );
+        return { found: row?.found ?? false, isPrivate: row?.is_private ?? false };
+      },
+      async setPrivate(actor, id, isPrivate) {
+        const current = await this.get(actor, id);
+        if (!current) throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+        const { error } = await client
+          .from('invitations')
+          .update({ is_private: isPrivate })
+          .eq('id', id);
+        if (error) throw toRepositoryError(error);
+        return true;
       },
     },
 

@@ -48,6 +48,8 @@ export interface InvitationDTO {
   music: MusicConfig;
   /** Bila true, halaman undangan boleh diindeks mesin pencari (default false). */
   isIndexable: boolean;
+  /** Bila true, hanya tamu terdaftar dengan kode valid yang bisa membuka. */
+  isPrivate: boolean;
   trialEndsAt: string | null;
   activatedAt: string | null;
   createdAt: string;
@@ -140,6 +142,8 @@ export interface PublicInvitationDTO {
   sectionVisible: Record<string, boolean>;
   music: MusicConfig;
   isIndexable: boolean;
+  /** Undangan privat: hanya terbuka lewat kode tamu (lihat RPC). */
+  isPrivate: boolean;
   /** Vendor pemilik undangan (null = dijual langsung oleh platform). */
   vendor?: PublicVendorDTO | null;
 }
@@ -211,6 +215,8 @@ export interface PlanFeatures {
   coverVideo?: boolean;
   groupVersions?: boolean;
   qrCheckin?: boolean;
+  /** Tamu private (hanya tamu terdaftar) — Premium ke atas. */
+  privateGuests?: boolean;
 }
 
 export interface PlanRecord {

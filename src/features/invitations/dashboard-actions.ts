@@ -1,5 +1,6 @@
 'use server';
 
+import { DESIGN_LOCK_MESSAGE, resolveDesignLock } from '@/features/invitations/design-lock';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -100,6 +101,17 @@ export async function saveDraftAction(input: {
     const safeLayouts = parsed.data.design?.layouts
       ? sanitizeLayouts(themeManifest, parsed.data.design.layouts)
       : undefined;
+
+    // Kunci desain vendor (docs/17 §2): konten masih boleh diubah klien,
+    // tetapi desain/tema tidak — ditolak di server, bukan hanya di UI.
+    if (parsed.data.design && Object.keys(parsed.data.design).length > 0) {
+      const designLock = await resolveDesignLock(actor, current, (vendorId) =>
+        repositories.vendors.getById(vendorId),
+      );
+      if (designLock.locked) {
+        return { status: 'error', message: DESIGN_LOCK_MESSAGE };
+      }
+    }
 
     // Konten SELALU disimpan; desain hanya bila payload menyertakannya.
     const saved = await repositories.invitations.saveContent(
@@ -305,6 +317,11 @@ export async function saveSectionsAction(input: unknown): Promise<SectionsSaveRe
   const plan = await repositories.plans.get(invitation.plan);
   if (!plan) return { status: 'error', message: 'Paket undangan tidak dikenali.' };
 
+  const lock = await resolveDesignLock(actor, invitation, (vendorId) =>
+    repositories.vendors.getById(vendorId),
+  );
+  if (lock.locked) return { status: 'error', message: DESIGN_LOCK_MESSAGE };
+
   const sectionOrder = completeSectionOrder(parsed.data.sectionOrder);
   const gated = sanitizeSectionVisibility(parsed.data.sectionVisible, plan.features);
   const sectionVisible: Record<string, boolean> = {};
@@ -347,6 +364,11 @@ export async function applyThemeAction(input: {
   const repositories = await getUserRepositories();
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+
+  const lock = await resolveDesignLock(actor, invitation, (vendorId) =>
+    repositories.vendors.getById(vendorId),
+  );
+  if (lock.locked) return { status: 'locked', message: DESIGN_LOCK_MESSAGE };
 
   const manifest = getThemeManifest(parsed.data.themeSlug);
   if (!themeAllowedForPlan(manifest.tier, invitation.plan)) {
@@ -583,5 +605,58 @@ export async function setPortfolioConsentAction(input: unknown): Promise<Portfol
     message: parsed.data.consent
       ? 'Izin disimpan. Undangan Anda bisa tampil sebagai contoh.'
       : 'Izin dicabut. Undangan Anda tidak lagi tampil sebagai contoh.',
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tamu private (Fase 16)                                                     */
+/* -------------------------------------------------------------------------- */
+
+export interface PrivateToggleResult {
+  status: 'saved' | 'error';
+  message: string;
+}
+
+/**
+ * Pemilik menyalakan/mematikan undangan privat (hanya tamu terdaftar dengan
+ * kode valid). Ditegakkan lagi di RPC `public_invitation`; action ini hanya
+ * memvalidasi hak (pemilik/vendor induk) dan fitur paket.
+ */
+export async function setInvitationPrivateAction(input: unknown): Promise<PrivateToggleResult> {
+  const session = await requireSession();
+  const actor = { id: session.id, role: session.role };
+
+  const parsed = z
+    .object({ invitationId: z.string().uuid(), isPrivate: z.boolean() })
+    .safeParse(input);
+  if (!parsed.success) return { status: 'error', message: 'Data privasi tidak valid.' };
+
+  const repositories = await getUserRepositories();
+  const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
+  if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
+
+  const plan = await repositories.plans.get(invitation.plan);
+  if (!plan) return { status: 'error', message: 'Paket undangan tidak dikenali.' };
+
+  if (parsed.data.isPrivate && plan.features.privateGuests !== true) {
+    return {
+      status: 'error',
+      message: 'Tamu private tersedia mulai paket Premium.',
+    };
+  }
+
+  const ok = await repositories.invitations
+    .setPrivate(actor, parsed.data.invitationId, parsed.data.isPrivate)
+    .catch(() => false);
+  if (!ok) return { status: 'error', message: 'Privasi gagal disimpan.' };
+
+  revalidateTag('public-invitation');
+  revalidatePath(`/configuration/${parsed.data.invitationId}`);
+  revalidatePath(`/${invitation.slug}`, 'page');
+  return {
+    status: 'saved',
+    message: parsed.data.isPrivate
+      ? 'Undangan kini privat. Hanya tamu terdaftar dengan kode valid yang bisa membuka.'
+      : 'Undangan kembali publik. Siapa pun dengan tautan bisa membuka.',
   };
 }

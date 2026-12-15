@@ -14,16 +14,16 @@
 insert into public.plans (tier, name, price, price_before, gallery_limit, guest_limit, features, sort_order)
 values
   ('basic', 'Basic', 50000, 75000, 2, 0,
-   '{"gift":false,"story":false,"bilingual":false,"customDomain":false,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false}',
+   '{"gift":false,"story":false,"bilingual":false,"customDomain":false,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false,"privateGuests":false}',
    1),
   ('premium', 'Premium', 110000, 160000, 10, 100,
-   '{"gift":true,"story":true,"bilingual":false,"customDomain":false,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false}',
+   '{"gift":true,"story":true,"bilingual":false,"customDomain":false,"livestream":false,"coverVideo":false,"groupVersions":false,"qrCheckin":false,"privateGuests":true}',
    2),
   ('eksklusif', 'Eksklusif', 180000, 250000, 20, null,
-   '{"gift":true,"story":true,"bilingual":true,"customDomain":false,"livestream":true,"coverVideo":false,"groupVersions":true,"qrCheckin":true}',
+   '{"gift":true,"story":true,"bilingual":true,"customDomain":false,"livestream":true,"coverVideo":false,"groupVersions":true,"qrCheckin":true,"privateGuests":true}',
    3),
   ('luxury', 'Luxury', 280000, 350000, 20, null,
-   '{"gift":true,"story":true,"bilingual":true,"customDomain":true,"livestream":true,"coverVideo":true,"groupVersions":true,"qrCheckin":true}',
+   '{"gift":true,"story":true,"bilingual":true,"customDomain":true,"livestream":true,"coverVideo":true,"groupVersions":true,"qrCheckin":true,"privateGuests":true}',
    4)
 on conflict (tier) do nothing;
 

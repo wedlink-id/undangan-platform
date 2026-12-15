@@ -85,6 +85,7 @@ export default async function ThemeDemoPage({
     sectionVisible: { video: false, livestream: false },
     music: {},
     isIndexable: false,
+    isPrivate: false,
   };
 
   const meta = demo.content.couple;

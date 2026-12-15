@@ -1,5 +1,5 @@
 import { applyContentOverride } from '@/lib/content/merge';
-import type { GuestDTO, PublicInvitationDTO } from '@/types/dto';
+import type { GuestDTO, Lang, PublicInvitationDTO } from '@/types/dto';
 import type { InvitationContent } from '@/types/section-data';
 
 /**
@@ -12,6 +12,10 @@ import type { InvitationContent } from '@/types/section-data';
 export interface PublicInvitationView {
   invitation: PublicInvitationDTO;
   content: InvitationContent;
+  /** Bahasa tampilan (bisa di-override per kelompok tamu). */
+  lang: Lang;
+  /** Visibilitas section (bisa di-override per kelompok tamu). */
+  sectionVisible: Record<string, boolean>;
   guest?: GuestDTO;
   guestName?: string;
   isPersonal: boolean;
@@ -25,9 +29,13 @@ export function resolvePublicInvitationView(params: {
   const { invitation, guest, toParam } = params;
 
   if (guest) {
+    const override = guest.contentOverride;
     return {
       invitation,
-      content: applyContentOverride(invitation.content, guest.contentOverride),
+      content: applyContentOverride(invitation.content, override),
+      // Versi per kelompok (Fase 16): bahasa + visibilitas section ikut berubah.
+      lang: override.lang ?? invitation.lang,
+      sectionVisible: { ...invitation.sectionVisible, ...(override.sectionVisible ?? {}) },
       guest,
       guestName: guest.name,
       isPersonal: true,
@@ -39,12 +47,20 @@ export function resolvePublicInvitationView(params: {
     return {
       invitation,
       content: invitation.content,
+      lang: invitation.lang,
+      sectionVisible: invitation.sectionVisible,
       guestName: to.slice(0, 120),
       isPersonal: false,
     };
   }
 
-  return { invitation, content: invitation.content, isPersonal: false };
+  return {
+    invitation,
+    content: invitation.content,
+    lang: invitation.lang,
+    sectionVisible: invitation.sectionVisible,
+    isPersonal: false,
+  };
 }
 
 /** Kode tamu dinormalisasi sebelum lookup (sama seperti RPC di database). */

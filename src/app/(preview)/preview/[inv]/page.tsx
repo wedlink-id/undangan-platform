@@ -32,6 +32,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ inv: s
     sectionVisible: invitation.sectionVisible,
     music: invitation.music,
     isIndexable: false,
+    isPrivate: false,
   };
 
   return <PreviewLive initial={initial} />;

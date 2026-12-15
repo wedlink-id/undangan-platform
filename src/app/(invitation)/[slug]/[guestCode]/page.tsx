@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { PublicInvitationPage } from '@/components/invitation/public-invitation-page';
-import { getCachedPublicInvitation } from '@/features/invitations/public-data';
+import {
+  getPublicInvitationByCode,
+  getPublicInvitationState,
+} from '@/features/invitations/public-data';
 import { buildInvitationMetadata } from '@/lib/seo/metadata';
 import { env } from '@/lib/env';
 
@@ -12,8 +15,12 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, guestCode } = await params;
-  const invitation = await getCachedPublicInvitation(slug);
+  const invitation = await getPublicInvitationByCode(slug, guestCode);
   if (!invitation) {
+    const state = await getPublicInvitationState(slug);
+    if (state.found && state.isPrivate) {
+      return { title: 'Undangan privat', robots: { index: false, follow: false } };
+    }
     return { title: 'Undangan tidak ditemukan', robots: { index: false, follow: false } };
   }
   return buildInvitationMetadata(invitation, {

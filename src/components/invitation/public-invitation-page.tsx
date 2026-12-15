@@ -1,8 +1,14 @@
 import { notFound } from 'next/navigation';
+import type { PublicInvitationDTO } from '@/types/dto';
 import { PhoneFrame } from '@/components/invitation/PhoneFrame';
 import { TrackOpen } from '@/components/invitation/TrackOpen';
+import { PrivateNotice } from '@/components/invitation/private-notice';
 import { getSessionUser } from '@/lib/auth/session';
-import { getCachedPublicInvitation } from '@/features/invitations/public-data';
+import {
+  getCachedPublicInvitation,
+  getPublicInvitationByCode,
+  getPublicInvitationState,
+} from '@/features/invitations/public-data';
 import {
   normalizeGuestCode,
   resolvePublicInvitationView,
@@ -15,7 +21,9 @@ import { getCoverComponent } from '@/themes/_core/cover-registry.server';
 /**
  * Halaman undangan publik (dipakai /[slug] dan /[slug]/[guestCode]).
  * - slug tidak ada / belum aktif → 404 elegan
- * - kode tamu salah → undangan umum tanpa nama
+ * - undangan privat tanpa kode valid → halaman netral "undangan ini privat"
+ *   (tanpa nama/isi; penjagaan sebenarnya di RPC public_invitation)
+ * - undangan publik + kode salah → undangan umum tanpa nama
  * - ?to=Nama → sapaan nama saja
  */
 export async function PublicInvitationPage({
@@ -27,14 +35,48 @@ export async function PublicInvitationPage({
   guestCode?: string;
   to?: string;
 }) {
-  const invitation = await getCachedPublicInvitation(slug);
+  const normalizedCode = normalizeGuestCode(guestCode);
+
+  // Privasi diperiksa LEBIH DULU dan tanpa cache: bila undangan privat, cache
+  // halaman publik (yang mungkin dibuat saat undangan masih publik) tidak boleh
+  // dipakai — kalau tidak, isi undangan bisa bocor lewat cache.
+  const state = await getPublicInvitationState(slug);
+  const isPrivate = state.found && state.isPrivate;
+
+  if (isPrivate) {
+    if (!normalizedCode) return <PrivateNotice slug={slug} />;
+    const locked = await getPublicInvitationByCode(slug, normalizedCode);
+    if (!locked) return <PrivateNotice slug={slug} />;
+    return renderInvitation({ invitation: locked, slug, code: normalizedCode, to });
+  }
+
+  let invitation = normalizedCode
+    ? await getPublicInvitationByCode(slug, normalizedCode)
+    : await getCachedPublicInvitation(slug);
+
+  // Cache bisa menyimpan null dari masa undangan masih privat. Bila undangan
+  // sekarang publik, ambil sekali tanpa cache agar tidak salah 404.
+  if (!invitation && !normalizedCode) {
+    invitation = await getPublicInvitationByCode(slug);
+  }
   if (!invitation) notFound();
 
+  return renderInvitation({ invitation, slug, code: normalizedCode, to });
+}
+
+async function renderInvitation({
+  invitation,
+  slug,
+  code,
+  to,
+}: {
+  invitation: PublicInvitationDTO;
+  slug: string;
+  code?: string;
+  to?: string;
+}) {
   const repositories = getRepositories();
-  const normalizedCode = normalizeGuestCode(guestCode);
-  const guest = normalizedCode
-    ? await repositories.guests.getByCode(invitation.id, normalizedCode)
-    : null;
+  const guest = code ? await repositories.guests.getByCode(invitation.id, code) : null;
 
   const view = resolvePublicInvitationView({ invitation, guest, toParam: to });
 
@@ -53,7 +95,12 @@ export async function PublicInvitationPage({
   return (
     <PhoneFrame backgroundImage={backgroundImage}>
       <ThemeRenderer
-        invitation={{ ...view.invitation, content: view.content }}
+        invitation={{
+          ...view.invitation,
+          content: view.content,
+          lang: view.lang,
+          sectionVisible: view.sectionVisible,
+        }}
         guest={view.guest}
         guestName={view.guestName}
         themeSlug={view.invitation.themeSlug}
