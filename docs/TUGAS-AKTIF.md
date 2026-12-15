@@ -29,7 +29,24 @@ Remote: `https://github.com/wedlink-id/undangan-platform.git` (branch `main`).
 
 ---
 
-## [ ] Q1 — Rapikan dokumen: centang T1–T4 dengan nama commit sebagai bukti, perbarui README.md bagian "Status fase" ke penomoran terkini (0–26D), selaraskan docs/ROADMAP.md dan PROGRESS.md.
+## [x] Q1 — Rapikan dokumen: centang T1–T4 dengan nama commit sebagai bukti, perbarui README.md bagian "Status fase" ke penomoran terkini (0–26D), selaraskan docs/ROADMAP.md dan PROGRESS.md.
+> Selesai 2026-12-15. README memakai tabel fase 0–26D, ROADMAP punya kolom status + aturan
+> pembatasan, PROGRESS mencatat Q1. Bukti T1–T4 ada di bagian **Arsip tugas selesai** di bawah.
+
+## Arsip tugas selesai (antrean lama T1–T5)
+
+- [x] **T1 — Kecepatan undangan publik** · bukti: `0ae41f1` *perf(invitation): render cover di
+  server agar LCP di bawah 2,5 detik* + `7f9ac8b` *docs(progress): catat optimasi LCP cover Fase
+  24A*. Cover (nama, tanggal, sapaan tamu, latar) dirender sebagai HTML server sebelum hidrasi.
+- [x] **T2 — Fase 8B: pembayaran otomatis dengan adapter** · bukti: `cda4d86` *feat(payments):
+  Midtrans Snap + webhook notifikasi (Fase 8B)* + `b03a05c` *docs(deploy): panduan Midtrans Snap +
+  catat Fase 8B*. Jalur otomatis nonaktif tanpa kunci; transfer manual tetap jalan.
+- [x] **T3 — Fitur pemasaran docs/22 tanpa akun luar** · bukti: `36ee291` *feat(katalog): kuis tema,
+  bandingkan, dan favorit (Fase 26B)* + `c2208c1` docs, dan `e4445e0` *feat(beranda): kalkulator
+  biaya, proses 4 langkah, jaminan, cuplikan vendor (Fase 26C)* + `35260cb` docs.
+- [x] **T4 — Hero interaktif beranda sesuai docs/22** · bukti: `65e0780` *feat(hero): demo nama
+  interaktif + rotasi tema otomatis (Fase 26A)* + `16ea4ec` docs.
+- [ ] **T5 — Kirim WhatsApp massal tanpa gateway** → dipindahkan ke **Q2** (belum dikerjakan).
 
 ## [ ] Q2 — T5 Kirim WhatsApp massal tanpa gateway: di Daftar tamu pilih banyak tamu lalu tampilkan antrean dengan tombol Berikutnya yang membuka wa.me satu per satu memakai template pesan yang bisa diedit (variabel sesuai docs/08), menandai status terkirim per tamu (disimpan di database lewat migrasi baru, RLS pemilik), mencegah kirim ganda, dan memberi opsi "tandai tidak terkirim". Unit dan e2e area tamu.
 

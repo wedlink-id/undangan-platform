@@ -729,3 +729,17 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   E2E `checkin.spec.ts` tetap **6 lulus**.
 - Belum: layar sapa realtime (monitor venue), service worker/cache halaman, selfie & struk
   kedatangan, kartu QR PDF biner, ekspor laporan, meja & menu (20B), souvenir & hadiah (20B).
+
+## Q1 - Rapikan dokumen status fase (2026-12-15)
+- Jadi:
+  - `README.md` bagian Status fase diganti tabel fase **0-26D** (sebelumnya masih penomoran
+    lama 0-12 dengan Fase 4-12 tidak dicentang padahal sudah selesai).
+  - `docs/ROADMAP.md` tabel ringkasan dapat kolom **Status** (selesai / sebagian / antrean /
+    dibatasi / diganti) + catatan bahwa Fase 20B/20C, 22, 23, 27, 28 hanya dikerjakan dengan
+    perintah pemilik, dan bahwa antrean nyata ada di `docs/TUGAS-AKTIF.md` (Q1-Q9).
+  - `docs/TUGAS-AKTIF.md`: antrean baru Q1-Q9, aturan status nyata, dan **arsip T1-T4** dengan
+    commit bukti (T1 `0ae41f1`, T2 `cda4d86`, T3 `36ee291` + `e4445e0`, T4 `65e0780`).
+    T5 belum selesai dan dipindahkan ke Q2.
+  - `CLAUDE.md` §3 mencatat status nyata dan daftar fase yang dibatasi.
+- Uji: hanya dokumentasi; `pnpm lint` 0 error (1 warning lama `no-console`), `pnpm typecheck` 0.
+- Belum: Q2 (T5 WhatsApp massal) dan seterusnya.

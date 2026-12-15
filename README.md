@@ -44,19 +44,35 @@ Butuh Node 20+ dan pnpm 9+ (`corepack enable pnpm`, atau `npm i -g pnpm`).
 
 ## Status fase
 
-- [x] **Fase 0 — Setup** (struktur, tooling, lint/typecheck/test hijau)
-- [x] **Fase 1 — Database & Auth** (migrasi + RLS + RPC + seed terpisah dev/prod, Zod 16 section, repository mock + Supabase, Supabase Auth asli dengan fallback mock terkunci, proteksi route)
-- [x] Fase 2 — Inti tema (`_core`, registry lazy, ThemeRenderer, hook motion, 3 tema)
-- [x] Fase 3 — Section `_shared` (hardening): rate limit + honeypot, pagination & moderasi ucapan, filter kata, kuota galeri di server, i18n ID/EN, bottom nav + scroll progress, tiket QR
-- [ ] Fase 4 — Halaman publik & link personal
-- [ ] Fase 5 — Dashboard
-- [ ] Fase 6 — Manajemen tamu
-- [ ] Fase 7 — Katalog & demo
-- [ ] Fase 8 — Tema premium (per tema)
-- [ ] Fase 9 — Pembayaran
-- [ ] Fase 10 — Admin & reseller
-- [ ] Fase 11 — Fitur lanjutan
-- [ ] Fase 12 — Hardening & rilis
+Sumber urutan kerja: `docs/TUGAS-AKTIF.md` (antrean Q1–Q9). Status rinci per fase ada di
+`docs/PROGRESS.md`; rencana dan ketergantungan di `docs/ROADMAP.md`.
+
+| Fase | Status | Ringkas |
+|---|---|---|
+| 0–3 | ✅ | setup, database & Auth + RLS, inti tema (`_core`), section `_shared` |
+| 4–7 | ✅ | halaman publik & link personal, dashboard + editor, tamu (impor CSV/XLSX, WA per tamu), katalog & demo |
+| 7x | ✅ | sinkronisasi dokumen & penomoran fase |
+| 8A / 8B | ✅ | aktivasi + bukti transfer + approval admin; Midtrans Snap + webhook |
+| 9 | ✅ | keluarga tema, varian warna, preset tata letak |
+| 10A–10D | ✅ | 12 keluarga tema, 37 template, mockup |
+| 11 | ✅ | katalog publik lengkap + detail tema |
+| 12A–12C | ✅ | website marketing, halaman pendukung, SEO |
+| 13A / 13B | ✅ | kerangka dashboard global + isi menu |
+| 13C | ⬜ belum | tur onboarding, asisten, undo/redo, riwayat versi (antrean Q4) |
+| 14A / 14B | ✅ | panel admin + kesiapan rilis |
+| 15 | ✅ | vendor/reseller dasar |
+| 16 | 🟡 sebagian | WA massal + tamu private + kunci desain + versi per grup (antrean Q2/Q5) |
+| 17 | ⬜ belum | bilingual ID/EN penuh (antrean Q6) |
+| 18 | ⬜ belum | domain kustom (antrean Q7) |
+| 19 | ⬜ belum | vendor lanjutan: level, poin, bundel (antrean Q8) |
+| 20A | 🟡 sebagian | QR, tiket, check-in, PIN usher, antrean offline; layar sapa & PDF menyusul |
+| 20B / 20C | ⛔ dibatasi | hanya dengan perintah pemilik proyek |
+| 21 | 🔁 diganti | digantikan Fase 27 |
+| 22 / 23 | ⛔ dibatasi | hanya dengan perintah pemilik proyek |
+| 24 / 24A–24C | ✅ | hardening, LCP render server, roadmap riset lanjutan |
+| 25A–25C | ✅ | detail tema, onboarding tanpa kata sandi, opsi demo |
+| 26A–26D | ✅ | hero interaktif, kuis/bandingkan/favorit, kalkulator biaya, persiapan deploy |
+| 27 / 28 | ⛔ dibatasi | hanya dengan perintah pemilik proyek |
 
 ## Autentikasi
 

@@ -38,38 +38,42 @@ Total ±70 sesi. Urutan baca = urutan kerja yang disarankan.
 
 ### Ringkasan
 
-| Fase | Nama | Prioritas | Ketergantungan | Sesi |
-|---|---|---|---|---|
-| 7x | Sinkronisasi dokumen (docs/09 nomor fase baru) | P0 | — | 0.5 |
-| 8A | Aktivasi & pembayaran manual + approval admin | P0 | 7, tabel `plans` | 2 |
-| 8B ✔ | Pembayaran otomatis Midtrans Snap + webhook | P1 | 8A | 2 |
-| 9 | Pondasi katalog fleksibel (family / colorway / layout) | P0 | 7, 5B | 3 |
-| 10A | 3 keluarga tema baru (vintage-letter, islami-geometric, javanese-batik) | P0 | 9 | 3 |
-| 10B | 3 keluarga tema baru (bali-ornament, royal-gold, dark-moody) | P0 | 9 | 3 |
-| 10C | 4 keluarga tema baru (korean-polaroid, starry-night, beach-sunset, rustic-wood) | P0 | 9 | 4 |
-| 10D | Retrofit 3 tema lama ke varian + mockup 37 template | P0 | 10A–10C | 2 |
-| 11 | Katalog publik lengkap (docs/12 §2) | P0 | 9, 10D | 3 |
-| 12A | Website marketing inti (nav, beranda 14 section, pricelist lengkap) | P0 | 11 | 3 |
-| 12B | Halaman pendukung (portofolio, testimoni, buku tamu, vendor, reveal date, legal) | P1 | 12A | 2 |
-| 12C | SEO & analitik (sitemap, robots, JSON-LD, event konversi) | P1 | 12A | 1 |
-| 13A | Dashboard: kerangka global (header, 3 kolom, URL state, bilah simpan) | P0 | 9, 15 | 2 |
-| 13B | Dashboard: Tamu 9 kartu + sub-halaman, Pengaturan 3 sub, Ekstra, Bantuan | P0 | 13A | 3 |
-| 13C | Dashboard: tur onboarding, asisten, undo/redo, riwayat versi | P1 | 13B | 2 |
-| 14 | Admin panel + rilis produksi (deploy, monitoring, domain) | P0 | 8A, 9 | 3 |
-| 15 | Vendor/reseller dasar + white-label nama & logo | P1 | 8A, 13A | 3 |
-| 16 | Tamu lanjutan: WA massal + jadwal, tamu private, kunci desain | P1 | 6, 15 | 2 |
-| 17 | Bilingual ID/EN penuh (terjemah otomatis + edit per field) | P1 | 3, 5B | 2 |
-| 18 | Domain kustom (Vercel Domains API, SSL, verifikasi DNS) | P1 | 14 | 2 |
-| 19 | Vendor lanjutan: level, diskon, poin, bundel, kalkulator, domain vendor | P1 | 15, 18 | 3 |
-| 20A ✔ | Buku tamu hari H: QR, tiket, check-in, PIN usher, antrean offline (layar sapa & PDF menyusul) | P2 | 13B | 3 |
-| 20B | Buku tamu hari H: souvenir, meja & menu, catat hadiah, laporan | P2 | 20A | 2 |
-| 20C | Disposable camera + foto momen dari tiket | P2 | 20B | 1 |
-| 21 | Reveal Date (render video di worker) | P2 | 14 | 2 |
-| 22A | Studio S1: kanvas + teks/gambar + simpan JSON + render publik | P2 | 9, 13A | 3 |
-| 22B | Studio S2–S3: layer, aset, widget, anchor, animasi, undo/redo | P2 | 22A | 3 |
-| 22C | Studio S4: kolaborasi realtime + ekspor gambar | P2 | 22B | 2 |
-| 23 | Fitur lanjutan lain (live streaming, cover video, undangan gambar, filter IG, affiliate, event_type) | P2 | 13B | 4 |
-| 24 | Hardening akhir: QA penuh docs/10, a11y, performa, RLS lintas tenant | P0 (pintu rilis) | semua | 2 |
+| Fase | Nama | Prioritas | Ketergantungan | Sesi | Status |
+|---|---|---|---|---|---|
+| 7x | Sinkronisasi dokumen (docs/09 nomor fase baru) | P0 | — | 0.5 | ✅ |
+| 8A | Aktivasi & pembayaran manual + approval admin | P0 | 7, tabel `plans` | 2 | ✅ |
+| 8B ✔ | Pembayaran otomatis Midtrans Snap + webhook | P1 | 8A | 2 | ✅ |
+| 9 | Pondasi katalog fleksibel (family / colorway / layout) | P0 | 7, 5B | 3 | ✅ |
+| 10A | 3 keluarga tema baru (vintage-letter, islami-geometric, javanese-batik) | P0 | 9 | 3 | ✅ |
+| 10B | 3 keluarga tema baru (bali-ornament, royal-gold, dark-moody) | P0 | 9 | 3 | ✅ |
+| 10C | 4 keluarga tema baru (korean-polaroid, starry-night, beach-sunset, rustic-wood) | P0 | 9 | 4 | ✅ |
+| 10D | Retrofit 3 tema lama ke varian + mockup 37 template | P0 | 10A–10C | 2 | ✅ |
+| 11 | Katalog publik lengkap (docs/12 §2) | P0 | 9, 10D | 3 | ✅ |
+| 12A | Website marketing inti (nav, beranda 14 section, pricelist lengkap) | P0 | 11 | 3 | ✅ |
+| 12B | Halaman pendukung (portofolio, testimoni, buku tamu, vendor, reveal date, legal) | P1 | 12A | 2 | ✅ |
+| 12C | SEO & analitik (sitemap, robots, JSON-LD, event konversi) | P1 | 12A | 1 | ✅ |
+| 13A | Dashboard: kerangka global (header, 3 kolom, URL state, bilah simpan) | P0 | 9, 15 | 2 | ✅ |
+| 13B | Dashboard: Tamu 9 kartu + sub-halaman, Pengaturan 3 sub, Ekstra, Bantuan | P0 | 13A | 3 | ✅ |
+| 13C | Dashboard: tur onboarding, asisten, undo/redo, riwayat versi | P1 | 13B | 2 | ⬜ antrean Q4 |
+| 14 | Admin panel + rilis produksi (deploy, monitoring, domain) | P0 | 8A, 9 | 3 | ✅ |
+| 15 | Vendor/reseller dasar + white-label nama & logo | P1 | 8A, 13A | 3 | ✅ |
+| 16 | Tamu lanjutan: WA massal + jadwal, tamu private, kunci desain | P1 | 6, 15 | 2 | 🟡 Q2 + Q5 |
+| 17 | Bilingual ID/EN penuh (terjemah otomatis + edit per field) | P1 | 3, 5B | 2 | ⬜ antrean Q6 |
+| 18 | Domain kustom (Vercel Domains API, SSL, verifikasi DNS) | P1 | 14 | 2 | ⬜ antrean Q7 |
+| 19 | Vendor lanjutan: level, diskon, poin, bundel, kalkulator, domain vendor | P1 | 15, 18 | 3 | ⬜ antrean Q8 |
+| 20A ✔ | Buku tamu hari H: QR, tiket, check-in, PIN usher, antrean offline (layar sapa & PDF menyusul) | P2 | 13B | 3 | 🟡 sebagian |
+| 20B | Buku tamu hari H: souvenir, meja & menu, catat hadiah, laporan | P2 | 20A | 2 | ⛔ perintah pemilik |
+| 20C | Disposable camera + foto momen dari tiket | P2 | 20B | 1 | ⛔ perintah pemilik |
+| 21 | Reveal Date (render video di worker) | P2 | 14 | 2 | 🔁 diganti 27 |
+| 22A | Studio S1: kanvas + teks/gambar + simpan JSON + render publik | P2 | 9, 13A | 3 | ⛔ perintah pemilik |
+| 22B | Studio S2–S3: layer, aset, widget, anchor, animasi, undo/redo | P2 | 22A | 3 | ⛔ perintah pemilik |
+| 22C | Studio S4: kolaborasi realtime + ekspor gambar | P2 | 22B | 2 | ⛔ perintah pemilik |
+| 23 | Fitur lanjutan lain (live streaming, cover video, undangan gambar, filter IG, affiliate, event_type) | P2 | 13B | 4 | ⛔ perintah pemilik |
+| 24 | Hardening akhir: QA penuh docs/10, a11y, performa, RLS lintas tenant | P0 (pintu rilis) | semua | 2 | ✅ |
+
+> **Status per 2026-12-15**: Fase 0–15, 24–26D, 8A/8B selesai; 20A sebagian. Fase **20B/20C, 22,
+> 23, 27, 28** hanya dikerjakan **dengan perintah eksplisit pemilik proyek**. Antrean kerja nyata
+> ada di `docs/TUGAS-AKTIF.md` (Q1–Q9), bukan di tabel ini.
 
 Turunan P0 = **bisa dijual**: undangan + tema + katalog + dashboard + pembayaran + deploy.
 P1 = menaikkan nilai jual & mengurangi kerja manual. P2 = produk baru/add-on.
