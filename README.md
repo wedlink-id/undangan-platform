@@ -44,8 +44,9 @@ Butuh Node 20+ dan pnpm 9+ (`corepack enable pnpm`, atau `npm i -g pnpm`).
 
 ## Status fase
 
-Sumber urutan kerja: `docs/TUGAS-AKTIF.md` (antrean Q1–Q9). Status rinci per fase ada di
-`docs/PROGRESS.md`; rencana dan ketergantungan di `docs/ROADMAP.md`.
+Sumber urutan kerja: `docs/TUGAS-AKTIF.md` (antrean aktif). Status rinci per fase ada di
+`docs/PROGRESS.md`; rencana dan ketergantungan di `docs/ROADMAP.md`. Tabel di bawah mengikuti
+keadaan `git log` per 2026-12-15, bukan rencana.
 
 | Fase | Status | Ringkas |
 |---|---|---|
@@ -58,13 +59,13 @@ Sumber urutan kerja: `docs/TUGAS-AKTIF.md` (antrean Q1–Q9). Status rinci per f
 | 11 | ✅ | katalog publik lengkap + detail tema |
 | 12A–12C | ✅ | website marketing, halaman pendukung, SEO |
 | 13A / 13B | ✅ | kerangka dashboard global + isi menu |
-| 13C | ⬜ belum | tur onboarding, asisten, undo/redo, riwayat versi (antrean Q4) |
+| 13C | ✅ | tur onboarding bertahap, asisten maskot orisinal, undo/redo 30 langkah, riwayat versi |
 | 14A / 14B | ✅ | panel admin + kesiapan rilis |
 | 15 | ✅ | vendor/reseller dasar |
-| 16 | 🟡 sebagian | WA massal (Q2) selesai; tamu private + kunci desain + versi per grup (Q5) |
-| 17 | ⬜ belum | bilingual ID/EN penuh (antrean Q6) |
-| 18 | ⬜ belum | domain kustom (antrean Q7) |
-| 19 | ⬜ belum | vendor lanjutan: level, poin, bundel (antrean Q8) |
+| 16 | 🟡 sebagian | WA massal tanpa gateway: antrean wa.me, template, normalisasi 08xx→628xx, status kirim + filter, tandai belum terkirim. Sisa: tamu private, kunci desain vendor, versi per kelompok tamu, pengingat RSVP |
+| 17 | ⬜ belum | bilingual ID/EN penuh |
+| 18 | ⬜ belum | domain kustom |
+| 19 | ⬜ belum | vendor lanjutan: level, poin, bundel |
 | 20A | 🟡 sebagian | QR, tiket, check-in, PIN usher, antrean offline; layar sapa & PDF menyusul |
 | 20B / 20C | ⛔ dibatasi | hanya dengan perintah pemilik proyek |
 | 21 | 🔁 diganti | digantikan Fase 27 |

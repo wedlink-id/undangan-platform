@@ -54,13 +54,13 @@ Total ±70 sesi. Urutan baca = urutan kerja yang disarankan.
 | 12C | SEO & analitik (sitemap, robots, JSON-LD, event konversi) | P1 | 12A | 1 | ✅ |
 | 13A | Dashboard: kerangka global (header, 3 kolom, URL state, bilah simpan) | P0 | 9, 15 | 2 | ✅ |
 | 13B | Dashboard: Tamu 9 kartu + sub-halaman, Pengaturan 3 sub, Ekstra, Bantuan | P0 | 13A | 3 | ✅ |
-| 13C | Dashboard: tur onboarding, asisten, undo/redo, riwayat versi | P1 | 13B | 2 | ⬜ antrean Q4 |
+| 13C ✔ | Dashboard: tur onboarding, asisten, undo/redo, riwayat versi | P1 | 13B | 2 | ✅ |
 | 14 | Admin panel + rilis produksi (deploy, monitoring, domain) | P0 | 8A, 9 | 3 | ✅ |
 | 15 | Vendor/reseller dasar + white-label nama & logo | P1 | 8A, 13A | 3 | ✅ |
-| 16 | Tamu lanjutan: WA massal + jadwal, tamu private, kunci desain | P1 | 6, 15 | 2 | 🟡 WA massal selesai (Q2); sisa Q5 |
-| 17 | Bilingual ID/EN penuh (terjemah otomatis + edit per field) | P1 | 3, 5B | 2 | ⬜ antrean Q6 |
-| 18 | Domain kustom (Vercel Domains API, SSL, verifikasi DNS) | P1 | 14 | 2 | ⬜ antrean Q7 |
-| 19 | Vendor lanjutan: level, diskon, poin, bundel, kalkulator, domain vendor | P1 | 15, 18 | 3 | ⬜ antrean Q8 |
+| 16 | Tamu lanjutan: WA massal + jadwal, tamu private, kunci desain | P1 | 6, 15 | 2 | 🟡 WA massal + status/filter selesai; sisa tamu private, kunci desain, versi per grup, pengingat RSVP |
+| 17 | Bilingual ID/EN penuh (terjemah otomatis + edit per field) | P1 | 3, 5B | 2 | ⬜ belum |
+| 18 | Domain kustom (Vercel Domains API, SSL, verifikasi DNS) | P1 | 14 | 2 | ⬜ belum |
+| 19 | Vendor lanjutan: level, diskon, poin, bundel, kalkulator, domain vendor | P1 | 15, 18 | 3 | ⬜ belum |
 | 20A ✔ | Buku tamu hari H: QR, tiket, check-in, PIN usher, antrean offline (layar sapa & PDF menyusul) | P2 | 13B | 3 | 🟡 sebagian |
 | 20B | Buku tamu hari H: souvenir, meja & menu, catat hadiah, laporan | P2 | 20A | 2 | ⛔ perintah pemilik |
 | 20C | Disposable camera + foto momen dari tiket | P2 | 20B | 1 | ⛔ perintah pemilik |
@@ -71,9 +71,9 @@ Total ±70 sesi. Urutan baca = urutan kerja yang disarankan.
 | 23 | Fitur lanjutan lain (live streaming, cover video, undangan gambar, filter IG, affiliate, event_type) | P2 | 13B | 4 | ⛔ perintah pemilik |
 | 24 | Hardening akhir: QA penuh docs/10, a11y, performa, RLS lintas tenant | P0 (pintu rilis) | semua | 2 | ✅ |
 
-> **Status per 2026-12-15**: Fase 0–15, 24–26D, 8A/8B selesai; 20A sebagian. Fase **20B/20C, 22,
-> 23, 27, 28** hanya dikerjakan **dengan perintah eksplisit pemilik proyek**. Antrean kerja nyata
-> ada di `docs/TUGAS-AKTIF.md` (Q1–Q9), bukan di tabel ini.
+> **Status per 2026-12-15** (dicek ulang terhadap `git log`): Fase 0–15, 13C, 24–26D, 8A/8B selesai;
+> 16 dan 20A sebagian. Fase **20B/20C, 22, 23, 27, 28** hanya dikerjakan **dengan perintah eksplisit
+> pemilik proyek**. Antrean kerja nyata ada di `docs/TUGAS-AKTIF.md`, bukan di tabel ini.
 
 Turunan P0 = **bisa dijual**: undangan + tema + katalog + dashboard + pembayaran + deploy.
 P1 = menaikkan nilai jual & mengurangi kerja manual. P2 = produk baru/add-on.
@@ -186,10 +186,13 @@ deskripsi, varian, daftar fitur, Coba langsung, Buat undangan), banner melayang 
 - **Tampilan**: tambah "Kustom lanjutan" (override token aman, reset, ekspor/impor JSON),
   background per section (Eksklusif+), cover foto/video.
 
-### Fase 13C — Tur, asisten, undo/redo (2 sesi, P1)
-- Tur onboarding bertahap (Lanjut/Cukup, sekali per fitur, bisa diulang dari Bantuan),
-  maskot asisten **orisinal** + tombol "Diam dulu", undo/redo ≥20 langkah untuk aksi desain,
-  status simpan konsisten, banner konflik `updated_at` (sudah ada) disambungkan ke UI.
+### Fase 13C — Tur, asisten, undo/redo — **SELESAI 2026-12-15**
+- Tur onboarding bertahap (Lanjut/Cukup, sekali per undangan, bisa diulang dari Bantuan),
+  asisten dengan maskot **orisinal** (SVG amplop bersayap daun) + tombol "Diam dulu",
+  undo/redo **30 langkah** untuk aksi desain (tombol + Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y),
+  status simpan konsisten, dan **riwayat versi** (snapshot saat aktivasi + manual, pulihkan versi).
+- Bukti: `9d7cf76`, `35aaab0`, `3c9108b`, `3f3c853`; migrasi `20261215100000_invitation_versions.sql`.
+- Banner konflik `updated_at` tetap seperti sebelumnya (belum diubah di fase ini).
 
 ### Fase 14 — Admin panel + rilis produksi (3 sesi, P0)
 - `/admin`: CRUD tema (publish, tier, badge, urutan, unggah mockup, statistik pemakaian),
@@ -206,9 +209,14 @@ deskripsi, varian, daftar fitur, Coba langsung, Buat undangan), banner melayang 
 - Sisa untuk fase lanjutan: level/poin dihitung dari data nyata (sekarang dari jumlah undangan aktif),
   etalase belum punya filter/foto karya vendor, komisi otomatis dari order klien (Fase 23).
 
-### Fase 16 — Tamu lanjutan (2 sesi, P1)
-- Kirim WhatsApp massal (template + antrean + jadwal kirim + pengingat), tamu private
-  (hanya terdaftar), kunci desain untuk vendor, versi per kelompok tamu lengkap (jadwal/bahasa/section).
+### Fase 16 — Tamu lanjutan (2 sesi, P1) — 🟡 sebagian
+- ✔ **Kirim WhatsApp massal tanpa gateway**: pilih banyak tamu → antrean satu per satu tombol
+  "Buka WhatsApp & tandai terkirim" (`wa.me`), template bisa diedit dengan variabel docs/08,
+  normalisasi `08xx` → `628xx`, status per tamu di database (migrasi `20261215090000_guest_wa_status.sql`,
+  RLS pemilik), tolak kirim ganda di server, serta **filter status** dan **tandai belum terkirim**.
+  Bukti: `f52199d`, `91698bd`, `0b57a9b`, e2e `wa-queue`.
+- ⬜ Sisa: jadwal kirim otomatis & pengingat RSVP, tamu private (hanya terdaftar, ditegakkan di
+  server), kunci desain untuk vendor, versi per kelompok tamu lengkap (jadwal/bahasa/section).
 
 ### Fase 17 — Bilingual penuh (2 sesi, P1)
 - Terjemah otomatis via LLM + edit per field, tampilan EN per section, i18n UI 100%
@@ -287,15 +295,15 @@ Legenda: ✔ sesuai dokumen · ◐ ada sebagian · ✗ belum ada.
 | Tampilan → Kustom lanjutan (override token, reset, ekspor/impor JSON) | ✗ | wajib | ✗ | 13B |
 | Tampilan → warna/font/intensitas/urutan-visibilitas/musik | ✔ `DesignControls`, `SectionSortable`, `MusicPicker` | sama | — | — |
 | Font picker menampilkan nama mempelai | ◐ daftar font ada, preview nama mempelai belum | wajib | ◐ | 13B |
-| Tamu → **9 kartu** + sub-halaman (Daftar tamu, Private, Versi, Kehadiran, Buku tamu, Meja & Menu, Hadiah, Ucapan, Disposable camera) | ✗ satu halaman `GuestManager` (tabel/import/grup/link WA) | 9 kartu | ✗ | 13B (Private/Versi 16, Meja/Disposable 20) |
+| Tamu → **9 kartu** + sub-halaman (Daftar tamu, Private, Versi, Kehadiran, Buku tamu, Meja & Menu, Hadiah, Ucapan, Disposable camera) | ✔ `GuestsCards` (9 kartu + badge paket); Buku tamu bertaut ke `/checkin`, sisanya halaman penjelasan | 9 kartu | ✔ | 13B (Private/Versi 16, Meja/Disposable 20) |
 | Pengaturan → Latar musik (cari, putar, Pasang, lagu sendiri, tanpa musik, disclaimer) | ◐ `MusicPicker` (pustaka + unggah Premium+) ada di tab Tampilan; berkas MP3 belum ada | sub-menu sendiri | ◐ | 13B + aset musik |
 | Pengaturan → Bahasa (ID/EN, terjemah ulang, edit per field) | ◐ pilihan `lang` saja | terjemah otomatis | ◐ | 17 |
 | Pengaturan → Lainnya (slug, zona waktu, privasi, kunci nama panggilan, duplikat, hapus, ekspor, **riwayat & cadangan**) | ◐ slug/zona waktu/privasi/duplikat/hapus ada; kunci nama, ekspor, riwayat versi belum | lengkap | ◐ | 13B/13C |
 | Ekstra (Reveal Date, Custom domain, Filter IG, Affiliate) | ✗ `ComingSoon` | 4 kartu | ✗ | 13B (domain 18, reveal 21) |
-| Bantuan (FAQ cari, panduan, ulang tur, WA, lapor bug) | ✗ `ComingSoon` | lengkap | ✗ | 13B |
-| Tur onboarding + asisten maskot orisinal | ✗ | wajib, bisa diulang | ✗ | 13C |
-| Undo/redo 20 langkah + status simpan + banner konflik | ◐ autosave & optimistic lock ada; undo/redo belum | wajib | ◐ | 13C |
-| Aksesibilitas: keyboard, kontras AA, tap ≥44px | ◐ belum diaudit | wajib | ◐ | 13C + 24 |
+| Bantuan (FAQ cari, panduan, ulang tur, WA, lapor bug) | ✔ `HelpPanel` + tombol "Ulangi tur dasbor" | lengkap | ✔ | 13B/13C |
+| Tur onboarding + asisten maskot orisinal | ✔ `DashboardTour` (6 langkah, Lanjut/Cukup, sekali per undangan) + `DashboardAssistant` bermaskot SVG orisinal | wajib, bisa diulang | ✔ | 13C ✔ |
+| Undo/redo 20 langkah + status simpan + banner konflik | ✔ autosave + optimistic lock; undo/redo 30 langkah (tombol & Ctrl+Z). Banner konflik sudah ada | wajib | ✔ | 13C ✔ |
+| Aksesibilitas: keyboard, kontras AA, tap ≥44px | ◐ e2e 360–430px tanpa overflow, tap ≥44px, nama aksesibel, reduced-motion pada tur/asisten; audit menyeluruh belum | wajib | ◐ | 13C + 24 |
 | Seluruh teks UI lewat i18n | ◐ sebagian string masih hardcode Indonesia | wajib | ◐ | 17 |
 
 ### 4.2 Website marketing — docs/14
