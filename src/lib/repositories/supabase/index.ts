@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CheckinEntryDTO, PlanChangeDTO, VendorDTO, VendorPriceDTO } from '@/types/dto';
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
+import { VERSION_LIMIT } from '@/lib/invitations/versions';
 import {
   guestByCodeRowSchema,
   guestRowSchema,
@@ -794,7 +795,7 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           .select('*')
           .eq('invitation_id', invitationId)
           .order('created_at', { ascending: false })
-          .limit(50);
+          .limit(VERSION_LIMIT);
         if (error) throw toRepositoryError(error);
         return invitationVersionRowSchema
           .array()

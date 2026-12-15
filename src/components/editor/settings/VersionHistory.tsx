@@ -3,13 +3,17 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { restoreVersionAction, saveVersionAction } from '@/features/invitations/version-actions';
+import { getTranslator } from '@/lib/i18n';
+import { VERSION_LIMIT } from '@/lib/invitations/versions';
 import type { InvitationVersionDTO } from '@/types/dto';
 
-const KIND_LABEL: Record<InvitationVersionDTO['kind'], string> = {
-  activation: 'Saat aktif',
-  manual: 'Manual',
-  restore: 'Cadangan pemulihan',
-};
+const t = getTranslator('id');
+
+const KIND_LABEL_KEY = {
+  activation: 'dash.versions.kindActivation',
+  manual: 'dash.versions.kindManual',
+  restore: 'dash.versions.kindRestore',
+} as const;
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -21,8 +25,9 @@ function formatDate(value: string): string {
 }
 
 /**
- * Riwayat versi sederhana (Fase 13C): simpan cuplikan isi/desain kapan saja,
- * lihat daftar, dan pulihkan. Data tamu tidak tersentuh.
+ * Riwayat versi sederhana (Fase 13C, docs/15 §5): simpan cuplikan isi/desain
+ * kapan saja, lihat daftar (maks 20 per undangan), dan pulihkan dengan
+ * konfirmasi. Data tamu tidak tersentuh.
  */
 export function VersionHistory({
   invitationId,
@@ -41,7 +46,10 @@ export function VersionHistory({
       const result = await saveVersionAction({ invitationId, label: label.trim() || undefined });
       setNotice({
         tone: result.status === 'success' ? 'ok' : 'error',
-        text: result.message ?? (result.status === 'success' ? 'Versi tersimpan.' : 'Gagal.'),
+        text:
+          result.status === 'success'
+            ? t('dash.versions.saved')
+            : (result.message ?? t('dash.versions.failedSave')),
       });
       if (result.status === 'success') setLabel('');
       router.refresh();
@@ -50,14 +58,17 @@ export function VersionHistory({
 
   const restore = (version: InvitationVersionDTO): void => {
     const ok = window.confirm(
-      `Pulihkan versi "${version.label}" (${formatDate(version.createdAt)})? Isi dan desain saat ini akan disimpan lebih dulu sebagai "Sebelum dipulihkan".`,
+      t('dash.versions.confirm', { label: version.label, date: formatDate(version.createdAt) }),
     );
     if (!ok) return;
     startTransition(async () => {
       const result = await restoreVersionAction({ invitationId, versionId: version.id });
       setNotice({
         tone: result.status === 'success' ? 'ok' : 'error',
-        text: result.message ?? 'Selesai.',
+        text:
+          result.status === 'success'
+            ? t('dash.versions.restored')
+            : (result.message ?? t('dash.versions.failedRestore')),
       });
       router.refresh();
     });
@@ -71,24 +82,24 @@ export function VersionHistory({
     >
       <div>
         <h2 id="version-history-title" className="text-sm font-semibold">
-          Riwayat versi
+          {t('dash.versions.title')}
         </h2>
-        <p className="text-muted text-[0.7rem]">
-          Simpan cuplikan isi dan desain, lalu pulihkan kapan saja. Daftar tamu, ucapan, dan pesanan
-          tidak ikut berubah.
+        <p className="text-muted text-[0.7rem]">{t('dash.versions.hint')}</p>
+        <p className="text-muted mt-1 text-[0.65rem]">
+          {t('dash.versions.limit', { count: VERSION_LIMIT })}
         </p>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="version-label">
-          Nama versi (opsional)
+          {t('dash.versions.labelAria')}
         </label>
         <input
           id="version-label"
           value={label}
           maxLength={80}
           onChange={(event) => setLabel(event.target.value)}
-          placeholder="Nama versi, mis. Sebelum ganti tema"
+          placeholder={t('dash.versions.labelPlaceholder')}
           data-testid="version-label"
           className="min-h-11 w-full rounded-xl border border-black/10 px-3 text-sm"
         />
@@ -99,7 +110,7 @@ export function VersionHistory({
           data-testid="version-save"
           className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white disabled:opacity-50"
         >
-          {pending ? 'Menyimpan…' : 'Simpan versi sekarang'}
+          {pending ? t('dash.versions.saving') : t('dash.versions.save')}
         </button>
       </div>
 
@@ -118,7 +129,7 @@ export function VersionHistory({
 
       {versions.length === 0 ? (
         <p className="text-muted text-[0.72rem]" data-testid="version-empty">
-          Belum ada versi. Versi otomatis dibuat saat undangan aktif, atau simpan manual di atas.
+          {t('dash.versions.empty')}
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -131,7 +142,7 @@ export function VersionHistory({
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold">{version.label}</p>
                 <p className="text-muted text-[0.65rem]">
-                  {KIND_LABEL[version.kind]} · {formatDate(version.createdAt)}
+                  {t(KIND_LABEL_KEY[version.kind])} · {formatDate(version.createdAt)}
                 </p>
               </div>
               <button
@@ -141,7 +152,7 @@ export function VersionHistory({
                 data-testid="version-restore"
                 className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-[0.7rem] font-medium disabled:opacity-50"
               >
-                Pulihkan
+                {t('dash.versions.restore')}
               </button>
             </li>
           ))}

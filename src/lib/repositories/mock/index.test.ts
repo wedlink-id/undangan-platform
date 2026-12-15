@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { VERSION_LIMIT } from '@/lib/invitations/versions';
 import { createMockRepositories } from '@/lib/repositories/mock';
 import { RepositoryError } from '@/lib/repositories/types';
 import {
@@ -592,6 +593,21 @@ describe('riwayat versi undangan (Q4)', () => {
     expect(
       (await repo.versions.list(client, invitation.id)).some((v) => v.kind === 'restore'),
     ).toBe(true);
+  });
+
+  it('menyimpan paling banyak 20 versi per undangan', async () => {
+    const repo = createMockRepositories();
+    const invitations = await repo.invitations.list(client);
+    const invitation = invitations[0]!;
+
+    let lastId = '';
+    for (let index = 0; index < VERSION_LIMIT + 5; index += 1) {
+      lastId = (await repo.versions.create(client, invitation.id, { label: `Versi ${index}` })).id;
+    }
+
+    const list = await repo.versions.list(client, invitation.id);
+    expect(list).toHaveLength(VERSION_LIMIT);
+    expect(list.map((version) => version.id)).toContain(lastId);
   });
 
   it('tenant lain tidak bisa membaca atau memulihkan versi', async () => {

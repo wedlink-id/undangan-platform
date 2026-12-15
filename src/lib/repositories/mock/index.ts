@@ -1,4 +1,5 @@
 import { RepositoryError, type Repositories } from '@/lib/repositories/types';
+import { VERSION_LIMIT } from '@/lib/invitations/versions';
 import type {
   AdminActionDTO,
   CheckinEntryDTO,
@@ -114,6 +115,24 @@ export function createMockRepositories(): Repositories {
   const orders: OrderDTO[] = [];
   const versions: InvitationVersionDTO[] = [];
 
+  /** Jaga maksimal VERSION_LIMIT versi per undangan (mirror trigger DB). */
+  function pruneVersions(invitationId: string): void {
+    const own = versions.filter((version) => version.invitationId === invitationId);
+    if (own.length <= VERSION_LIMIT) return;
+    const keep = new Set(
+      [...own]
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+        .slice(0, VERSION_LIMIT)
+        .map((version) => version.id),
+    );
+    for (let index = versions.length - 1; index >= 0; index -= 1) {
+      const version = versions[index]!;
+      if (version.invitationId === invitationId && !keep.has(version.id)) {
+        versions.splice(index, 1);
+      }
+    }
+  }
+
   function vendorOf(actor: RepoActor): VendorDTO | null {
     return vendors.find((vendor) => vendor.id === actor.id) ?? null;
   }
@@ -177,6 +196,7 @@ export function createMockRepositories(): Repositories {
           createdAt: new Date().toISOString(),
         };
         versions.push(version);
+        pruneVersions(invitationId);
         return clone(version);
       },
 
@@ -211,6 +231,7 @@ export function createMockRepositories(): Repositories {
           },
           createdAt: new Date().toISOString(),
         });
+        pruneVersions(invitation.id);
         invitation.content = clone(version.snapshot.content);
         invitation.design = clone(version.snapshot.design);
         if (version.snapshot.themeSlug) invitation.themeSlug = version.snapshot.themeSlug;
