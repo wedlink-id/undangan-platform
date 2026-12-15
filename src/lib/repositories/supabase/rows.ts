@@ -3,6 +3,8 @@ import type {
   GuestDTO,
   GuestGroupDTO,
   InvitationDTO,
+  InvitationSnapshot,
+  InvitationVersionDTO,
   OrderDTO,
   PlanRecord,
   ProfileDTO,
@@ -117,23 +119,57 @@ export function toInvitationDTO(row: InvitationRow): InvitationDTO {
   };
 }
 
-/** Hasil RPC public_invitation (kolom aman saja, tanpa owner). */
-export const publicInvitationRowSchema = invitationRowSchema
-  .omit({
-    owner_id: true,
-    trial_ends_at: true,
-    activated_at: true,
-    created_at: true,
-    updated_at: true,
-  })
-  .extend({
-    /** Kolom vendor dari RPC public_invitation (boleh null). */
-    vendor_slug: z.string().nullish(),
-    vendor_name: z.string().nullish(),
-    vendor_logo_url: z.string().nullish(),
-    vendor_instagram: z.string().nullish(),
-    vendor_whatsapp: z.string().nullish(),
-  });
+export const invitationVersionRowSchema = z.object({
+  id: z.string(),
+  invitation_id: z.string(),
+  label: z.string(),
+  kind: z.enum(['activation', 'manual', 'restore']),
+  snapshot: z.unknown(),
+  created_at: z.string(),
+});
+
+export type InvitationVersionRow = z.infer<typeof invitationVersionRowSchema>;
+
+export function toInvitationVersionDTO(row: InvitationVersionRow): InvitationVersionDTO {
+  const snapshot = row.snapshot as Partial<InvitationSnapshot> | null;
+  return {
+    id: row.id,
+    invitationId: row.invitation_id,
+    label: row.label,
+    kind: row.kind,
+    snapshot: {
+      content: contentSchema.parse(snapshot?.content ?? {}) as InvitationContent,
+      design: designSchema.parse(snapshot?.design ?? {}),
+      themeSlug: typeof snapshot?.themeSlug === 'string' ? snapshot.themeSlug : '',
+      sectionOrder: Array.isArray(snapshot?.sectionOrder)
+        ? snapshot.sectionOrder.filter((item): item is string => typeof item === 'string')
+        : [],
+      sectionVisible:
+        snapshot?.sectionVisible && typeof snapshot.sectionVisible === 'object'
+          ? (snapshot.sectionVisible as Record<string, boolean>)
+          : {},
+    },
+    createdAt: row.created_at,
+  };
+}
+
+/** Hasil RPC public_invitation (kolom aman saja, tanpa owner). */ export const publicInvitationRowSchema =
+  invitationRowSchema
+    .omit({
+      owner_id: true,
+      trial_ends_at: true,
+      activated_at: true,
+      created_at: true,
+      updated_at: true,
+    })
+    .extend({
+      /** Kolom vendor dari RPC public_invitation (boleh null). */
+      vendor_slug: z.string().nullish(),
+      vendor_name: z.string().nullish(),
+      vendor_logo_url: z.string().nullish(),
+      vendor_instagram: z.string().nullish(),
+      vendor_whatsapp: z.string().nullish(),
+    });
 
 export type PublicInvitationRow = z.infer<typeof publicInvitationRowSchema>;
 

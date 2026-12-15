@@ -60,6 +60,27 @@ export interface InvitationDTO {
   consentAt?: string | null;
 }
 
+/** Cuplikan isi undangan untuk riwayat versi (tanpa data tamu). */
+export interface InvitationSnapshot {
+  content: InvitationContent;
+  design: InvitationDesign;
+  themeSlug: string;
+  sectionOrder: string[];
+  sectionVisible: Record<string, boolean>;
+}
+
+export type InvitationVersionKind = 'activation' | 'manual' | 'restore';
+
+/** Satu titik riwayat isi undangan (Fase 13C). */
+export interface InvitationVersionDTO {
+  id: string;
+  invitationId: string;
+  label: string;
+  kind: InvitationVersionKind;
+  snapshot: InvitationSnapshot;
+  createdAt: string;
+}
+
 /** Satu kartu di blok "Dipakai oleh" (hanya kolom aman, tanpa data tamu). */
 export interface PortfolioItemDTO {
   slug: string;

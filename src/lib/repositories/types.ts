@@ -5,6 +5,8 @@ import type {
   CheckinMethod,
   GuestDTO,
   InvitationDTO,
+  InvitationVersionDTO,
+  InvitationVersionKind,
   Lang,
   OrderDTO,
   OrderKind,
@@ -452,8 +454,24 @@ export interface VendorRepository {
   isSlugAvailable(slug: string): Promise<boolean>;
 }
 
+export interface InvitationVersionRepository {
+  /** Riwayat versi terbaru lebih dulu (maks 50). */
+  list(actor: RepoActor, invitationId: string): Promise<InvitationVersionDTO[]>;
+  /** Simpan cuplikan isi undangan saat ini sebagai versi baru. */
+  create(
+    actor: RepoActor,
+    invitationId: string,
+    input: { label?: string; kind?: InvitationVersionKind },
+  ): Promise<InvitationVersionDTO>;
+  /** Buat versi "Saat aktif" sekali saja bila belum ada (dipanggil saat aktivasi). */
+  ensureActivationVersion(actor: RepoActor, invitationId: string): Promise<void>;
+  /** Pulihkan isi undangan dari versi; versi "sebelum dipulihkan" ikut disimpan. */
+  restore(actor: RepoActor, versionId: string): Promise<InvitationDTO>;
+}
+
 export interface Repositories {
   invitations: InvitationRepository;
+  versions: InvitationVersionRepository;
   guests: GuestRepository;
   wishes: WishRepository;
   guestGroups: GuestGroupRepository;

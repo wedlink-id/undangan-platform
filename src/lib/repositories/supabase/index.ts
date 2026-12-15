@@ -5,6 +5,7 @@ import {
   guestByCodeRowSchema,
   guestRowSchema,
   invitationRowSchema,
+  invitationVersionRowSchema,
   orderRowSchema,
   planRowSchema,
   profileRowSchema,
@@ -12,6 +13,7 @@ import {
   themeRowSchema,
   toGuestDTO,
   toInvitationDTO,
+  toInvitationVersionDTO,
   toOrderDTO,
   toOrderStatus,
   toPlanRecord,
@@ -782,6 +784,137 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           checkedIn: rows.length,
           totalPax: rows.reduce((total, row) => total + Number(row.pax ?? 0), 0),
         };
+      },
+    },
+
+    versions: {
+      async list(_actor, invitationId) {
+        const { data, error } = await client
+          .from('invitation_versions')
+          .select('*')
+          .eq('invitation_id', invitationId)
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (error) throw toRepositoryError(error);
+        return invitationVersionRowSchema
+          .array()
+          .parse(data ?? [])
+          .map(toInvitationVersionDTO);
+      },
+
+      async create(actor, invitationId, input) {
+        const { data: current, error: currentError } = await client
+          .from('invitations')
+          .select('*')
+          .eq('id', invitationId)
+          .maybeSingle();
+        if (currentError) throw toRepositoryError(currentError);
+        if (!current) throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+        const row = invitationRowSchema.parse(current);
+        const { data, error } = await client
+          .from('invitation_versions')
+          .insert({
+            invitation_id: invitationId,
+            label: input.label?.trim() || 'Simpan manual',
+            kind: input.kind ?? 'manual',
+            snapshot: {
+              content: row.content ?? {},
+              design: row.design ?? {},
+              themeSlug: row.theme_slug,
+              sectionOrder: row.section_order,
+              sectionVisible: row.section_visible ?? {},
+            },
+            created_by: actor.id,
+          })
+          .select('*')
+          .single();
+        if (error) throw toRepositoryError(error);
+        return toInvitationVersionDTO(invitationVersionRowSchema.parse(data));
+      },
+
+      async ensureActivationVersion(actor, invitationId) {
+        const { count, error: countError } = await client
+          .from('invitation_versions')
+          .select('id', { count: 'exact', head: true })
+          .eq('invitation_id', invitationId)
+          .eq('kind', 'activation');
+        if (countError) throw toRepositoryError(countError);
+        if ((count ?? 0) > 0) return;
+
+        const { data, error } = await client
+          .from('invitations')
+          .select('id, status, content, design, theme_slug, section_order, section_visible')
+          .eq('id', invitationId)
+          .maybeSingle();
+        if (error) throw toRepositoryError(error);
+        if (!data || data.status !== 'active') return;
+
+        const { error: insertError } = await client.from('invitation_versions').insert({
+          invitation_id: invitationId,
+          label: 'Saat undangan aktif',
+          kind: 'activation',
+          snapshot: {
+            content: data.content ?? {},
+            design: data.design ?? {},
+            themeSlug: data.theme_slug,
+            sectionOrder: data.section_order ?? [],
+            sectionVisible: data.section_visible ?? {},
+          },
+          created_by: actor.id,
+        });
+        // Bentrok unik bukan masalah: versi aktivasi sudah dibuat tab lain.
+        if (insertError && insertError.code !== '23505') throw toRepositoryError(insertError);
+      },
+
+      async restore(actor, versionId) {
+        const { data: versionRow, error: versionError } = await client
+          .from('invitation_versions')
+          .select('*')
+          .eq('id', versionId)
+          .maybeSingle();
+        if (versionError) throw toRepositoryError(versionError);
+        if (!versionRow) throw new RepositoryError('Versi tidak ditemukan.', 'not_found');
+        const version = toInvitationVersionDTO(invitationVersionRowSchema.parse(versionRow));
+
+        const { data: current, error: currentError } = await client
+          .from('invitations')
+          .select('*')
+          .eq('id', version.invitationId)
+          .maybeSingle();
+        if (currentError) throw toRepositoryError(currentError);
+        if (!current) throw new RepositoryError('Undangan tidak ditemukan.', 'not_found');
+        const row = invitationRowSchema.parse(current);
+
+        // Simpan keadaan sebelum dipulihkan supaya pemulihan pun bisa dibatalkan.
+        const { error: backupError } = await client.from('invitation_versions').insert({
+          invitation_id: version.invitationId,
+          label: 'Sebelum dipulihkan',
+          kind: 'restore',
+          snapshot: {
+            content: row.content ?? {},
+            design: row.design ?? {},
+            themeSlug: row.theme_slug,
+            sectionOrder: row.section_order,
+            sectionVisible: row.section_visible ?? {},
+          },
+          created_by: actor.id,
+        });
+        if (backupError) throw toRepositoryError(backupError);
+
+        const { data: updated, error: updateError } = await client
+          .from('invitations')
+          .update({
+            content: version.snapshot.content,
+            design: version.snapshot.design,
+            theme_slug: version.snapshot.themeSlug || row.theme_slug,
+            section_order: version.snapshot.sectionOrder,
+            section_visible: version.snapshot.sectionVisible,
+          })
+          .eq('id', version.invitationId)
+          .select('*')
+          .single();
+        if (updateError) throw toRepositoryError(updateError);
+        return toInvitationDTO(invitationRowSchema.parse(updated));
       },
     },
 

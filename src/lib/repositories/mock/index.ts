@@ -5,6 +5,7 @@ import type {
   GuestDTO,
   GuestGroupDTO,
   InvitationDTO,
+  InvitationVersionDTO,
   OrderDTO,
   PlanChangeDTO,
   PlanRecord,
@@ -111,6 +112,7 @@ export function createMockRepositories(): Repositories {
   const planChanges: PlanChangeDTO[] = [];
   const adminLog: AdminActionDTO[] = [];
   const orders: OrderDTO[] = [];
+  const versions: InvitationVersionDTO[] = [];
 
   function vendorOf(actor: RepoActor): VendorDTO | null {
     return vendors.find((vendor) => vendor.id === actor.id) ?? null;
@@ -147,6 +149,78 @@ export function createMockRepositories(): Repositories {
   }
 
   const repositories: Repositories = {
+    versions: {
+      async list(actor, invitationId) {
+        assertInvitationAccess(actor, invitationId);
+        return clone(
+          versions
+            .filter((version) => version.invitationId === invitationId)
+            .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+            .slice(0, 50),
+        );
+      },
+
+      async create(actor, invitationId, input) {
+        const invitation = assertInvitationAccess(actor, invitationId);
+        const version: InvitationVersionDTO = {
+          id: crypto.randomUUID(),
+          invitationId,
+          label: input.label?.trim() || 'Simpan manual',
+          kind: input.kind ?? 'manual',
+          snapshot: {
+            content: clone(invitation.content),
+            design: clone(invitation.design),
+            themeSlug: invitation.themeSlug,
+            sectionOrder: [...invitation.sectionOrder],
+            sectionVisible: { ...invitation.sectionVisible },
+          },
+          createdAt: new Date().toISOString(),
+        };
+        versions.push(version);
+        return clone(version);
+      },
+
+      async ensureActivationVersion(actor, invitationId) {
+        const invitation = assertInvitationAccess(actor, invitationId);
+        if (invitation.status !== 'active') return;
+        if (versions.some((v) => v.invitationId === invitationId && v.kind === 'activation')) {
+          return;
+        }
+        await this.create(actor, invitationId, {
+          label: 'Saat undangan aktif',
+          kind: 'activation',
+        });
+      },
+
+      async restore(actor, versionId) {
+        const version = versions.find((item) => item.id === versionId);
+        if (!version) throw new RepositoryError('Versi tidak ditemukan.', 'not_found');
+        const invitation = assertInvitationAccess(actor, version.invitationId);
+        // Simpan keadaan sekarang agar pemulihan bisa dibatalkan.
+        versions.push({
+          id: crypto.randomUUID(),
+          invitationId: invitation.id,
+          label: 'Sebelum dipulihkan',
+          kind: 'restore',
+          snapshot: {
+            content: clone(invitation.content),
+            design: clone(invitation.design),
+            themeSlug: invitation.themeSlug,
+            sectionOrder: [...invitation.sectionOrder],
+            sectionVisible: { ...invitation.sectionVisible },
+          },
+          createdAt: new Date().toISOString(),
+        });
+        invitation.content = clone(version.snapshot.content);
+        invitation.design = clone(version.snapshot.design);
+        if (version.snapshot.themeSlug) invitation.themeSlug = version.snapshot.themeSlug;
+        invitation.sectionOrder = [...version.snapshot.sectionOrder];
+        invitation.sectionVisible = { ...version.snapshot.sectionVisible };
+        invitation.updatedAt = new Date().toISOString();
+        return clone(invitation);
+      },
+    },
+
     moderation: {
       async listWords() {
         return [...blockedWords].sort();

@@ -555,3 +555,56 @@ describe('status WhatsApp per tamu (Q2)', () => {
     ).rejects.toThrow(RepositoryError);
   });
 });
+
+describe('riwayat versi undangan (Q4)', () => {
+  const client = { id: CLIENT_ID, role: 'client' as const };
+
+  it('menyimpan versi manual, versi aktivasi sekali, dan memulihkan tanpa menghapus tamu', async () => {
+    const repo = createMockRepositories();
+    const invitations = await repo.invitations.list(client);
+    const invitation = invitations.find((item) => item.status === 'active') ?? invitations[0]!;
+    const guestsBefore = await repo.guests.list(client, invitation.id);
+
+    const manual = await repo.versions.create(client, invitation.id, { label: 'Sebelum ganti' });
+    expect(manual.kind).toBe('manual');
+    expect((await repo.versions.list(client, invitation.id)).map((v) => v.id)).toContain(manual.id);
+
+    await repo.versions.ensureActivationVersion(client, invitation.id);
+    await repo.versions.ensureActivationVersion(client, invitation.id);
+    const activation = (await repo.versions.list(client, invitation.id)).filter(
+      (v) => v.kind === 'activation',
+    );
+    expect(activation).toHaveLength(1);
+
+    const before = await repo.invitations.get(client, invitation.id);
+    await repo.invitations.updateContent(client, invitation.id, {
+      ...before!.content,
+      couple: {
+        ...before!.content.couple,
+        bride: { ...before!.content.couple.bride, name: 'BERUBAH' },
+      },
+    });
+    const restored = await repo.versions.restore(client, manual.id);
+    expect(restored.content.couple.bride.name).toBe(before!.content.couple.bride.name);
+
+    const afterGuests = await repo.guests.list(client, invitation.id);
+    expect(afterGuests).toHaveLength(guestsBefore.length);
+    expect(
+      (await repo.versions.list(client, invitation.id)).some((v) => v.kind === 'restore'),
+    ).toBe(true);
+  });
+
+  it('tenant lain tidak bisa membaca atau memulihkan versi', async () => {
+    const repo = createMockRepositories();
+    const invitations = await repo.invitations.list(client);
+    const invitation = invitations[0]!;
+    const version = await repo.versions.create(client, invitation.id, { label: 'Milik A' });
+
+    await expect(
+      repo.versions.list({ id: CLIENT_B_ID, role: 'client' }, invitation.id),
+    ).rejects.toThrow(RepositoryError);
+    await expect(
+      repo.versions.restore({ id: CLIENT_B_ID, role: 'client' }, version.id),
+    ).rejects.toThrow(RepositoryError);
+  });
+});
