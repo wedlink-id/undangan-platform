@@ -763,3 +763,21 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Catatan: suite e2e default berjalan di mode mock. Di mesin ini `.env.local` berisi kredensial staging, jadi uji
   mock dijalankan dengan memindahkan `.env.local` sementara ke `tmp/` lalu memulihkannya (bukan dihapus/komit).
 - Belum: jadwal kirim otomatis dan pengingat RSVP (Q5); status baca WhatsApp tidak tersedia tanpa API.
+
+## Q3 - Verifikasi staging terhadap database sungguhan (2026-12-15)
+- Migrasi: `supabase migration list` ke database staging menunjukkan **19 lokal = 19 remote, 0 pending**.
+  Tiga migrasi yang sebelumnya belum dipastikan kini terpasang: `20260604090000_storage_buckets`,
+  `20260605090000_storage_buckets_fix`, `20260610000000_checkin_usher`, ditambah
+  `20261215090000_guest_wa_status` (Q2).
+- `pnpm test:integration` terhadap staging: **12/12 pemeriksaan lulus** (REST + plans, bucket publik/privat,
+  unggah publik + URL publik 200, privat menolak URL publik 400 tetapi signed URL 200, admin API membuat user,
+  profil otomatis role=client, login, RLS profil sendiri).
+- `tests/e2e/staging-real.spec.ts` (E2E_STAGING=1, build produksi lokal `pnpm start`, workers=1): **9/9 lulus**
+  (registrasi+konfirmasi, reset kata sandi, onboarding tanpa kata sandi, unggah foto ke bucket publik, magic link,
+  order + bukti transfer, admin membaca bukti lewat signed URL, isolasi tenant A/B, logout).
+- Catatan jujur: percobaan pertama E2E staging dengan `pnpm dev` gagal karena dev server kehabisan memori
+  (`RangeError: Array buffer allocation failed`) saat kompilasi halaman register; diulang memakai `pnpm build` +
+  `pnpm start` dan lulus. Bukan bug aplikasi, tetapi keterbatasan mesin pengembang.
+- Data uji dibersihkan: 5 akun `stg-*@example.com` dihapus lewat Admin API, 1 undangan uji + 2 berkas media
+  (public/private) dihapus. Sisa undangan uji: 0.
+- Tidak ada produksi yang disentuh; target hanya project staging `paksqeozpqruxzjosqff`.

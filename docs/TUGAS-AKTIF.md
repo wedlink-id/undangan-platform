@@ -53,7 +53,9 @@ Remote: `https://github.com/wedlink-id/undangan-platform.git` (branch `main`).
 > `setGuestWaStatusAction`, panel antrean di tab WhatsApp. Unit 664 lulus, e2e `wa-queue` 8 lulus,
 > `guests` 13 lulus + 1 skip.
 
-## [ ] Q3 — Verifikasi staging: pastikan 3 migrasi terbaru (storage_buckets, storage_buckets_fix, checkin_usher) dan migrasi baru Q2 sudah diterapkan di staging; jalankan pnpm test:integration dan tests/e2e/staging-real.spec.ts terhadap STAGING saja (tolak produksi). Laporkan hasil apa adanya, perbaiki akar masalah lewat migrasi baru. Hapus data uji sesudahnya.
+## [x] Q3 — Verifikasi staging: pastikan 3 migrasi terbaru (storage_buckets, storage_buckets_fix, checkin_usher) dan migrasi baru Q2 sudah diterapkan di staging; jalankan pnpm test:integration dan tests/e2e/staging-real.spec.ts terhadap STAGING saja (tolak produksi). Laporkan hasil apa adanya, perbaiki akar masalah lewat migrasi baru. Hapus data uji sesudahnya.
+> Selesai 2026-12-15. 19/19 migrasi terpasang (0 pending), integration 12/12 lulus, staging E2E 9/9 lulus,
+> data uji (5 akun, 1 undangan, 2 berkas) dihapus.
 
 ## [ ] Q4 — Fase 13C: tur onboarding bertahap (Lanjut/Cukup, sekali per fitur, bisa diulang dari Bantuan), asisten bantuan dengan maskot ORISINAL berupa SVG sederhana buatan sendiri (bukan burung hantu referensi), undo/redo minimal 20 langkah untuk aksi desain, riwayat versi sederhana (snapshot saat aktivasi dan manual, pulihkan versi). Aksesibilitas keyboard, kontras AA, reduced-motion, mobile 360–430px tanpa overflow. >>> BERHENTI dan lapor setelah Q4 karena saya harus memeriksa tampilan.
 
