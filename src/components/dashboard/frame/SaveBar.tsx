@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { saveDraftAction } from '@/features/invitations/dashboard-actions';
 import { SaveIndicator } from '@/components/editor/SaveIndicator';
 import { getTranslator } from '@/lib/i18n';
@@ -28,7 +28,32 @@ export function SaveBar({
   const markSaving = useDraftStore((state) => state.markSaving);
   const markSaved = useDraftStore((state) => state.markSaved);
   const markError = useDraftStore((state) => state.markError);
+  const past = useDraftStore((state) => state.past);
+  const future = useDraftStore((state) => state.future);
+  const undo = useDraftStore((state) => state.undo);
+  const redo = useDraftStore((state) => state.redo);
   const [busy, setBusy] = useState(false);
+
+  // Pintasan papan tunjuk: Ctrl/Cmd+Z (undo), Ctrl/Cmd+Shift+Z atau Ctrl+Y (redo).
+  // Diabaikan saat fokus berada di kolom isian agar tidak menimpa undo bawaan.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+      } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [undo, redo]);
 
   const saveNow = async (): Promise<void> => {
     const current = useDraftStore.getState();
@@ -67,7 +92,33 @@ export function SaveBar({
 
       <div className="flex items-center gap-2">
         {canSave ? (
-          <SaveIndicator testId="save-bar-status" />
+          <>
+            <div className="flex items-center gap-1" role="group" aria-label="Urungkan atau ulangi">
+              <button
+                type="button"
+                onClick={undo}
+                disabled={past.length === 0}
+                data-testid="undo-button"
+                aria-label={`Urungkan (${past.length} langkah)`}
+                title="Urungkan (Ctrl+Z)"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-black/10 bg-white text-sm disabled:opacity-40"
+              >
+                <span aria-hidden="true">↶</span>
+              </button>
+              <button
+                type="button"
+                onClick={redo}
+                disabled={future.length === 0}
+                data-testid="redo-button"
+                aria-label={`Ulangi (${future.length} langkah)`}
+                title="Ulangi (Ctrl+Shift+Z)"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-black/10 bg-white text-sm disabled:opacity-40"
+              >
+                <span aria-hidden="true">↷</span>
+              </button>
+            </div>
+            <SaveIndicator testId="save-bar-status" />
+          </>
         ) : (
           <p className="text-muted text-[0.68rem]">{t('dash.save.auto')}</p>
         )}

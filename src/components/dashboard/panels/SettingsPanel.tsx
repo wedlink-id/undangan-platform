@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
-import { FeatureLinkCard, FeatureSoon } from '@/components/dashboard/panels/FeatureCard';
+import { requireSession } from '@/lib/auth/session';
+import { FeatureLinkCard } from '@/components/dashboard/panels/FeatureCard';
+import { VersionHistory } from '@/components/editor/settings/VersionHistory';
 import { MusicPicker } from '@/components/editor/appearance/MusicPicker';
 import { SettingsForms } from '@/components/editor/settings/SettingsForms';
 import { LanguageForm } from '@/components/dashboard/panels/LanguageForm';
@@ -69,12 +71,18 @@ export async function SettingsPanel({
   }
 
   if (formKey === 'lainnya') {
+    const session = await requireSession();
+    const versions = await (
+      await getUserRepositories()
+    ).versions
+      .list({ id: session.id, role: session.role }, invitation.id)
+      .catch(() => []);
     return (
       <div className="space-y-3">
         <header>
           <h1 className="font-display text-2xl">Lainnya</h1>
           <p className="text-muted text-sm">
-            Alamat undangan, zona waktu, privasi, duplikat, dan hapus undangan.
+            Alamat undangan, zona waktu, privasi, duplikat, hapus undangan, dan riwayat versi.
           </p>
         </header>
         <SettingsForms
@@ -83,17 +91,7 @@ export async function SettingsPanel({
           timezone={timezoneOf(invitation.content.countdown.timezone)}
           publicBaseUrl={env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}
         />
-        <FeatureSoon
-          testId="settings-history"
-          title="Riwayat & cadangan"
-          description="Versi otomatis setiap kali undangan diaktifkan, plus pemulihan versi lama."
-          bullets={[
-            'Setiap aktivasi menyimpan salinan isi undangan.',
-            'Pulihkan versi lama tanpa kehilangan data tamu.',
-            'Ekspor seluruh isi undangan sebagai berkas JSON.',
-          ]}
-          planLabel={planLabel}
-        />
+        <VersionHistory invitationId={invitation.id} versions={versions} />
       </div>
     );
   }

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { DashboardFrame } from '@/components/dashboard/frame/DashboardFrame';
 import { coupleTitle } from '@/lib/content/defaults';
 import { loadInvitationForDashboard, loadInvitationStats } from '@/features/invitations/load';
+import { getUserRepositories } from '@/lib/repositories/server';
 import { env } from '@/lib/env';
 import { preparationProgress, statusBanner } from '@/lib/invitations/draft';
 
@@ -29,6 +30,15 @@ export default async function InvitationDashboardLayout({
   const { inv } = await params;
   const { session, invitation } = await loadInvitationForDashboard(inv);
   if (!invitation) notFound();
+
+  // Versi "Saat undangan aktif" dibuat sekali, tanpa menghalangi render.
+  if (invitation.status === 'active') {
+    await (
+      await getUserRepositories()
+    ).versions
+      .ensureActivationVersion({ id: session.id, role: session.role }, invitation.id)
+      .catch(() => undefined);
+  }
 
   const stats = await loadInvitationStats(invitation, { id: session.id, role: session.role });
   const progress = preparationProgress(invitation.content);

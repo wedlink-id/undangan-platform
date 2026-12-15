@@ -5,6 +5,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { logoutAction } from '@/app/(auth)/actions';
 import { NavIcon } from '@/components/dashboard/icons';
+import { DashboardAssistant } from '@/components/dashboard/assistant/DashboardAssistant';
+import { DashboardTour } from '@/components/dashboard/assistant/DashboardTour';
 import { HeaderActions } from '@/components/dashboard/frame/HeaderActions';
 import { ProgressRing } from '@/components/dashboard/frame/ProgressRing';
 import { SaveBar } from '@/components/dashboard/frame/SaveBar';
@@ -298,6 +300,9 @@ export function DashboardFrame({
           })}
         </ul>
       </nav>
+
+      <DashboardTour invitationId={invitationId} autoStart={menu.key === 'dashboard'} />
+      <DashboardAssistant invitationId={invitationId} menuKey={menu.key} formKey={form.key} />
     </div>
   );
 }

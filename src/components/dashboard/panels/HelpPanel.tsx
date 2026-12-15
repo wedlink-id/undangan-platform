@@ -15,8 +15,8 @@ const GUIDE_LINKS = [
 ];
 
 /**
- * Panel Bantuan (docs/15 §7): pencarian FAQ, panduan, ulang tur (belum ada),
- * chat WhatsApp, dan lapor bug. Semua tautan nyata; tour ditandai belum aktif.
+ * Panel Bantuan (docs/15 §7): pencarian FAQ, panduan, ulang tur, chat WhatsApp,
+ * dan lapor bug. Semua tautan nyata; tombol "Ulangi tur" memicu tur dasbor.
  */
 export function HelpPanel({ formKey }: { formKey: string }) {
   const [query, setQuery] = useState('');
@@ -104,10 +104,19 @@ export function HelpPanel({ formKey }: { formKey: string }) {
               </li>
             ))}
           </ul>
-          <p className="text-muted mt-3 text-[0.68rem]">
-            Tur interaktif di dalam dashboard (onboarding bertahap) belum aktif; akan bisa diulang
-            dari halaman ini setelah fase berikutnya.
-          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('ud:tour:replay'))}
+              data-testid="help-replay-tour"
+              className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white"
+            >
+              Ulangi tur dasbor
+            </button>
+            <p className="text-muted text-[0.68rem]">
+              Tur 6 langkah: Tampilan, Konten, Tamu, Pengaturan, dan cara membatalkan perubahan.
+            </p>
+          </div>
         </section>
       ) : null}
 
