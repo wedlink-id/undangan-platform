@@ -11,6 +11,7 @@ import {
   QuoteForm,
   StoryForm,
 } from '@/components/editor/forms/content';
+import { EnglishForm } from '@/components/editor/forms/english';
 import { GalleryForm, GiftForm, LivestreamForm, VideoForm } from '@/components/editor/forms/media';
 import { cn } from '@/lib/utils';
 import { FEATURE_LABEL, SECTION_FEATURE, isSectionLocked } from '@/lib/plans/gating';
@@ -29,7 +30,8 @@ type FormKey =
   | 'dresscode'
   | 'closing'
   | 'cover'
-  | 'countdown';
+  | 'countdown'
+  | 'english';
 
 const TABS: Array<{ key: FormKey; label: string; section?: SectionKey }> = [
   { key: 'couple', label: 'Mempelai' },
@@ -44,6 +46,7 @@ const TABS: Array<{ key: FormKey; label: string; section?: SectionKey }> = [
   { key: 'dresscode', label: 'Dress Code' },
   { key: 'closing', label: 'Penutup' },
   { key: 'cover', label: 'Cover & Hero' },
+  { key: 'english', label: 'English (EN)' },
 ];
 
 export function SectionEditor({
@@ -143,6 +146,9 @@ export function SectionEditor({
                 {active === 'dresscode' ? <DresscodeForm {...props} /> : null}
                 {active === 'closing' ? <ClosingForm {...props} /> : null}
                 {active === 'cover' ? <CoverForm {...props} /> : null}
+                {active === 'english' ? (
+                  <EnglishForm bilingual={features.bilingual === true} />
+                ) : null}
               </>
             )}
           </section>
