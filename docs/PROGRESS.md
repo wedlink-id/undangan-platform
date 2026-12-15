@@ -950,3 +950,38 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Migrasi `20261215120000` diterapkan di **staging** (22/22). Tidak ada perintah ke produksi.
 - Terbuka: RLS tamu private diuji lewat repository mock dan server action, belum lewat E2E
   staging; kunci desain diuji lewat UI + unit aturan, belum lewat request server terpisah.
+
+## Fase 17 — bilingual ID/EN (2026-12-15)
+- **Field EN opsional per section**: `person.nameEn/fullEn`, `quote.textEn/sourceEn`,
+  `event.titleEn/venueEn/addressEn`, `storyItem.titleEn/textEn`, `closing.textEn`.
+  `localizeContent(content, lang)` merender EN bila bahasa undangan `en` **dan** field
+  terisi; kosong → fallback Indonesia (tidak pernah kosong). Dipakai halaman publik,
+  pratinjau, dan `ThemeRenderer` sehingga pengalih bahasa di dalam undangan ikut berubah.
+  `sanitizeContentForPlan` membuang field EN untuk paket tanpa `bilingual`
+  (Eksklusif ke atas) — gating di server, bukan UI.
+- **Editor English (EN)**: tab baru di `Konten undangan` (testid `content-tab-english`)
+  berisi semua field EN (mempelai, kutipan, acara, love story, penutup). Paket di bawah
+  Eksklusif melihat penjelasan `bilingual-locked`, bukan form.
+- **Tombol Terjemahkan**: `src/lib/translation/provider.ts` (`TRANSLATE_PROVIDER`,
+  `TRANSLATE_API_KEY`; adapter `deepl`/`openai` + `mock` deterministik). Tanpa kunci
+  adapter **nonaktif**: tidak ada panggilan keluar, UI menampilkan pesan cara mengaktifkan.
+  `translateContentAction` hanya mengembalikan teks (tidak menyimpan), gating bilingual di
+  server; hasil mengisi kolom EN dan masih bisa diedit sebelum tersimpan.
+- **Bahasa & OG**: metadata + `/api/og` memakai konten sesuai bahasa; `openGraph.locale`
+  `id_ID`/`en_US`, `alternateLocale`, dan `content-language`. `ThemeRenderer` menandai
+  `lang` pada root tema.
+- **i18n UI**: `scripts/i18n-scan.mjs` menghitung string Indonesia yang masih hardcode dan
+  `src/lib/i18n/hardcoded.test.ts` mengunci jumlahnya (ratchet, baseline
+  `src/lib/i18n/hardcoded-baseline.json`). Panel Versi grup sudah dipindah ke kunci.
+  **Belum 100%**: 331 kemunculan di 101 berkas masih hardcode (terbanyak
+  `editor/settings/SettingsForms.tsx` 15, `guests/GuestManager.tsx` 12,
+  `dashboard/panels/GuestsPanel.tsx` 10, `guests/WhatsAppPanel.tsx` 9,
+  `payments/ActivatePanel.tsx` 9). Jalur tema undangan sudah 0.
+- Uji: lint 0 error (1 warning lama), typecheck 0, unit **716 lulus / 74 berkas**
+  (baru: `content/localize` 6, `translation/provider` 8, `seo/metadata` 3, `i18n/hardcoded` 2),
+  e2e `bilingual` **12 lulus** (desktop + mobile 390); regresi `editor`, `guests`,
+  `group-versions`, `public-page`, `seo`, `dashboard-frame` **170 lulus + 2 skip**.
+  Build produksi sukses.
+- Terbuka/jujur: adapter DeepL/OpenAI hanya diuji dengan `fetch` tiruan — **belum
+  terverifikasi** ke layanan nyata (butuh kunci). Terjemahan otomatis tidak dijalankan di
+  staging. Sisa ekstraksi i18n UI seperti di atas.
