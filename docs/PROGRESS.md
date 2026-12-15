@@ -781,3 +781,33 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Data uji dibersihkan: 5 akun `stg-*@example.com` dihapus lewat Admin API, 1 undangan uji + 2 berkas media
   (public/private) dihapus. Sisa undangan uji: 0.
 - Tidak ada produksi yang disentuh; target hanya project staging `paksqeozpqruxzjosqff`.
+
+## Q4 - Fase 13C: tur onboarding, asisten maskot, undo/redo, riwayat versi (2026-12-15)
+- **Tur onboarding** (`DashboardAssistant`/`DashboardTour`): 6 langkah (Dasbor, Tampilan, Konten, Tamu,
+  Pengaturan, Simpan & urungkan) dengan tombol **Lanjut** dan **Cukup**; muncul sekali per undangan
+  (`localStorage ud:tour:{id}:v1`), bisa diulang dari **Bantuan → Panduan → Ulangi tur dasbor** atau dari
+  panel asisten; Esc menutup; non-modal (`pointer-events-none` pada wadah) agar tidak menghalangi kerja.
+- **Asisten bantuan** dengan maskot **ORISINAL** `Mascot.tsx`: amplop bersayap daun, dua warna tema,
+  garis tebal (bukan burung hantu/maskot produk lain). Tips mengikuti menu aktif (`menuKey`/`formKey` dari
+  kerangka dashboard + rute lama), tombol "Diam dulu" tersimpan, tombol mengambang **di atas bilah tab bawah**
+  supaya tidak tertutup navigasi di HP.
+- **Undo/redo**: `past`/`future` di `draft-store` (batas `HISTORY_LIMIT = 30` ≈ 30 langkah), tombol ↶/↷ di
+  bilah simpan dengan `aria-label` jumlah langkah, pintasan Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y (diabaikan
+  saat fokus di kolom isian). Berlaku untuk konten, desain, tema, dan urutan section.
+- **Riwayat versi**: tabel `invitation_versions` (migrasi `20261215100000_invitation_versions.sql`), RLS
+  `can_manage_invitation`, unik satu versi `activation` per undangan; snapshot otomatis saat undangan aktif,
+  simpan manual, dan pemulihan yang lebih dulu menyimpan "Sebelum dipulihkan". Data tamu/ucapan/order tidak
+  ikut tersalin.
+- Uji: lint 0 error (1 warning lama `no-console`), typecheck 0, unit **671 lulus / 66 berkas** (+7),
+  e2e baru `onboarding-assistant` **14/14 lulus** (desktop + mobile 390; termasuk 360px tanpa overflow,
+  reduced-motion, nama aksesibel, target sentuh ≥44px), e2e `dashboard-frame` **33 lulus + 1 skip**,
+  `dashboard` + `editor` lulus. Build produksi sukses (heap 4096; 6144 gagal saat RAM bebas mesin < 5 GB).
+- Migrasi Q4 diterapkan di **staging** lewat `pnpm db:push` (1 migrasi baru, non-produksi). Produksi tidak disentuh.
+- Dua bug nyata ditemukan tes dan diperbaiki: (1) tombol asisten di HP tertutup bilah tab bawah sehingga tidak
+  bisa diklik → dijadikan tombol mengambang; (2) tips asisten selalu jatuh ke teks umum saat URL memakai
+  `?menu=` → kini membaca menu/sub-menu aktif.
+- Dua ekspektasi e2e lama diperbarui agar jujur: kartu **Buku tamu** sudah bertaut ke `/checkin` (Fase 20A,
+  bukan "Segera hadir") dan Pengaturan → Lainnya menampilkan riwayat versi nyata, bukan kartu "Segera hadir".
+- Catatan jujur: uji e2e dijalankan pada repository **mock** (`.env.local` dipindah sementara ke `tmp/`), bukan
+  staging; verifikasi staging untuk fitur ini belum dilakukan (masuk Q9 bila diperlukan).
+- BERHENTI setelah Q4 sesuai instruksi pemilik (pemeriksaan tampilan).
