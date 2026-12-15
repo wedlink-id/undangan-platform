@@ -562,7 +562,8 @@
       "words": "Blocked words",
       "logs": "Action log",
       "reviews": "Reviews",
-      "back": "To dashboard"
+      "back": "To dashboard",
+      "vendorProgram": "Vendor program"
     },
     "summary": {
       "activeInvitations": "Active invitations",

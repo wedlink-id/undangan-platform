@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { formatRupiah } from '@/lib/marketing/plan-matrix';
-import { vendorProfit, VENDOR_LEVELS } from '@/lib/vendor/profit';
+import { vendorProfit } from '@/lib/vendor/profit';
+import { FALLBACK_LEVELS, type LevelConfig, type RewardConfig } from '@/lib/vendor/config';
 import type { PlanRecord } from '@/types/dto';
 
 /**
@@ -10,7 +11,18 @@ import type { PlanRecord } from '@/types/dto';
  * konfigurasi: harga paket (tabel `plans`), diskon level, biaya admin
  * pembayaran, dan poin reward — bukan angka tertulis di teks.
  */
-export function ProfitCalculator({ plans, adminFee }: { plans: PlanRecord[]; adminFee: number }) {
+export function ProfitCalculator({
+  plans,
+  adminFee,
+  levels = FALLBACK_LEVELS,
+  tiers,
+}: {
+  plans: PlanRecord[];
+  adminFee: number;
+  /** Konfigurasi level dari database (diubah super admin). */
+  levels?: LevelConfig[];
+  tiers?: RewardConfig[];
+}) {
   const [tier, setTier] = useState(plans[1]?.tier ?? plans[0]?.tier ?? 'premium');
   const plan = plans.find((item) => item.tier === tier) ?? plans[0];
   const [sellPrice, setSellPrice] = useState(plan ? Math.round(plan.price * 1.5) : 150000);
@@ -25,11 +37,13 @@ export function ProfitCalculator({ plans, adminFee }: { plans: PlanRecord[]; adm
         clientsPerMonth: clients,
         adminFee,
         paymentMode,
+        levels,
+        tiers,
       }),
-    [plan?.price, sellPrice, clients, adminFee, paymentMode],
+    [plan?.price, sellPrice, clients, adminFee, paymentMode, levels, tiers],
   );
 
-  const levelNow = VENDOR_LEVELS[0] ?? { label: 'Bronze', discountPct: 0 };
+  const levelNow = levels[0] ?? { label: 'Bronze', discountPct: 0 };
 
   return (
     <div className="grid gap-3 lg:grid-cols-[0.95fr_1.05fr]" data-testid="profit-calculator">

@@ -1,0 +1,97 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  activateInvitationAsVendor,
+  quoteVendorActivationAction,
+} from '@/features/vendor/activation-actions';
+import { formatRupiah } from '@/lib/payments/pricing';
+
+/**
+ * Tombol aktivasi dari sisi vendor (docs/17 §6): kuota → poin → sisa.
+ * Nominal selalu dihitung server; tombol hanya menampilkan hasilnya.
+ */
+export function VendorActivateButton({ invitationId }: { invitationId: string }) {
+  const router = useRouter();
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [quote, setQuote] = useState<{
+    modal: number;
+    quotaValue: number;
+    pointsUsed: number;
+    remainder: number;
+  } | null>(null);
+
+  const preview = async (): Promise<void> => {
+    setBusy(true);
+    const result = await quoteVendorActivationAction({ invitationId });
+    if (result.status === 'ok' && result.quote) {
+      setQuote({
+        modal: result.quote.modal,
+        quotaValue: result.quote.quotaValue,
+        pointsUsed: result.quote.pointsUsed,
+        remainder: result.quote.remainder,
+      });
+      setMessage(null);
+    } else {
+      setMessage(result.message ?? 'Tidak bisa menghitung tagihan.');
+    }
+    setBusy(false);
+  };
+
+  const activate = async (): Promise<void> => {
+    setBusy(true);
+    const result = await activateInvitationAsVendor({ invitationId, paymentMode: 'manual' });
+    setMessage(result.message ?? null);
+    setBusy(false);
+    if (result.status === 'ok' || result.status === 'needs_payment') {
+      setQuote(null);
+      router.refresh();
+    }
+  };
+
+  return (
+    <div
+      className="flex flex-wrap items-center gap-2"
+      data-testid={`vendor-activate-${invitationId}`}
+    >
+      <button
+        type="button"
+        data-testid={`vendor-quote-${invitationId}`}
+        onClick={() => void preview()}
+        disabled={busy}
+        className="text-muted text-[0.68rem] underline disabled:opacity-50"
+      >
+        Hitung modal
+      </button>
+      {quote ? (
+        <>
+          <span
+            className="text-muted text-[0.66rem]"
+            data-testid={`vendor-quote-result-${invitationId}`}
+          >
+            Modal {formatRupiah(quote.modal)}
+            {quote.quotaValue > 0 ? ` · kuota ${formatRupiah(quote.quotaValue)}` : ''}
+            {quote.pointsUsed > 0 ? ` · poin ${formatRupiah(quote.pointsUsed)}` : ''} · sisa{' '}
+            {formatRupiah(quote.remainder)}
+          </span>
+          <button
+            type="button"
+            data-testid={`vendor-activate-go-${invitationId}`}
+            onClick={() => void activate()}
+            disabled={busy}
+            className="bg-ink rounded-lg px-2 py-1 text-[0.66rem] font-semibold text-white disabled:opacity-50"
+          >
+            {quote.remainder === 0 ? 'Aktifkan dengan kuota/poin' : 'Buat tagihan sisa'}
+          </button>
+        </>
+      ) : null}
+      {message ? (
+        <span role="status" className="text-muted text-[0.66rem]">
+          {message}
+        </span>
+      ) : null}
+    </div>
+  );
+}

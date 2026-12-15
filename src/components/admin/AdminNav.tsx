@@ -15,6 +15,7 @@ const NAV = [
   { href: '/admin/pengguna', labelKey: 'admin.nav.users' },
   { href: '/admin/kata-terlarang', labelKey: 'admin.nav.words' },
   { href: '/admin/ulasan', labelKey: 'admin.nav.reviews' },
+  { href: '/admin/program-vendor', labelKey: 'admin.nav.vendorProgram' },
   { href: '/admin/log', labelKey: 'admin.nav.logs' },
 ] as const;
 

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
+import { VendorActivateButton } from '@/components/vendor/VendorActivateButton';
 
 export const metadata: Metadata = { title: 'Klien vendor', robots: { index: false } };
 
@@ -64,7 +65,10 @@ export default async function MitraClientPage({ params }: { params: Promise<{ id
                     · {invitation.plan} · {invitation.status}
                   </span>
                 </span>
-                <span className="flex gap-3">
+                <span className="flex flex-wrap items-center gap-3">
+                  {invitation.status !== 'active' ? (
+                    <VendorActivateButton invitationId={invitation.id} />
+                  ) : null}
                   <Link
                     href={`/configuration/${invitation.id}`}
                     className="text-primary font-semibold underline"

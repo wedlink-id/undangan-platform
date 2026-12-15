@@ -10,7 +10,12 @@ import { waLinkFor } from '@/lib/contact';
 import { formatRupiah } from '@/lib/marketing/plan-matrix';
 import { PAYMENT_SETTINGS } from '@/lib/payments/pricing';
 import { getRepositories } from '@/lib/repositories';
-import { REWARD_TIERS, VENDOR_LEVELS } from '@/lib/vendor/profit';
+import {
+  FALLBACK_LEVELS,
+  FALLBACK_REWARDS,
+  normalizeLevels,
+  normalizeRewards,
+} from '@/lib/vendor/config';
 
 /**
  * Harga modal vendor dihitung dari tabel `plans`, jadi halaman ini dirender per
@@ -82,8 +87,16 @@ const FAQ = [
 ] as const;
 
 export default async function VendorPage() {
-  const plans = await getRepositories().plans.listActive();
+  const repositories = getRepositories();
+  const plans = await repositories.plans.listActive();
   const ordered = [...plans].sort((a, b) => a.sortOrder - b.sortOrder);
+  // Konfigurasi nyata (diubah super admin); fallback hanya bila tabel kosong.
+  const levels = normalizeLevels(
+    await repositories.vendors.getLevels().catch(() => FALLBACK_LEVELS),
+  );
+  const tiers = normalizeRewards(
+    await repositories.vendors.getRewardTiers().catch(() => FALLBACK_REWARDS),
+  );
   const cheapest = ordered[0];
 
   return (
@@ -163,8 +176,8 @@ export default async function VendorPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {VENDOR_LEVELS.map((level) => (
-                      <tr key={level.id} className="border-t border-black/[0.04]">
+                    {levels.map((level) => (
+                      <tr key={level.level} className="border-t border-black/[0.04]">
                         <td className="px-3 py-1.5 font-medium">{level.label}</td>
                         <td className="px-2 py-1.5">{level.minActive}+</td>
                         <td className="px-2 py-1.5 text-right">{level.discountPct}%</td>
@@ -181,14 +194,14 @@ export default async function VendorPage() {
                 Rp1).
               </p>
               <ul className="mt-2 space-y-1.5">
-                {REWARD_TIERS.map((tier) => (
+                {tiers.map((tier) => (
                   <li
-                    key={tier.id}
+                    key={tier.tier}
                     className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-[0.72rem] ring-1 ring-black/5"
                   >
                     <span className="font-medium">{tier.label}</span>
                     <span className="text-muted">
-                      bulan ke-{tier.minMonthsActive + 1} · {tier.rewardPct}%
+                      bulan ke-{tier.minMonths + 1} · {tier.rewardPct}%
                     </span>
                   </li>
                 ))}
@@ -206,7 +219,12 @@ export default async function VendorPage() {
               Modal = harga paket − diskon level + biaya admin (bila pembayaran online). Harga jual
               Anda tentukan sendiri.
             </p>
-            <ProfitCalculator plans={ordered} adminFee={PAYMENT_SETTINGS.adminFee} />
+            <ProfitCalculator
+              plans={ordered}
+              adminFee={PAYMENT_SETTINGS.adminFee}
+              levels={levels}
+              tiers={tiers}
+            />
           </div>
         </section>
 

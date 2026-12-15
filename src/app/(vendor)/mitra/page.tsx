@@ -4,8 +4,15 @@ import { CreateClientForm } from '@/components/vendor/CreateClientForm';
 import { requireRole } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { formatRupiah } from '@/lib/payments/pricing';
-import { vendorLevel } from '@/lib/vendor/format';
-import { VENDOR_LEVELS } from '@/lib/vendor/profit';
+import {
+  levelForActiveCount,
+  monthsActiveSince,
+  nextLevelFor,
+  normalizeLevels,
+  normalizeRewards,
+  rewardTierForMonths,
+} from '@/lib/vendor/config';
+import { formatRupiah as rupiah } from '@/lib/payments/pricing';
 
 export const metadata: Metadata = { title: 'Ringkasan vendor', robots: { index: false } };
 
@@ -27,8 +34,17 @@ export default async function MitraPage() {
     (invitation) => invitation.vendorId === session.id || clientIds.has(invitation.ownerId),
   );
   const activeCount = myInvitations.filter((invitation) => invitation.status === 'active').length;
-  const level = vendorLevel(activeCount);
-  const nextLevel = VENDOR_LEVELS.find((item) => item.minActive > activeCount) ?? null;
+  // Konfigurasi nyata dari database (diubah super admin), bukan angka hardcode.
+  const [levels, tiers, bundles, points, ledger] = await Promise.all([
+    repositories.vendors.getLevels().catch(() => normalizeLevels([])),
+    repositories.vendors.getRewardTiers().catch(() => normalizeRewards([])),
+    repositories.vendors.listBundles(actor).catch(() => []),
+    repositories.vendors.pointsBalance(actor).catch(() => 0),
+    repositories.vendors.listPoints(actor, 10).catch(() => []),
+  ]);
+  const levelConfig = levelForActiveCount(activeCount, levels);
+  const nextLevel = nextLevelFor(activeCount, levels);
+  const tier = rewardTierForMonths(vendor ? monthsActiveSince(vendor.createdAt) : 0, tiers);
 
   return (
     <div className="space-y-4">
@@ -46,9 +62,11 @@ export default async function MitraPage() {
         <div className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="text-muted text-[0.6rem] tracking-[0.14em] uppercase">Level</p>
           <p className="font-display text-2xl" data-testid="vendor-level">
-            {level.label}
+            {levelConfig.label}
           </p>
-          <p className="text-muted text-[0.65rem]">Diskon modal {level.discountPct}%</p>
+          <p className="text-muted text-[0.65rem]">
+            Diskon modal {levelConfig.discountPct}% · reward {tier.label} ({tier.rewardPct}%)
+          </p>
         </div>
         <div className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="text-muted text-[0.6rem] tracking-[0.14em] uppercase">Poin</p>
@@ -131,7 +149,7 @@ export default async function MitraPage() {
         <ul className="grid gap-2 sm:grid-cols-2" data-testid="vendor-price-summary">
           {plans.map((plan) => {
             const price = prices.find((item) => item.plan === plan.tier);
-            const modal = Math.round(plan.price * (1 - level.discountPct / 100));
+            const modal = Math.round(plan.price * (1 - levelConfig.discountPct / 100));
             return (
               <li key={plan.tier} className="rounded-2xl bg-white p-3 text-xs shadow-sm">
                 <p className="font-semibold">{plan.name}</p>
@@ -143,6 +161,92 @@ export default async function MitraPage() {
             );
           })}
         </ul>
+      </section>
+
+      <section className="space-y-2" data-testid="vendor-program">
+        <h2 className="text-sm font-semibold">Poin & kuota</h2>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="rounded-2xl bg-white p-3 text-xs shadow-sm">
+            <p className="text-muted text-[0.6rem] tracking-[0.14em] uppercase">Saldo poin</p>
+            <p className="font-display text-xl" data-testid="vendor-points-balance">
+              {rupiah(points)}
+            </p>
+            <p className="text-muted text-[0.65rem]">Bisa memotong tagihan berikutnya.</p>
+          </div>
+          <div className="rounded-2xl bg-white p-3 text-xs shadow-sm">
+            <p className="text-muted text-[0.6rem] tracking-[0.14em] uppercase">Level</p>
+            <p className="font-display text-xl" data-testid="vendor-level">
+              {levelConfig.label}
+            </p>
+            <p className="text-muted text-[0.65rem]">
+              {nextLevel
+                ? `${nextLevel.minActive - activeCount} undangan aktif lagi ke ${nextLevel.label}`
+                : 'Level tertinggi tercapai'}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white p-3 text-xs shadow-sm">
+            <p className="text-muted text-[0.6rem] tracking-[0.14em] uppercase">Kuota tersisa</p>
+            <p className="font-display text-xl" data-testid="vendor-quota-total">
+              {bundles.reduce((sum, bundle) => sum + bundle.remaining, 0)}
+            </p>
+            <p className="text-muted text-[0.65rem]">
+              {bundles.length === 0
+                ? 'Belum ada bundel. Beli lewat admin/platform.'
+                : `${bundles.length} bundel terdaftar`}
+            </p>
+          </div>
+        </div>
+
+        {bundles.length > 0 ? (
+          <ul className="space-y-1 text-[0.7rem]" data-testid="vendor-quota-list">
+            {bundles.map((bundle) => (
+              <li
+                key={bundle.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 shadow-sm"
+              >
+                <span>
+                  {bundle.plan} · sisa {bundle.remaining}/{bundle.qty}
+                </span>
+                <span className="text-muted">
+                  {bundle.expiresAt
+                    ? `kedaluwarsa ${new Date(bundle.expiresAt).toLocaleDateString('id-ID')}`
+                    : 'tanpa masa berlaku'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <h3 className="pt-1 text-xs font-semibold">Riwayat poin</h3>
+        {ledger.length === 0 ? (
+          <p className="text-muted rounded-2xl border border-dashed border-black/15 p-4 text-center text-[0.7rem]">
+            Belum ada mutasi poin.
+          </p>
+        ) : (
+          <ul className="space-y-1 text-[0.7rem]" data-testid="vendor-points-history">
+            {ledger.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 shadow-sm"
+              >
+                <span>
+                  {entry.reason === 'activation'
+                    ? 'Reward aktivasi'
+                    : entry.reason === 'redeem'
+                      ? 'Potong tagihan'
+                      : entry.reason === 'admin'
+                        ? 'Koreksi admin'
+                        : entry.reason}
+                  {entry.note ? <span className="text-muted"> · {entry.note}</span> : null}
+                </span>
+                <span className={entry.delta >= 0 ? 'text-emerald-700' : 'text-red-600'}>
+                  {entry.delta >= 0 ? '+' : '−'}
+                  {rupiah(Math.abs(entry.delta))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-2">
