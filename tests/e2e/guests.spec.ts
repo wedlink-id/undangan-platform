@@ -121,16 +121,18 @@ test.describe.serial('Manajemen tamu', () => {
     await expect(page.getByTestId('wa-preview')).toContainText('Sinta & Rama');
   });
 
-  test('grup + versi isi per grup tersimpan', async ({ page }) => {
+  test('grup ada, tetapi versi per grup ditolak server untuk paket di bawah Luxury', async ({
+    page,
+  }) => {
     await login(page);
     await page.goto(`/configuration/${premiumId}/guests`);
     await page.getByTestId('guest-tab-grup').click();
     await page.getByTestId('edit-group-Keluarga').click();
     await expect(page.getByTestId('group-override-editor')).toBeVisible();
+
+    // Paket Premium: menu Versi terkunci dan server menolak override (docs/13).
     await page.getByTestId('save-group-override').click();
-    await expect(page.getByTestId('groups-panel')).toContainText('Versi grup disimpan', {
-      timeout: 15_000,
-    });
+    await expect(page.getByTestId('groups-panel')).toContainText('Luxury', { timeout: 15_000 });
   });
 
   test('kuota paket basic ditolak di server saat impor', async ({ page }) => {

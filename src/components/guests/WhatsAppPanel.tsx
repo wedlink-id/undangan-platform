@@ -29,6 +29,7 @@ export function WhatsAppPanel({
   onTemplateChange,
   selectedIds,
   onChanged,
+  onQueueSelected,
 }: {
   invitation: InvitationDTO;
   guests: GuestDTO[];
@@ -38,6 +39,8 @@ export function WhatsAppPanel({
   /** Tamu yang dipilih dari Daftar Tamu (null = semua tamu). */
   selectedIds?: string[] | null;
   onChanged?: () => void;
+  /** Mengganti pilihan antrean (dipakai tombol pengingat RSVP). */
+  onQueueSelected?: (ids: string[]) => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -54,7 +57,6 @@ export function WhatsAppPanel({
     if (!selectedKey) return;
     setExcluded(new Set());
     setStarted(true);
-    setNotice(null);
   }, [selectedKey]);
 
   const vars = (guest: GuestDTO): Record<string, string> =>
@@ -68,6 +70,10 @@ export function WhatsAppPanel({
   const current = queue[0] ?? null;
   const stats = useMemo(() => waQueueStats(guests), [guests]);
   const withPhone = guests.filter((guest) => guest.phone);
+  // Pengingat RSVP: tamu bernomor yang belum menjawab (tanpa kirim otomatis).
+  const pendingRsvp = guests.filter(
+    (guest) => guest.phone && guest.rsvpStatus === 'pending' && guest.waStatus !== 'terkirim',
+  );
   const filtered = filterByWaStatus(withPhone, filter);
   const previewGuest = withPhone[0] ?? guests[0] ?? null;
   const message = current ? renderWaTemplate(template, vars(current)) : '';
@@ -164,6 +170,22 @@ export function WhatsAppPanel({
             {stats.terkirim} terkirim · {stats.belum} belum · {stats.tidakTerkirim} tidak terkirim
             {stats.tanpaNomor > 0 ? ` · ${stats.tanpaNomor} tanpa nomor` : ''}
           </span>
+          {pendingRsvp.length > 0 && onQueueSelected ? (
+            <button
+              type="button"
+              onClick={() => {
+                onQueueSelected(pendingRsvp.map((guest) => guest.id));
+                setStarted(true);
+                setNotice(
+                  `${pendingRsvp.length} tamu belum merespons masuk antrean pengingat RSVP.`,
+                );
+              }}
+              data-testid="wa-rsvp-reminders"
+              className="rounded-lg border border-emerald-600 px-3 py-1.5 font-semibold text-emerald-700"
+            >
+              Antrekan pengingat RSVP ({pendingRsvp.length})
+            </button>
+          ) : null}
           {!started ? (
             <button
               type="button"

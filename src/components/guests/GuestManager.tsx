@@ -564,6 +564,10 @@ export function GuestManager({
           template={template}
           selectedIds={waQueueIds}
           onChanged={() => router.refresh()}
+          onQueueSelected={(ids) => {
+            setWaQueueIds(ids);
+            setTab('whatsapp');
+          }}
           onTemplateChange={(next) => {
             setTemplate(next);
             templateRef.current = next;
