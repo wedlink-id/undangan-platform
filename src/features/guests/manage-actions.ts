@@ -349,7 +349,7 @@ export async function deleteGroupAction(
 const waStatusSchema = z.object({
   invitationId: z.string().uuid(),
   guestIds: z.array(z.string().uuid()).min(1, 'Pilih minimal satu tamu.').max(1000),
-  status: z.enum(['terkirim', 'tidak_terkirim']),
+  status: z.enum(['belum', 'terkirim', 'tidak_terkirim']),
 });
 
 export interface WaStatusActionResult extends GuestActionResult {
@@ -359,8 +359,9 @@ export interface WaStatusActionResult extends GuestActionResult {
 
 /**
  * Tandai status kirim WhatsApp (tanpa gateway). Aturan "sekali kirim" ditegakkan
- * di server: tamu yang sudah `terkirim` tidak bisa ditandai `terkirim` lagi;
- * untuk mengirim ulang, tandai `tidak_terkirim` lebih dulu.
+ * di server: tamu yang sudah `terkirim` tidak bisa ditandai `terkirim` lagi.
+ * Untuk mengirim ulang, tandai `tidak_terkirim` (nomor salah) atau `belum`
+ * (kembali ke antrean) lebih dulu.
  */
 export async function setGuestWaStatusAction(input: unknown): Promise<WaStatusActionResult> {
   const session = await requireSession();
@@ -404,7 +405,9 @@ export async function setGuestWaStatusAction(input: unknown): Promise<WaStatusAc
     message:
       parsed.data.status === 'terkirim'
         ? `${updated} tamu ditandai terkirim.${skippedNote}`
-        : `${updated} tamu ditandai tidak terkirim.${skippedNote}`,
+        : parsed.data.status === 'tidak_terkirim'
+          ? `${updated} tamu ditandai tidak terkirim.${skippedNote}`
+          : `${updated} tamu ditandai belum terkirim.${skippedNote}`,
     updated,
     skipped,
   };

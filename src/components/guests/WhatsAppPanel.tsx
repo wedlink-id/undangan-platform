@@ -5,7 +5,15 @@ import { useRouter } from 'next/navigation';
 import { Card } from '@/components/ui/card';
 import { setGuestWaStatusAction } from '@/features/guests/manage-actions';
 import { buildWaLink, renderWaTemplate, WA_VARIABLES, waTemplateVars } from '@/lib/guests/whatsapp';
-import { WA_STATUS_LABEL, buildWaQueue, queuePosition, waQueueStats } from '@/lib/guests/queue';
+import {
+  WA_STATUS_FILTERS,
+  WA_STATUS_LABEL,
+  buildWaQueue,
+  filterByWaStatus,
+  queuePosition,
+  waQueueStats,
+  type WaStatusFilter,
+} from '@/lib/guests/queue';
 import { displayPhone } from '@/lib/guests/phone';
 import type { GuestDTO, InvitationDTO } from '@/types/dto';
 
@@ -36,6 +44,7 @@ export function WhatsAppPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState<WaStatusFilter>('semua');
 
   const selectedKey = selectedIds ? selectedIds.join(',') : '';
 
@@ -59,11 +68,12 @@ export function WhatsAppPanel({
   const current = queue[0] ?? null;
   const stats = useMemo(() => waQueueStats(guests), [guests]);
   const withPhone = guests.filter((guest) => guest.phone);
+  const filtered = filterByWaStatus(withPhone, filter);
   const previewGuest = withPhone[0] ?? guests[0] ?? null;
   const message = current ? renderWaTemplate(template, vars(current)) : '';
   const link = current ? buildWaLink(current.phone, message) : null;
 
-  const mark = (guest: GuestDTO | null, status: 'terkirim' | 'tidak_terkirim'): void => {
+  const mark = (guest: GuestDTO | null, status: 'belum' | 'terkirim' | 'tidak_terkirim'): void => {
     if (!guest) return;
     const guestId = guest.id;
     const guestName = guest.name;
@@ -273,8 +283,30 @@ export function WhatsAppPanel({
         <p className="text-xs font-semibold">
           Status kirim per tamu ({withPhone.length} punya nomor)
         </p>
-        <ul className="max-h-72 space-y-1 overflow-auto">
-          {withPhone.slice(0, 100).map((guest) => (
+
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Saring status kirim">
+          {WA_STATUS_FILTERS.map((item) => {
+            const count = filterByWaStatus(withPhone, item.key).length;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setFilter(item.key)}
+                aria-pressed={filter === item.key}
+                data-testid={`wa-filter-${item.key}`}
+                className={
+                  'min-h-9 rounded-full px-2.5 text-[0.65rem] font-medium ' +
+                  (filter === item.key ? 'bg-[#e11d48] text-white' : 'text-ink/70 bg-black/[0.05]')
+                }
+              >
+                {item.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        <ul className="max-h-72 space-y-1 overflow-auto" data-testid="wa-status-rows">
+          {filtered.slice(0, 100).map((guest) => (
             <li
               key={guest.id}
               data-testid="wa-status-row"
@@ -296,14 +328,36 @@ export function WhatsAppPanel({
                   {WA_STATUS_LABEL[guest.waStatus]}
                 </span>
                 {guest.waStatus === 'terkirim' ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => mark(guest, 'belum')}
+                      disabled={pending}
+                      data-testid="wa-unsend-row"
+                      className="rounded-lg border border-black/10 bg-white px-1.5 py-0.5 text-[0.6rem]"
+                    >
+                      Tandai belum terkirim
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => mark(guest, 'tidak_terkirim')}
+                      disabled={pending}
+                      data-testid="wa-failed-row"
+                      className="rounded-lg border border-black/10 bg-white px-1.5 py-0.5 text-[0.6rem]"
+                    >
+                      Nomor salah
+                    </button>
+                  </>
+                ) : null}
+                {guest.waStatus === 'tidak_terkirim' ? (
                   <button
                     type="button"
-                    onClick={() => mark(guest, 'tidak_terkirim')}
+                    onClick={() => mark(guest, 'belum')}
                     disabled={pending}
                     data-testid="wa-unsend-row"
                     className="rounded-lg border border-black/10 bg-white px-1.5 py-0.5 text-[0.6rem]"
                   >
-                    Batalkan
+                    Tandai belum terkirim
                   </button>
                 ) : null}
               </span>
@@ -313,6 +367,11 @@ export function WhatsAppPanel({
         {withPhone.length === 0 ? (
           <p className="text-muted text-[0.7rem]">
             Tambahkan nomor WhatsApp pada tamu untuk mengirim.
+          </p>
+        ) : null}
+        {withPhone.length > 0 && filtered.length === 0 ? (
+          <p className="text-muted text-[0.7rem]" data-testid="wa-filter-empty">
+            Belum ada tamu pada filter ini.
           </p>
         ) : null}
       </Card>

@@ -97,23 +97,45 @@ test.describe.serial('Antrean WhatsApp massal (Q2)', () => {
     await expect(page.getByTestId('wa-start-queue')).toBeDisabled();
   });
 
-  test('tandai tidak terkirim membuka kirim ulang', async ({ page }) => {
+  test('filter status, tandai belum terkirim, dan nomor salah', async ({ page }) => {
     await login(page);
     await page.goto(`/configuration/${invitationId}/guests`);
     await page.getByTestId('guest-tab-whatsapp').click();
 
+    // Dua tamu sudah terkirim dari tes sebelumnya.
     await expect(page.getByTestId('wa-status-row')).toHaveCount(2);
+    await page.getByTestId('wa-filter-terkirim').click();
+    await expect(page.getByTestId('wa-status-row')).toHaveCount(2);
+    await page.getByTestId('wa-filter-belum').click();
+    await expect(page.getByTestId('wa-filter-empty')).toBeVisible();
+
+    // "Tandai belum terkirim" mengembalikan tamu ke antrean.
+    await page.getByTestId('wa-filter-terkirim').click();
     await page.getByTestId('wa-unsend-row').first().click();
+    await expect(page.getByTestId('wa-notice')).toContainText('belum terkirim', {
+      timeout: 20_000,
+    });
+    await page.getByTestId('wa-filter-belum').click();
+    await expect(page.getByTestId('wa-status-row')).toHaveCount(1);
+
+    // Nomor salah memakai status "tidak terkirim" yang bisa disaring.
+    await page.getByTestId('wa-filter-terkirim').click();
+    await page.getByTestId('wa-failed-row').first().click();
     await expect(page.getByTestId('wa-notice')).toContainText('tidak terkirim', {
       timeout: 20_000,
     });
+    await page.getByTestId('wa-filter-tidak_terkirim').click();
+    await expect(page.getByTestId('wa-status-row')).toHaveCount(1);
 
-    // Setelah dibatalkan, tamu kembali bisa dimasukkan antrean.
-    await expect(page.getByTestId('wa-start-queue')).toBeEnabled();
+    // Kedua tamu kembali bisa masuk antrean (tidak ada kiriman ganda yang diam-diam).
+    await expect(page.getByTestId('wa-start-queue')).toContainText('Mulai antrean (2)');
     await page.getByTestId('wa-start-queue').click();
-    await expect(page.getByTestId('wa-queue-count')).toContainText('Tamu 1 dari 1');
+    await expect(page.getByTestId('wa-queue-count')).toContainText('Tamu 1 dari 2');
 
-    // Tandai ulang terkirim lewat tombol antrean.
+    await page.getByTestId('wa-mark-unsent').click();
+    await expect(page.getByTestId('wa-queue-count')).toContainText('Tamu 1 dari 1', {
+      timeout: 20_000,
+    });
     await page.getByTestId('wa-mark-unsent').click();
     await expect(page.getByTestId('wa-queue-done')).toBeVisible({ timeout: 20_000 });
   });

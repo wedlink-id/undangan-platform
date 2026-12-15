@@ -60,6 +60,22 @@ export function waQueueStats(guests: GuestDTO[]): WaQueueStats {
   return stats;
 }
 
+/** Pilihan filter pada daftar status kirim ("semua" = tanpa filter). */
+export type WaStatusFilter = WaStatus | 'semua';
+
+export const WA_STATUS_FILTERS: ReadonlyArray<{ key: WaStatusFilter; label: string }> = [
+  { key: 'semua', label: 'Semua' },
+  { key: 'belum', label: 'Belum dikirim' },
+  { key: 'terkirim', label: 'Sudah dikirim' },
+  { key: 'tidak_terkirim', label: 'Tidak terkirim' },
+];
+
+/** Saring daftar status kirim; tamu tanpa nomor selalu ikut di "semua". */
+export function filterByWaStatus(guests: GuestDTO[], filter: WaStatusFilter): GuestDTO[] {
+  if (filter === 'semua') return guests;
+  return guests.filter((guest) => guest.waStatus === filter);
+}
+
 /** Label posisi antrean, mis. "Tamu 2 dari 5". */
 export function queuePosition(index: number, total: number): string {
   if (total <= 0) return 'Antrean kosong';

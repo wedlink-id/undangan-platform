@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  WA_STATUS_FILTERS,
   WA_STATUS_LABEL,
   buildWaQueue,
+  filterByWaStatus,
   isWaSendable,
   queuePosition,
   waQueueStats,
@@ -108,5 +110,34 @@ describe('variabel template WhatsApp', () => {
 
   it('variabel tak dikenal dibiarkan apa adanya', () => {
     expect(renderWaTemplate('Halo {nama} {asing}', { nama: 'Budi' })).toBe('Halo Budi {asing}');
+  });
+});
+
+describe('filter status kirim WhatsApp', () => {
+  const list = [
+    guest({ name: 'Belum', waStatus: 'belum' }),
+    guest({ name: 'Sudah', waStatus: 'terkirim' }),
+    guest({ name: 'Gagal', waStatus: 'tidak_terkirim' }),
+    guest({ name: 'Tanpa Nomor', phone: null, waStatus: 'belum' }),
+  ];
+
+  it('semua mengembalikan daftar utuh (termasuk tanpa nomor)', () => {
+    expect(filterByWaStatus(list, 'semua')).toHaveLength(4);
+  });
+
+  it('menyaring per status tanpa mencampur status lain', () => {
+    expect(filterByWaStatus(list, 'terkirim').map((item) => item.name)).toEqual(['Sudah']);
+    expect(filterByWaStatus(list, 'tidak_terkirim').map((item) => item.name)).toEqual(['Gagal']);
+    expect(filterByWaStatus(list, 'belum').map((item) => item.name)).toEqual([
+      'Belum',
+      'Tanpa Nomor',
+    ]);
+  });
+
+  it('label filter memakai label status yang sama dengan tabel status', () => {
+    for (const item of WA_STATUS_FILTERS) {
+      if (item.key === 'semua') continue;
+      expect(item.label).toBe(WA_STATUS_LABEL[item.key]);
+    }
   });
 });
