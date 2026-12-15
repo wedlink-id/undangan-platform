@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { getCachedPublicInvitation } from '@/features/invitations/public-data';
 import { formatEventDate } from '@/lib/date';
+import { localizeContent } from '@/lib/content/localize';
 import { getThemeManifest } from '@/themes/_core/registry';
 
 export const runtime = 'nodejs';
@@ -20,10 +21,12 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const tokens = getThemeManifest(invitation.themeSlug).defaultTokens;
-  const { bride, groom } = invitation.content.couple;
+  // OG mengikuti bahasa undangan, sama seperti halaman (Fase 17).
+  const content = localizeContent(invitation.content, invitation.lang ?? 'id');
+  const { bride, groom } = content.couple;
   const brideName = bride.name || 'Mempelai';
   const groomName = groom.name || 'Mempelai';
-  const event = invitation.content.events[0];
+  const event = content.events[0];
   const dateLabel = event ? formatEventDate(event) : '';
   const venue = event?.venue ?? '';
 

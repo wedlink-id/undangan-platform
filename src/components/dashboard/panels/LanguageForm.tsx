@@ -77,7 +77,7 @@ export function LanguageForm({
         </div>
         {!bilingual ? (
           <p className="text-muted mt-2 text-[0.68rem]">
-            Dua bahasa termasuk paket Premium ke atas. Paket Anda: {planLabel}.
+            Dua bahasa (ID/EN) termasuk paket Eksklusif ke atas. Paket Anda: {planLabel}.
           </p>
         ) : null}
         {status === 'saved' ? (

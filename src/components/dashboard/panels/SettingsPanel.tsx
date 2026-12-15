@@ -57,7 +57,8 @@ export async function SettingsPanel({
         <header>
           <h1 className="font-display text-2xl">Bahasa</h1>
           <p className="text-muted text-sm">
-            Bahasa utama undangan. Terjemahan otomatis penuh menyusul di fase berikutnya.
+            Bahasa utama undangan. Field Inggris per section diisi di editor, atau lewat tombol
+            terjemahkan bila adapter sudah aktif.
           </p>
         </header>
         <LanguageForm
