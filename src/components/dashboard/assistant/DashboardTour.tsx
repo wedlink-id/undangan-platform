@@ -1,79 +1,80 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Mascot } from '@/components/dashboard/assistant/Mascot';
+import {
+  TOUR_STEP_IDS,
+  firstUnseenTourStep,
+  markTourStepsSeen,
+  parseTourState,
+  serializeTourState,
+  tourStorageKey,
+  type TourStepId,
+} from '@/lib/dashboard/tour';
+import { getTranslator } from '@/lib/i18n';
 
 /** Event global supaya halaman Bantuan bisa memulai ulang tur. */
 export const TOUR_REPLAY_EVENT = 'ud:tour:replay';
 
-interface TourStep {
-  title: string;
-  body: string;
-}
+/** Event status tur (detail: boolean) agar komponen lain bisa menyingkir. */
+export const TOUR_VISIBILITY_EVENT = 'ud:tour:visible';
 
-const STEPS: TourStep[] = [
-  {
-    title: 'Selamat datang di dasbor',
-    body: 'Semua pengaturan undangan ada di sini. Tur singkat ini menunjukkan bagian penting; Anda bisa berhenti kapan saja dengan tombol Cukup.',
-  },
-  {
-    title: 'Tampilan: tema, warna, dan urutan',
-    body: 'Buka menu Tampilan untuk mengganti tema kapan saja. Isi undangan tetap tersimpan karena konten tidak menempel pada tema.',
-  },
-  {
-    title: 'Konten: data mempelai, acara, dan cerita',
-    body: 'Menu Konten untuk mengisi nama, tanggal, lokasi, galeri, dan hadiah. Perubahan tersimpan otomatis; pratinjau di kanan mengikuti.',
-  },
-  {
-    title: 'Tamu: link personal dan WhatsApp',
-    body: 'Tambahkan tamu satu per satu atau impor CSV. Setiap tamu mendapat link dengan namanya, dan Anda bisa mengantrekan pesan WhatsApp.',
-  },
-  {
-    title: 'Pengaturan & riwayat versi',
-    body: 'Di Pengaturan → Lainnya ada alamat undangan, privasi, dan riwayat versi. Simpan versi sebelum perubahan besar agar mudah dipulihkan.',
-  },
-  {
-    title: 'Simpan & urungkan',
-    body: 'Bilah bawah menampilkan status simpan. Tombol ↶ dan ↷ (atau Ctrl+Z / Ctrl+Shift+Z) membatalkan hingga 30 langkah perubahan desain.',
-  },
-];
-
-function storageKey(invitationId: string): string {
-  return `ud:tour:${invitationId}:v1`;
-}
+const t = getTranslator('id');
 
 /**
- * Tur onboarding bertahap (Fase 13C). Muncul sekali per undangan, bisa
- * diulang dari halaman Bantuan, non-modal, dan menghormati reduced motion.
+ * Tur onboarding bertahap (Fase 13C, docs/15 §1).
+ *
+ * Balon dengan titik langkah, tombol Lanjut/Cukup, muncul sekali per fitur
+ * (status per pengguna di localStorage), non-modal, dan bisa diulang dari
+ * menu Bantuan. Menghormati reduced motion dan bisa ditutup dengan Esc.
  */
 export function DashboardTour({
-  invitationId,
+  userId,
   autoStart = true,
 }: {
-  invitationId: string;
+  userId: string;
   autoStart?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
+  const [seen, setSeen] = useState<TourStepId[]>([]);
 
+  const persist = useCallback(
+    (next: TourStepId[]) => {
+      setSeen(next);
+      try {
+        window.localStorage.setItem(tourStorageKey(userId), serializeTourState(next));
+      } catch {
+        // localStorage diblokir (mode privat ketat): tur tetap bisa dipakai manual.
+      }
+    },
+    [userId],
+  );
+
+  // Muat status per pengguna, lalu mulai dari langkah pertama yang belum dilihat.
   useEffect(() => {
-    if (!autoStart) return;
-    try {
-      if (window.localStorage.getItem(storageKey(invitationId)) !== 'done') setOpen(true);
-    } catch {
-      // localStorage diblokir (mode privat ketat): tur tetap bisa dipakai manual.
-      setOpen(true);
-    }
-  }, [autoStart, invitationId]);
+    const state = parseTourState(safeRead(tourStorageKey(userId)));
+    setSeen(state.seen);
+    setStep(firstUnseenTourStep(state.seen));
+    // Semua langkah sudah dilihat → tur tidak muncul lagi sampai diulang manual.
+    if (autoStart && state.seen.length < TOUR_STEP_IDS.length) setOpen(true);
+  }, [autoStart, userId]);
 
   useEffect(() => {
     const replay = (): void => {
       setStep(0);
       setOpen(true);
+      // Mengulang tur berarti menampilkan semua langkah lagi.
+      persist([]);
     };
     window.addEventListener(TOUR_REPLAY_EVENT, replay);
     return () => window.removeEventListener(TOUR_REPLAY_EVENT, replay);
-  }, []);
+  }, [persist]);
+
+  const finish = useCallback((): void => {
+    setOpen(false);
+    persist(markTourStepsSeen(seen, [...TOUR_STEP_IDS]));
+  }, [persist, seen]);
 
   useEffect(() => {
     if (!open) return;
@@ -82,39 +83,46 @@ export function DashboardTour({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-    // finish stabil pada render yang sama (tidak memakai state).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, finish]);
+
+  // Beri tahu asisten agar balon sapaan tidak menumpuk di atas tur.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(TOUR_VISIBILITY_EVENT, { detail: open }));
   }, [open]);
 
-  function finish(): void {
-    setOpen(false);
-    try {
-      window.localStorage.setItem(storageKey(invitationId), 'done');
-    } catch {
-      // abaikan
-    }
-  }
-
   if (!open) return null;
-  const current = STEPS[step] ?? STEPS[0]!;
-  const last = step >= STEPS.length - 1;
+
+  const currentId = TOUR_STEP_IDS[step] ?? TOUR_STEP_IDS[0];
+  const title = t(`dash.tour.steps.${currentId}.title` as never);
+  const body = t(`dash.tour.steps.${currentId}.body` as never);
+  const last = step >= TOUR_STEP_IDS.length - 1;
+
+  const next = (): void => {
+    persist(markTourStepsSeen(seen, [currentId]));
+    if (!last) {
+      setStep((value) => value + 1);
+      return;
+    }
+    finish();
+  };
 
   return (
     <section
       role="dialog"
+      aria-modal="false"
       aria-labelledby="tour-title"
       aria-describedby="tour-body"
       data-testid="dashboard-tour"
-      className="pointer-events-none fixed bottom-24 left-3 z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-black/10 bg-white p-4 shadow-xl motion-reduce:transition-none sm:bottom-6 sm:left-6"
+      className="pointer-events-none fixed bottom-24 left-3 z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-black/10 bg-white p-4 shadow-xl transition-opacity motion-reduce:transition-none sm:bottom-6 sm:left-6"
     >
       <div className="flex items-start gap-3">
         <Mascot className="h-14 w-14 shrink-0" decorative />
         <div className="min-w-0">
           <p className="text-muted text-[0.6rem] font-semibold tracking-[0.14em] uppercase">
-            Tur · langkah {step + 1} dari {STEPS.length}
+            {t('dash.tour.label', { current: step + 1, total: TOUR_STEP_IDS.length })}
           </p>
           <h2 id="tour-title" className="text-sm font-semibold" data-testid="tour-title">
-            {current.title}
+            {title}
           </h2>
         </div>
       </div>
@@ -123,45 +131,60 @@ export function DashboardTour({
         data-testid="tour-body"
         className="text-muted mt-2 text-[0.74rem] leading-relaxed"
       >
-        {current.body}
+        {body}
       </p>
 
+      {/* Titik langkah (dekoratif; posisi dibacakan lewat teks label di atas). */}
+      <div className="mt-3 flex items-center gap-1.5" data-testid="tour-dots" aria-hidden="true">
+        {TOUR_STEP_IDS.map((id, index) => (
+          <span
+            key={id}
+            data-testid={`tour-dot-${index}`}
+            data-active={index === step ? 'true' : undefined}
+            className={
+              'h-1.5 rounded-full transition-all motion-reduce:transition-none ' +
+              (index === step ? 'bg-primary w-5' : 'w-1.5 bg-black/15')
+            }
+          />
+        ))}
+      </div>
+
       <div className="pointer-events-auto mt-3 flex flex-wrap gap-2">
-        {last ? (
-          <button
-            type="button"
-            onClick={finish}
-            data-testid="tour-finish"
-            className="min-h-11 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white"
-          >
-            Selesai
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setStep((value) => value + 1)}
-            data-testid="tour-next"
-            className="min-h-11 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white"
-          >
-            Lanjut
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={next}
+          data-testid={last ? 'tour-finish' : 'tour-next'}
+          className="bg-primary min-h-11 rounded-xl px-4 text-xs font-semibold text-white"
+        >
+          {last ? t('dash.tour.finish') : t('dash.tour.next')}
+        </button>
         <button
           type="button"
           onClick={finish}
           data-testid="tour-enough"
           className="min-h-11 rounded-xl border border-black/10 bg-white px-4 text-xs font-medium"
         >
-          Cukup
+          {t('dash.tour.enough')}
         </button>
         <button
           type="button"
-          onClick={() => setStep(0)}
+          onClick={() => {
+            persist([]);
+            setStep(0);
+          }}
           className="text-muted min-h-11 rounded-xl px-2 text-[0.7rem] underline-offset-4 hover:underline"
         >
-          Ulangi dari awal
+          {t('dash.tour.restart')}
         </button>
       </div>
     </section>
   );
+}
+
+function safeRead(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }

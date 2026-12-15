@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { TOUR_REPLAY_EVENT } from '@/components/dashboard/assistant/DashboardTour';
 import { waLinkFor } from '@/lib/contact';
 import { FAQ } from '@/lib/marketing/copy';
 
@@ -107,7 +108,7 @@ export function HelpPanel({ formKey }: { formKey: string }) {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => window.dispatchEvent(new Event('ud:tour:replay'))}
+              onClick={() => window.dispatchEvent(new Event(TOUR_REPLAY_EVENT))}
               data-testid="help-replay-tour"
               className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white"
             >

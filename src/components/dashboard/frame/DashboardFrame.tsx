@@ -38,6 +38,8 @@ const MENU_SLUG: Record<string, string> = {
 
 export interface DashboardFrameProps {
   invitationId: string;
+  /** Akun yang sedang masuk (status tur & asisten disimpan per akun). */
+  userId: string;
   slug: string;
   coupleTitle: string;
   plan: PlanTier;
@@ -60,6 +62,7 @@ export interface DashboardFrameProps {
  */
 export function DashboardFrame({
   invitationId,
+  userId,
   slug,
   coupleTitle,
   plan,
@@ -301,8 +304,13 @@ export function DashboardFrame({
         </ul>
       </nav>
 
-      <DashboardTour invitationId={invitationId} autoStart={menu.key === 'dashboard'} />
-      <DashboardAssistant invitationId={invitationId} menuKey={menu.key} formKey={form.key} />
+      <DashboardTour userId={userId} autoStart={menu.key === 'dashboard'} />
+      <DashboardAssistant
+        invitationId={invitationId}
+        userId={userId}
+        menuKey={menu.key}
+        formKey={form.key}
+      />
     </div>
   );
 }

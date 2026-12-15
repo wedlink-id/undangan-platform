@@ -47,6 +47,7 @@ export default async function InvitationDashboardLayout({
   return (
     <DashboardFrame
       invitationId={invitation.id}
+      userId={session.id}
       slug={invitation.slug}
       coupleTitle={coupleTitle(invitation.content)}
       plan={invitation.plan}

@@ -2,117 +2,70 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Mascot } from '@/components/dashboard/assistant/Mascot';
-import { TOUR_REPLAY_EVENT } from '@/components/dashboard/assistant/DashboardTour';
+import {
+  TOUR_REPLAY_EVENT,
+  TOUR_VISIBILITY_EVENT,
+} from '@/components/dashboard/assistant/DashboardTour';
+import {
+  ASSISTANT_DEFAULT,
+  assistantStorageKey,
+  assistantTipsFor,
+  parseAssistantState,
+  serializeAssistantState,
+  type AssistantState,
+} from '@/lib/dashboard/assistant';
+import { getTranslator } from '@/lib/i18n';
 
-const MUTE_KEY = 'ud:assistant:muted';
-
-interface Tip {
-  title: string;
-  body: string;
-}
-
-/**
- * Tips mengikuti area dashboard yang sedang terbuka. Menu dashboard dipilih
- * lewat `?menu=`/`?form=` (dan rute lama lewat pathname), jadi keduanya dibaca
- * agar tips tidak jatuh ke teks umum saat URL memakai query.
- */
-function tipsFor(pathname: string, menuKey: string, formKey: string): Tip[] {
-  const inGuests =
-    menuKey === 'guests' || pathname.includes('/guests') || pathname.includes('/wishes');
-  const inContent =
-    pathname.includes('/content') ||
-    pathname.includes('/gallery') ||
-    (menuKey === 'appearance' && (formKey === 'content' || formKey === 'gallery'));
-  const inAppearance = !inContent && (menuKey === 'appearance' || pathname.includes('/appearance'));
-  const inSettings = menuKey === 'settings' || pathname.includes('/settings');
-
-  if (inGuests) {
-    return [
-      {
-        title: 'Impor tamu lebih cepat',
-        body: 'Siapkan berkas CSV dengan kolom nama dan nomor WhatsApp, lalu impor. Baris ganda dilewati otomatis.',
-      },
-      {
-        title: 'Kirim WhatsApp satu per satu',
-        body: 'Pilih beberapa tamu → Antrean WA. Anda bisa menandai tidak terkirim bila nomor salah.',
-      },
-    ];
-  }
-  if (inContent) {
-    return [
-      {
-        title: 'Isi dulu 6 kolom inti',
-        body: 'Nama mempelai, tanggal, lokasi, dan cerita singkat sudah cukup untuk pratinjau yang layak dibagikan.',
-      },
-      {
-        title: 'Simpan setengah jalan',
-        body: 'Perubahan tersimpan otomatis. Status di bilah bawah menunjukkan kapan terakhir tersimpan.',
-      },
-    ];
-  }
-  if (inAppearance) {
-    return [
-      {
-        title: 'Ganti tema aman',
-        body: 'Konten tersimpan terpisah dari tema. Coba beberapa tema, isi undangan tidak akan hilang.',
-      },
-      {
-        title: 'Urungkan dengan cepat',
-        body: 'Tombol ↶ di bilah bawah membatalkan hingga 30 langkah perubahan desain.',
-      },
-    ];
-  }
-  if (inSettings) {
-    return [
-      {
-        title: 'Simpan versi sebelum berubah besar',
-        body: 'Di Lainnya → Riwayat versi, simpan cuplikan lalu pulihkan kapan saja tanpa kehilangan data tamu.',
-      },
-      {
-        title: 'Privasi mesin pencari',
-        body: 'Undangan pribadi sebaiknya tidak diindeks. Aktifkan hanya bila memang ingin ditemukan.',
-      },
-    ];
-  }
-  return [
-    {
-      title: 'Mulai dari tur singkat',
-      body: 'Ikuti tur 6 langkah untuk mengenal Tampilan, Konten, Tamu, dan Pengaturan.',
-    },
-    {
-      title: 'Butuh jawaban cepat?',
-      body: 'Halaman Bantuan berisi pertanyaan umum, panduan, dan tombol lapor bug lewat WhatsApp.',
-    },
-  ];
-}
+const t = getTranslator('id');
 
 /**
- * Asisten bantuan dengan maskot orisinal (Fase 13C). Non-modal, bisa
- * didiamkan, dan punya pintasan untuk mengulang tur.
+ * Asisten bantuan pojok kanan bawah (Fase 13C, docs/15 §1).
+ *
+ * Maskot ORISINAL `Mascot` (amplop bersayap daun), balon sapaan sekali per akun,
+ * tips sesuai menu aktif, dan tombol "Diam dulu" yang diingat per pengguna.
  */
 export function DashboardAssistant({
   invitationId,
+  userId,
   menuKey = '',
   formKey = '',
 }: {
   invitationId: string;
-  /** Menu & sub-menu aktif dari kerangka dashboard (bisa kosong di rute lama). */
+  /** Akun yang sedang masuk; status "diam" & sapaan disimpan per akun. */
+  userId: string;
   menuKey?: string;
   formKey?: string;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [state, setState] = useState<AssistantState>(ASSISTANT_DEFAULT);
+  const [hydrated, setHydrated] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  const persist = useCallback(
+    (next: AssistantState) => {
+      setState(next);
+      try {
+        window.localStorage.setItem(assistantStorageKey(userId), serializeAssistantState(next));
+      } catch {
+        // localStorage diblokir: perilaku cukup untuk sesi ini.
+      }
+    },
+    [userId],
+  );
 
   useEffect(() => {
+    let raw: string | null = null;
     try {
-      setMuted(window.localStorage.getItem(MUTE_KEY) === '1');
+      raw = window.localStorage.getItem(assistantStorageKey(userId));
     } catch {
-      setMuted(false);
+      raw = null;
     }
-  }, []);
+    setState(parseAssistantState(raw));
+    setHydrated(true);
+  }, [userId]);
 
   useEffect(() => {
     if (!open) return;
@@ -123,26 +76,39 @@ export function DashboardAssistant({
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const tips = tipsFor(pathname, menuKey, formKey);
+  // Balon sapaan menyingkir selama tur onboarding masih terbuka.
+  useEffect(() => {
+    const onTour = (event: Event): void => {
+      setTourOpen(Boolean((event as CustomEvent<boolean>).detail));
+    };
+    window.addEventListener(TOUR_VISIBILITY_EVENT, onTour);
+    return () => window.removeEventListener(TOUR_VISIBILITY_EVENT, onTour);
+  }, []);
+
+  const tips = assistantTipsFor(menuKey, formKey, pathname);
+  // Balon sapaan hanya di halaman Dasbor: di halaman lain balon bisa menutupi
+  // tombol aksi di dekat pojok kanan bawah (mis. "Pulihkan" pada riwayat versi).
+  const greetingVisible =
+    hydrated &&
+    !state.muted &&
+    !state.greeted &&
+    !open &&
+    !tourOpen &&
+    (menuKey === 'dashboard' || menuKey === '');
+
+  const openTips = (): void => {
+    setOpen(true);
+    if (!state.greeted) persist({ ...state, greeted: true });
+  };
 
   const mute = (): void => {
-    setMuted(true);
     setOpen(false);
-    try {
-      window.localStorage.setItem(MUTE_KEY, '1');
-    } catch {
-      // abaikan
-    }
+    persist({ muted: true, greeted: true });
   };
 
   const unmute = (): void => {
-    setMuted(false);
+    persist({ ...state, muted: false, greeted: true });
     setOpen(true);
-    try {
-      window.localStorage.removeItem(MUTE_KEY);
-    } catch {
-      // abaikan
-    }
   };
 
   const replayTour = (): void => {
@@ -151,14 +117,42 @@ export function DashboardAssistant({
   };
 
   return (
-    // Tombol mengambang: di HP diletakkan di atas bilah tab bawah supaya tidak
-    // tertutup navigasi, di layar lebar menempel di kanan bawah.
     <div className="fixed right-3 bottom-[4.5rem] z-40 md:right-6 md:bottom-6">
+      {/* Balon sapaan: sekali per akun, hilang setelah dibuka/didiamkan. */}
+      {greetingVisible ? (
+        <div
+          data-testid="assistant-greeting"
+          className="absolute right-0 bottom-16 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-black/10 bg-white p-3 shadow-xl motion-safe:animate-[fadeIn_240ms_ease-out] motion-reduce:animate-none"
+        >
+          <p className="text-[0.72rem] leading-relaxed" data-testid="assistant-greeting-text">
+            {t('dash.assistant.greeting')}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={openTips}
+              data-testid="assistant-greeting-open"
+              className="bg-primary min-h-11 rounded-xl px-3 text-[0.7rem] font-semibold text-white"
+            >
+              {t('dash.assistant.greetingOpen')}
+            </button>
+            <button
+              type="button"
+              onClick={() => persist({ muted: true, greeted: true })}
+              data-testid="assistant-greeting-mute"
+              className="min-h-11 rounded-xl border border-black/10 bg-white px-3 text-[0.68rem]"
+            >
+              {t('dash.assistant.mute')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {open ? (
         <section
           role="dialog"
-          aria-labelledby="assistant-title"
           aria-modal="false"
+          aria-labelledby="assistant-title"
           data-testid="assistant-panel"
           className="absolute right-0 bottom-16 z-50 max-h-[min(24rem,70vh)] w-[min(21rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-black/10 bg-white p-4 shadow-xl"
         >
@@ -166,19 +160,21 @@ export function DashboardAssistant({
             <Mascot className="h-12 w-12 shrink-0" decorative />
             <div>
               <h2 id="assistant-title" className="text-sm font-semibold">
-                Kak Tera siap membantu
+                {t('dash.assistant.title')}
               </h2>
-              <p className="text-muted text-[0.68rem]">
-                Tips singkat sesuai halaman yang sedang dibuka.
-              </p>
+              <p className="text-muted text-[0.68rem]">{t('dash.assistant.subtitle')}</p>
             </div>
           </div>
 
           <ul className="mt-3 space-y-2">
             {tips.map((tip) => (
-              <li key={tip.title} className="rounded-xl bg-black/[0.03] px-3 py-2">
-                <p className="text-[0.72rem] font-semibold">{tip.title}</p>
-                <p className="text-muted text-[0.68rem] leading-relaxed">{tip.body}</p>
+              <li key={tip} className="rounded-xl bg-black/[0.03] px-3 py-2">
+                <p className="text-[0.72rem] font-semibold">
+                  {t(`dash.assistant.tips.${tip}.title` as never)}
+                </p>
+                <p className="text-muted text-[0.68rem] leading-relaxed">
+                  {t(`dash.assistant.tips.${tip}.body` as never)}
+                </p>
               </li>
             ))}
           </ul>
@@ -188,16 +184,16 @@ export function DashboardAssistant({
               type="button"
               onClick={replayTour}
               data-testid="assistant-replay-tour"
-              className="min-h-11 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 text-[0.7rem] font-semibold text-white"
+              className="bg-primary min-h-11 rounded-xl px-3 text-[0.7rem] font-semibold text-white"
             >
-              Ulangi tur
+              {t('dash.assistant.replayTour')}
             </button>
             <Link
               href={`/configuration/${invitationId}/help`}
               data-testid="assistant-help-link"
               className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-[0.7rem] font-medium"
             >
-              Buka Bantuan
+              {t('dash.assistant.helpLink')}
             </Link>
             <button
               type="button"
@@ -205,7 +201,7 @@ export function DashboardAssistant({
               data-testid="assistant-mute"
               className="text-muted min-h-11 rounded-xl px-2 text-[0.68rem] underline-offset-4 hover:underline"
             >
-              Diam dulu
+              {t('dash.assistant.mute')}
             </button>
           </div>
         </section>
@@ -213,13 +209,13 @@ export function DashboardAssistant({
 
       <button
         type="button"
-        onClick={() => (muted ? unmute() : setOpen((value) => !value))}
+        onClick={() => (state.muted ? unmute() : openTips())}
         aria-expanded={open}
-        aria-label={muted ? 'Tampilkan asisten bantuan' : 'Buka asisten bantuan'}
+        aria-label={state.muted ? t('dash.assistant.show') : t('dash.assistant.open')}
         data-testid="assistant-button"
         className="grid size-14 place-items-center rounded-full border border-black/5 bg-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)]"
       >
-        <Mascot className={muted ? 'h-7 w-7 opacity-60' : 'h-10 w-10'} decorative />
+        <Mascot className={state.muted ? 'h-7 w-7 opacity-60' : 'h-10 w-10'} decorative />
       </button>
     </div>
   );
