@@ -22,6 +22,9 @@ export interface DraftSnapshot {
   updatedAt: string;
 }
 
+/** Batas riwayat undo/redo (Fase 13C: minimal 20 langkah). */
+export const HISTORY_LIMIT = 30;
+
 interface DraftState {
   draft: DraftSnapshot | null;
   revision: number;
@@ -29,6 +32,9 @@ interface DraftState {
   error: string | null;
   /** Versi server terbaru saat terjadi konflik (untuk tombol "Muat versi terbaru"). */
   conflict: InvitationDTO | null;
+  /** Riwayat draft sebelum perubahan (terbaru di akhir). */
+  past: DraftSnapshot[];
+  future: DraftSnapshot[];
   init: (snapshot: DraftSnapshot) => void;
   patchContent: (mutate: (current: InvitationContent) => InvitationContent) => void;
   setDesign: (mutate: (current: InvitationDesign) => InvitationDesign) => void;
@@ -43,16 +49,29 @@ interface DraftState {
   markError: (message: string) => void;
   markConflict: (current: InvitationDTO) => void;
   acceptServerVersion: (invitation: InvitationDTO) => void;
+  undo: () => void;
+  redo: () => void;
   reset: () => void;
 }
 
-const EMPTY: Pick<DraftState, 'draft' | 'revision' | 'status' | 'error' | 'conflict'> = {
+const EMPTY: Pick<
+  DraftState,
+  'draft' | 'revision' | 'status' | 'error' | 'conflict' | 'past' | 'future'
+> = {
   draft: null,
   revision: 0,
   status: 'idle',
   error: null,
   conflict: null,
+  past: [],
+  future: [],
 };
+
+/** Push draft lama ke riwayat, potong agar tidak tumbuh tanpa batas. */
+function pushHistory(past: DraftSnapshot[], draft: DraftSnapshot): DraftSnapshot[] {
+  const next = [...past, structuredClone(draft)];
+  return next.length > HISTORY_LIMIT ? next.slice(next.length - HISTORY_LIMIT) : next;
+}
 
 export const useDraftStore = create<DraftState>((set) => ({
   ...EMPTY,
@@ -65,6 +84,8 @@ export const useDraftStore = create<DraftState>((set) => ({
       const nextContent = mutate(structuredClone(state.draft.content));
       return {
         draft: { ...state.draft, content: nextContent },
+        past: pushHistory(state.past, state.draft),
+        future: [],
         revision: state.revision + 1,
         status: 'dirty',
         error: null,
@@ -77,6 +98,8 @@ export const useDraftStore = create<DraftState>((set) => ({
       const nextDesign = mutate(structuredClone(state.draft.design));
       return {
         draft: { ...state.draft, design: nextDesign },
+        past: pushHistory(state.past, state.draft),
+        future: [],
         revision: state.revision + 1,
         status: 'dirty',
         error: null,
@@ -88,6 +111,8 @@ export const useDraftStore = create<DraftState>((set) => ({
       if (!state.draft || state.draft.themeSlug === themeSlug) return state;
       return {
         draft: { ...state.draft, themeSlug },
+        past: pushHistory(state.past, state.draft),
+        future: [],
         revision: state.revision + 1,
         status: 'dirty',
       };
@@ -98,6 +123,8 @@ export const useDraftStore = create<DraftState>((set) => ({
       if (!state.draft) return state;
       return {
         draft: { ...state.draft, ...sections },
+        past: pushHistory(state.past, state.draft),
+        future: [],
         revision: state.revision + 1,
         status: 'dirty',
       };
@@ -124,11 +151,42 @@ export const useDraftStore = create<DraftState>((set) => ({
           sectionVisible: invitation.sectionVisible,
           updatedAt: invitation.updatedAt,
         },
+        past: [],
+        future: [],
         revision: state.revision + 1,
         status: 'idle',
         error: null,
         conflict: null,
       };
     }),
+
+  undo: () =>
+    set((state) => {
+      if (!state.draft || state.past.length === 0) return state;
+      const previous = state.past[state.past.length - 1]!;
+      return {
+        draft: previous,
+        past: state.past.slice(0, -1),
+        future: [structuredClone(state.draft), ...state.future].slice(0, HISTORY_LIMIT),
+        revision: state.revision + 1,
+        status: 'dirty',
+        error: null,
+      };
+    }),
+
+  redo: () =>
+    set((state) => {
+      if (!state.draft || state.future.length === 0) return state;
+      const next = state.future[0]!;
+      return {
+        draft: next,
+        past: pushHistory(state.past, state.draft),
+        future: state.future.slice(1),
+        revision: state.revision + 1,
+        status: 'dirty',
+        error: null,
+      };
+    }),
+
   reset: () => set({ ...EMPTY }),
 }));
