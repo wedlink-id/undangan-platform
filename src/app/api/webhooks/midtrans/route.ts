@@ -8,6 +8,7 @@ import {
   midtransSettings,
 } from '@/lib/payments/midtrans';
 import { isProduction } from '@/lib/env';
+import { settleVendorActivation } from '@/features/vendor/settlement';
 
 export const dynamic = 'force-dynamic';
 
@@ -99,6 +100,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       providerStatus: notification.transaction_status,
       paidAt: outcome === 'approved' ? new Date().toISOString() : null,
     });
+
+    // Efek vendor (poin & level) dijalankan sekali; idempoten di settlement.
+    if (result.ok && outcome === 'approved' && !result.alreadyApplied) {
+      const invitation = await repositories.invitations
+        .get({ id: 'system', role: 'super_admin' }, result.invitationId)
+        .catch(() => null);
+      if (invitation?.vendorId) {
+        await settleVendorActivation({
+          vendorId: invitation.vendorId,
+          invitationId: result.invitationId,
+          orderId: result.orderId,
+          basis: order.amount,
+        }).catch(() => undefined);
+      }
+    }
 
     // eslint-disable-next-line no-console -- jejak audit webhook dibaca di log platform
     console.info(

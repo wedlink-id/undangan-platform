@@ -20,6 +20,7 @@ import { getPrivateStorage } from '@/lib/storage';
 import { rateLimit } from '@/lib/rate-limit';
 import { sendOrderDecisionEmail } from '@/lib/email';
 import { env } from '@/lib/env';
+import { settleVendorActivation } from '@/features/vendor/settlement';
 
 /**
  * Server action pembayaran manual (Fase 8A).
@@ -245,6 +246,24 @@ async function reviewOrder(
             : 'Tidak bisa memproses order ini.',
       };
     }
+    // Efek program vendor (poin/level) hanya untuk undangan milik vendor.
+    if (!result.alreadyApplied && result.status === 'approved') {
+      const approved = await repositories.orders.get(actor, parsed.data.orderId).catch(() => null);
+      if (approved) {
+        const invitation = await repositories.invitations
+          .get(actor, approved.invitationId)
+          .catch(() => null);
+        if (invitation?.vendorId) {
+          await settleVendorActivation({
+            vendorId: invitation.vendorId,
+            invitationId: approved.invitationId,
+            orderId: approved.id,
+            basis: approved.amount,
+          }).catch(() => undefined);
+        }
+      }
+    }
+
     // Notifikasi email hanya saat status benar-benar berubah (idempoten).
     if (!result.alreadyApplied) {
       const order = await repositories.orders.get(actor, parsed.data.orderId).catch(() => null);
