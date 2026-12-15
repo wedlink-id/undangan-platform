@@ -985,3 +985,37 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
 - Terbuka/jujur: adapter DeepL/OpenAI hanya diuji dengan `fetch` tiruan — **belum
   terverifikasi** ke layanan nyata (butuh kunci). Terjemahan otomatis tidak dijalankan di
   staging. Sisa ekstraksi i18n UI seperti di atas.
+
+## Fase 18 — domain kustom (2026-12-15)
+- **Skema** (`20261215130000_invitation_domain.sql`): `domain_status`
+  (none/pending/verified/active/failed), `domain_checked_at`, `domain_error`, indeks unik
+  case-insensitive (`lower(custom_domain)`), RPC `public_invitation_slug_by_domain(host)` dan
+  `public_invitation_domain(slug)`. Diterapkan di **staging** (migrasi 23).
+- **Adapter DomainProvider** (`src/lib/domains/provider.ts`): Vercel Domains API
+  (add/check/remove) **nonaktif** tanpa `VERCEL_API_TOKEN` + `VERCEL_PROJECT_ID` — tidak ada
+  panggilan keluar. `DOMAIN_PROVIDER=mock` untuk tes/e2e (add → pending, check → active,
+  host berisi "gagal" → failed).
+- **Validasi ketat** (`validate.ts`): menolak IP (v4/v6), localhost, skema/path, domain
+  platform + subdomainnya (`APP_ALT_HOSTS`), format/label salah, TLD angka; menormalkan
+  huruf besar dan port.
+- **Action server** (`domain-actions.ts`): sesi → kepemilikan → gating `customDomain`
+  (Premium add-on berbayar, Luxury termasuk) → undangan harus aktif → validasi → adapter →
+  simpan `pending`; `checkDomainAction` dan `removeDomainAction` dengan pesan jelas. Duplikat
+  domain ditolak repository/unique index.
+- **UI Ekstra → Custom domain**: status berwarna, domain terpasang + tautan cadangan domain
+  utama, instruksi DNS A `76.76.21.21` dan CNAME `cname.vercel-dns.com` dengan tombol salin,
+  tombol **Cek ulang** dan **Hapus**. Paket tanpa fitur hanya melihat penjelasan.
+- **Middleware**: host non-platform di-rewrite ke `/domain/{host}{path}` (matcher diperluas ke
+  semua rute dinamis); header `x-forwarded-host` hanya dipakai bila `ALLOW_FORWARDED_HOST=1`.
+  Route `/domain/[host]/[[...rest]]` memetakan host → slug lewat repository; host tak dikenal
+  → **404 netral** (tanpa nama/isi). Canonical & OG memakai `https://{domain}` bila domain
+  aktif/terverifikasi. Domain mati → pemetaan null, undangan tetap normal di domain utama.
+- Uji: lint 0 error (1 warning lama), typecheck 0, unit **742 lulus / 77 berkas** (baru:
+  `domains/host` 6, `domains/validate` 7, `domains/provider` 8, repo mock domain 5),
+  e2e `custom-domain` **8 lulus** (desktop serial), regresi `dashboard-frame` 33 + 1 skip,
+  `public-page` 30, `seo`/`editor`/`guests`/`private-guests`/`marketing`/`onboarding-assistant`
+  hijau (150 lulus + 1 skip pada run gabungan). Build produksi sukses.
+- **Hanya terbukti lewat mock**: seluruh alur tambah/cek/hapus domain, status, 404 host asing,
+  canonical, dan fallback diuji dengan `DOMAIN_PROVIDER=mock`; adapter Vercel hanya diuji
+  dengan `fetch` tiruan (belum pernah memanggil API Vercel sungguhan, belum ada verifikasi DNS
+  nyata). Belum ada uji di staging untuk RPC pemetaan host.
