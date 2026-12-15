@@ -411,6 +411,125 @@
       "locked": "Needs {plan}",
       "open": "Open",
       "soon": "Coming soon"
+    },
+    "tour": {
+      "label": "Tour · step {current} of {total}",
+      "next": "Next",
+      "enough": "That is enough",
+      "finish": "Finish",
+      "restart": "Restart tour",
+      "close": "Close tour",
+      "dots": "Tour steps",
+      "steps": {
+        "welcome": {
+          "title": "Welcome to your dashboard",
+          "body": "All invitation settings live here. This short tour highlights the important parts; you can stop any time with the enough button."
+        },
+        "appearance": {
+          "title": "Appearance: theme, colors, and order",
+          "body": "Open Appearance to change the theme whenever you like. Your content is kept because the content is not tied to the theme."
+        },
+        "content": {
+          "title": "Content: couple, events, and story",
+          "body": "The Content menu holds names, date, venue, gallery, and gifts. Changes save automatically and the preview follows along."
+        },
+        "guests": {
+          "title": "Guests: personal links and WhatsApp",
+          "body": "Add guests one by one or import a CSV. Every guest gets a link with their name, and you can queue WhatsApp messages."
+        },
+        "settings": {
+          "title": "Settings and version history",
+          "body": "Settings then Others holds the invitation address, privacy, and version history. Save a version before big changes so you can restore it."
+        },
+        "save": {
+          "title": "Save and undo",
+          "body": "The bottom bar shows the save status. The undo and redo buttons (or Ctrl+Z / Ctrl+Y) revert up to 30 design and content changes."
+        }
+      }
+    },
+    "assistant": {
+      "open": "Open help assistant",
+      "show": "Show help assistant",
+      "close": "Close assistant",
+      "title": "Kak Tera is here to help",
+      "subtitle": "Short tips for the page you are on.",
+      "greeting": "Hi! I am Kak Tera. Need a quick guide?",
+      "greetingOpen": "Show tips",
+      "mute": "Quiet for now",
+      "replayTour": "Replay the tour",
+      "helpLink": "Open Help",
+      "muted": "Assistant is quiet. Press again to bring it back.",
+      "tips": {
+        "guestsImport": {
+          "title": "Import guests faster",
+          "body": "Prepare a CSV with name and WhatsApp columns, then import. Duplicate rows are skipped automatically."
+        },
+        "guestsQueue": {
+          "title": "Send WhatsApp one by one",
+          "body": "Select several guests then the WA queue. You can mark a guest as not sent when the number is wrong."
+        },
+        "contentCore": {
+          "title": "Fill the six core fields first",
+          "body": "Couple names, date, venue, and a short story are enough for a preview worth sharing."
+        },
+        "contentSave": {
+          "title": "Save halfway through",
+          "body": "Changes save automatically. The bottom bar shows when they were last saved."
+        },
+        "appearanceTheme": {
+          "title": "Switching themes is safe",
+          "body": "Content is stored apart from the theme. Try a few themes; nothing in your invitation is lost."
+        },
+        "appearanceUndo": {
+          "title": "Undo quickly",
+          "body": "The undo button in the bottom bar reverts up to 30 design and content changes."
+        },
+        "settingsVersion": {
+          "title": "Save a version before big changes",
+          "body": "In Settings, Others, Version history: save a snapshot and restore it any time without losing guest data."
+        },
+        "settingsPrivacy": {
+          "title": "Search engine privacy",
+          "body": "Private invitations should not be indexed. Turn it on only when you really want to be found."
+        },
+        "genericTour": {
+          "title": "Start with the short tour",
+          "body": "Follow the six-step tour to get to know Appearance, Content, Guests, and Settings."
+        },
+        "genericHelp": {
+          "title": "Need a quick answer?",
+          "body": "The Help page has common questions, guides, and a WhatsApp bug report button."
+        }
+      }
+    },
+    "undo": {
+      "group": "Undo or redo",
+      "undo": "Undo ({count} steps)",
+      "redo": "Redo ({count} steps)",
+      "undoTitle": "Undo (Ctrl+Z)",
+      "redoTitle": "Redo (Ctrl+Y)",
+      "undoShort": "Undo",
+      "redoShort": "Redo",
+      "conflict": "A newer version exists on another device. Load the latest version before undoing changes."
+    },
+    "versions": {
+      "title": "Version history",
+      "hint": "Save a snapshot of content and design, then restore it whenever you like. Guest lists, wishes, and orders are untouched.",
+      "limit": "At most {count} versions per invitation; the oldest is removed automatically.",
+      "labelAria": "Version name (optional)",
+      "labelPlaceholder": "Version name, e.g. Before theme change",
+      "save": "Save a version now",
+      "saving": "Saving…",
+      "restore": "Restore",
+      "confirm": "Restore version \"{label}\" ({date})? The current content and design will be saved first as a restore backup.",
+      "empty": "No versions yet. One is created automatically when the invitation becomes active, or save one above.",
+      "kindActivation": "On activation",
+      "kindManual": "Manual",
+      "kindRestore": "Restore backup",
+      "saved": "Version saved.",
+      "restored": "Version restored.",
+      "failedSave": "Could not save the version.",
+      "failedRestore": "Could not restore the version."
     }
   },
   "admin": {

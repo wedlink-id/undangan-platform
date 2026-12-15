@@ -411,6 +411,125 @@
       "locked": "Perlu {plan}",
       "open": "Buka",
       "soon": "Segera hadir"
+    },
+    "tour": {
+      "label": "Tur · langkah {current} dari {total}",
+      "next": "Lanjut",
+      "enough": "Cukup",
+      "finish": "Selesai",
+      "restart": "Ulangi dari awal",
+      "close": "Tutup tur",
+      "dots": "Langkah tur",
+      "steps": {
+        "welcome": {
+          "title": "Selamat datang di dasbor",
+          "body": "Semua pengaturan undangan ada di sini. Tur singkat ini menunjukkan bagian penting; Anda bisa berhenti kapan saja dengan tombol Cukup."
+        },
+        "appearance": {
+          "title": "Tampilan: tema, warna, dan urutan",
+          "body": "Buka menu Tampilan untuk mengganti tema kapan saja. Isi undangan tetap tersimpan karena konten tidak menempel pada tema."
+        },
+        "content": {
+          "title": "Konten: data mempelai, acara, dan cerita",
+          "body": "Menu Konten untuk mengisi nama, tanggal, lokasi, galeri, dan hadiah. Perubahan tersimpan otomatis; pratinjau di kanan mengikuti."
+        },
+        "guests": {
+          "title": "Tamu: link personal dan WhatsApp",
+          "body": "Tambahkan tamu satu per satu atau impor CSV. Setiap tamu mendapat link dengan namanya, dan Anda bisa mengantrekan pesan WhatsApp."
+        },
+        "settings": {
+          "title": "Pengaturan & riwayat versi",
+          "body": "Di Pengaturan → Lainnya ada alamat undangan, privasi, dan riwayat versi. Simpan versi sebelum perubahan besar agar mudah dipulihkan."
+        },
+        "save": {
+          "title": "Simpan & urungkan",
+          "body": "Bilah bawah menampilkan status simpan. Tombol undo dan redo (atau Ctrl+Z / Ctrl+Y) membatalkan hingga 30 langkah perubahan desain dan konten."
+        }
+      }
+    },
+    "assistant": {
+      "open": "Buka asisten bantuan",
+      "show": "Tampilkan asisten bantuan",
+      "close": "Tutup asisten",
+      "title": "Kak Tera siap membantu",
+      "subtitle": "Tips singkat sesuai halaman yang sedang dibuka.",
+      "greeting": "Halo! Saya Kak Tera. Butuh panduan singkat?",
+      "greetingOpen": "Lihat tips",
+      "mute": "Diam dulu",
+      "replayTour": "Ulangi tur",
+      "helpLink": "Buka Bantuan",
+      "muted": "Asisten diam. Tekan lagi untuk memunculkannya.",
+      "tips": {
+        "guestsImport": {
+          "title": "Impor tamu lebih cepat",
+          "body": "Siapkan berkas CSV dengan kolom nama dan nomor WhatsApp, lalu impor. Baris ganda dilewati otomatis."
+        },
+        "guestsQueue": {
+          "title": "Kirim WhatsApp satu per satu",
+          "body": "Pilih beberapa tamu lalu Antrean WA. Anda bisa menandai belum terkirim bila nomor salah."
+        },
+        "contentCore": {
+          "title": "Isi dulu 6 kolom inti",
+          "body": "Nama mempelai, tanggal, lokasi, dan cerita singkat sudah cukup untuk pratinjau yang layak dibagikan."
+        },
+        "contentSave": {
+          "title": "Simpan setengah jalan",
+          "body": "Perubahan tersimpan otomatis. Status di bilah bawah menunjukkan kapan terakhir tersimpan."
+        },
+        "appearanceTheme": {
+          "title": "Ganti tema aman",
+          "body": "Konten tersimpan terpisah dari tema. Coba beberapa tema, isi undangan tidak akan hilang."
+        },
+        "appearanceUndo": {
+          "title": "Urungkan dengan cepat",
+          "body": "Tombol undo di bilah bawah membatalkan hingga 30 langkah perubahan desain dan konten."
+        },
+        "settingsVersion": {
+          "title": "Simpan versi sebelum berubah besar",
+          "body": "Di Pengaturan → Lainnya → Riwayat versi, simpan cuplikan lalu pulihkan kapan saja tanpa kehilangan data tamu."
+        },
+        "settingsPrivacy": {
+          "title": "Privasi mesin pencari",
+          "body": "Undangan pribadi sebaiknya tidak diindeks. Aktifkan hanya bila memang ingin ditemukan."
+        },
+        "genericTour": {
+          "title": "Mulai dari tur singkat",
+          "body": "Ikuti tur 6 langkah untuk mengenal Tampilan, Konten, Tamu, dan Pengaturan."
+        },
+        "genericHelp": {
+          "title": "Butuh jawaban cepat?",
+          "body": "Halaman Bantuan berisi pertanyaan umum, panduan, dan tombol lapor bug lewat WhatsApp."
+        }
+      }
+    },
+    "undo": {
+      "group": "Urungkan atau ulangi",
+      "undo": "Urungkan ({count} langkah)",
+      "redo": "Ulangi ({count} langkah)",
+      "undoTitle": "Urungkan (Ctrl+Z)",
+      "redoTitle": "Ulangi (Ctrl+Y)",
+      "undoShort": "Urungkan",
+      "redoShort": "Ulangi",
+      "conflict": "Ada versi lebih baru dari perangkat lain. Muat versi terbaru sebelum mengurungkan perubahan."
+    },
+    "versions": {
+      "title": "Riwayat versi",
+      "hint": "Simpan cuplikan isi dan desain, lalu pulihkan kapan saja. Daftar tamu, ucapan, dan pesanan tidak ikut berubah.",
+      "limit": "Maksimal {count} versi per undangan; versi tertua dihapus otomatis.",
+      "labelAria": "Nama versi (opsional)",
+      "labelPlaceholder": "Nama versi, mis. Sebelum ganti tema",
+      "save": "Simpan versi sekarang",
+      "saving": "Menyimpan…",
+      "restore": "Pulihkan",
+      "confirm": "Pulihkan versi \"{label}\" ({date})? Isi dan desain saat ini akan disimpan lebih dulu sebagai \"Sebelum dipulihkan\".",
+      "empty": "Belum ada versi. Versi otomatis dibuat saat undangan aktif, atau simpan manual di atas.",
+      "kindActivation": "Saat aktif",
+      "kindManual": "Manual",
+      "kindRestore": "Cadangan pemulihan",
+      "saved": "Versi tersimpan.",
+      "restored": "Versi dipulihkan.",
+      "failedSave": "Gagal menyimpan versi.",
+      "failedRestore": "Gagal memulihkan versi."
     }
   },
   "admin": {
