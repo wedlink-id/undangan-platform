@@ -14,7 +14,10 @@ Remote: `https://github.com/wedlink-id/undangan-platform.git` (branch `main`).
   force push, atau menulis ulang riwayat. Stage **per berkas**; periksa `git diff --stat` sebelum
   commit; push biasa.
 - Jangan pernah menampilkan nilai kunci/rahasia di keluaran, log, atau pesan commit.
-- Dilarang menyentuh lingkungan produksi dan dilarang mengerjakan Fase 20–23.
+- **Jangan menyentuh produksi**: tidak ada perintah terhadap proyek Supabase produksi, Vercel,
+  domain, atau pembayaran asli. Staging (`.env.local`) boleh dipakai untuk uji.
+- **Status nyata per 2026-12-15**: Fase 0–15, 24–26D, 8A/8B, dan **20A (sebagian)** selesai.
+  Yang **tidak boleh** dikerjakan tanpa perintah pemilik: **Fase 20B/20C, 22, 23, 27, 28**.
 - Baca dokumen spesifikasi **satu kali** per tugas; jangan berulang-ulang.
 - Tes unit dan e2e hanya pada area terdampak, `--workers=2`, log ke `tmp/`.
 - Periksa ruang disk dan port 3000 sebelum menjalankan tes/build.
@@ -26,59 +29,20 @@ Remote: `https://github.com/wedlink-id/undangan-platform.git` (branch `main`).
 
 ---
 
-## [ ] T1 — Kecepatan undangan publik
+## [ ] Q1 — Rapikan dokumen: centang T1–T4 dengan nama commit sebagai bukti, perbarui README.md bagian "Status fase" ke penomoran terkini (0–26D), selaraskan docs/ROADMAP.md dan PROGRESS.md.
 
-Baca `docs/PROGRESS.md` dan `docs/06-ANIMASI.md`.
+## [ ] Q2 — T5 Kirim WhatsApp massal tanpa gateway: di Daftar tamu pilih banyak tamu lalu tampilkan antrean dengan tombol Berikutnya yang membuka wa.me satu per satu memakai template pesan yang bisa diedit (variabel sesuai docs/08), menandai status terkirim per tamu (disimpan di database lewat migrasi baru, RLS pemilik), mencegah kirim ganda, dan memberi opsi "tandai tidak terkirim". Unit dan e2e area tamu.
 
-Ukur LCP halaman `/[slug]` dan `/[slug]/[guestCode]` di 5 keluarga tema (Lighthouse mobile,
-median 3 kali). Jika masih di atas 2,5 detik:
+## [ ] Q3 — Verifikasi staging: pastikan 3 migrasi terbaru (storage_buckets, storage_buckets_fix, checkin_usher) dan migrasi baru Q2 sudah diterapkan di staging; jalankan pnpm test:integration dan tests/e2e/staging-real.spec.ts terhadap STAGING saja (tolak produksi). Laporkan hasil apa adanya, perbaiki akar masalah lewat migrasi baru. Hapus data uji sesudahnya.
 
-- render cover (nama, tanggal, sapaan tamu, latar) di server sebagai HTML sebelum hidrasi,
-- preload font cover,
-- prioritaskan gambar hero,
-- tunda Lottie/partikel/canvas/musik sampai gestur "Buka Undangan" atau idle,
-- pecah chunk tema.
+## [ ] Q4 — Fase 13C: tur onboarding bertahap (Lanjut/Cukup, sekali per fitur, bisa diulang dari Bantuan), asisten bantuan dengan maskot ORISINAL berupa SVG sederhana buatan sendiri (bukan burung hantu referensi), undo/redo minimal 20 langkah untuk aksi desain, riwayat versi sederhana (snapshot saat aktivasi dan manual, pulihkan versi). Aksesibilitas keyboard, kontras AA, reduced-motion, mobile 360–430px tanpa overflow. >>> BERHENTI dan lapor setelah Q4 karena saya harus memeriksa tampilan.
 
-Tampilan dan perilaku tema tidak boleh berubah. Laporkan sebelum dan sesudah.
+## [ ] Q5 — Fase 16 sisa: tamu private (hanya terdaftar yang bisa membuka, ditegakkan di server), kunci desain oleh vendor, versi undangan per kelompok tamu lengkap (jadwal, bahasa, section), dan pengingat RSVP berbasis daftar (tanpa kirim otomatis, hanya antrean WhatsApp seperti Q2).
 
-## [ ] T2 — Fase 8B: pembayaran otomatis dengan adapter
+## [ ] Q6 — Fase 17 bilingual: UI 100% lewat i18n ID/EN, field EN opsional per section, tampilan EN, tombol "Terjemahkan" lewat adapter yang NONAKTIF tanpa kunci LLM dan memakai mock di tes. >>> BERHENTI dan lapor setelah Q6.
 
-- Interface `PaymentProvider` (`createCharge`, `verifyWebhook`, `getStatus`, `mapStatus`).
-- `MidtransProvider` (Snap) + implementasi mock untuk dev/tes.
-- Penyedia dipilih lewat env `PAYMENT_PROVIDER`.
-- Webhook `/api/webhooks/payment`: verifikasi signature, idempoten, tolak bila jumlah atau order
-  tidak cocok, ubah status order + aktifkan undangan lewat fungsi yang sama dengan persetujuan
-  manual (**satu jalur**, bukan duplikasi), catat log transaksi.
-- Biaya admin pembayaran otomatis dari konfigurasi; transfer manual **tanpa** biaya.
-- Halaman aktivasi menampilkan pilihan metode + rincian total sebelum bayar; QRIS pilihan utama.
-- Tangani status kedaluwarsa dan gagal (order bisa dibayar ulang), halaman hasil pembayaran,
-  dan email struk lewat adapter email yang ada.
-- Jalur otomatis nonaktif bila tidak ada kunci valid (pesan jelas); transfer manual tetap tersedia.
-- Uji unit: adapter, signature, idempotensi, pemetaan status.
-- Uji sandbox **hanya jika** kunci sandbox ada di `.env.local`; jika tidak, tulis skrip yang bisa
-  dijalankan manual. **Jangan menandai terverifikasi tanpa bukti.**
-- Perbarui `.env.example`, `docs/DEPLOY-CHECKLIST.md` (URL webhook, kunci sandbox & produksi),
-  `docs/PROGRESS.md`.
+## [ ] Q7 — Fase 18 domain kustom: adapter Vercel Domains API (nonaktif tanpa VERCEL_API_TOKEN), UI instruksi DNS dan status verifikasi/SSL di Ekstra, pemetaan host ke undangan di middleware, fallback ke domain utama, uji dengan mock.
 
-## [ ] T3 — Fitur pemasaran docs/22 tanpa akun luar
+## [ ] Q8 — Fase 19 vendor lanjutan: tabel level, diskon, poin (ledger idempoten), kuota bundel, alur aktivasi oleh vendor (kuota, poin, bayar), kalkulator keuntungan di /vendor dari konfigurasi (angka di docs/17 hanya contoh), RLS lintas vendor. Uji lintas peran.
 
-- Kalkulator biaya (paket + add-on, dari tabel `plans`).
-- Kuis "Temukan tema" (3 pertanyaan, hasil dari manifest).
-- Bandingkan tema (sampai 3).
-- Favorit tema (localStorage dengan `try/catch`).
-- Data hanya nyata, copy orisinal, mobile 360–430px tanpa overflow, Lighthouse beranda > 90.
-
-## [ ] T4 — Hero interaktif beranda sesuai docs/22
-
-- Input nama mempelai mengubah nama di pratinjau HP tema.
-- Pratinjau berganti tema otomatis, dimuat malas setelah LCP, versi ringan di HP,
-  `prefers-reduced-motion` dihormati.
-- Tombol lanjut membawa nama ke `/design/buat/[slug]`.
-- **BERHENTI setelah T4 dan lapor**, karena pemilik proyek harus memeriksa tampilannya.
-
-## [ ] T5 — Kirim WhatsApp massal tanpa gateway
-
-- Di Daftar tamu: pilih beberapa tamu → antrean dengan tombol "Berikutnya" yang membuka `wa.me`
-  satu per satu memakai template pesan yang bisa diedit (variabel sesuai `docs/08`).
-- Tandai status terkirim per tamu dan cegah kirim ganda.
-- Tanpa API pihak ketiga. Uji unit + e2e area terdampak.
+## [ ] Q9 — Hardening akhir: jalankan penuh lint, typecheck, test, e2e (--workers=2), themes:check, build produksi dengan env palsu (dan kontrol negatif tanpa Supabase), Lighthouse mobile pada beranda, /design, /pricelist, satu undangan publik; audit a11y ulang pada halaman baru; perbarui docs/DEPLOY-CHECKLIST.md dan PROGRESS.md. >>> BERHENTI dan lapor. Jangan mengerjakan apa pun setelah Q9.

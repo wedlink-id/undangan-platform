@@ -22,6 +22,7 @@ Platform (SaaS) undangan pernikahan digital, seperti our-wedding.link:
 ## 3. Cara kerja
 - Di awal setiap sesi atau setelah compaction, baca `docs/TUGAS-AKTIF.md`, kerjakan tugas pertama yang belum dicentang, jangan menawarkan menu, jangan mengerjakan fase di luar berkas itu, dan centang tugas yang selesai.
 - Kerjakan **per fase** sesuai `docs/09-PROMPTS.md`. Jangan loncat fase.
+- **Kenyataan status (2026-12-15)**: Fase 0–15, 24–26D, 8A/8B, dan **20A (sebagian)** sudah selesai. **Fase 20B/20C, 22, 23, 27, dan 28 tidak boleh dikerjakan tanpa perintah eksplisit pemilik proyek.**
 - Sebelum menulis kode: tampilkan rencana singkat (file yang dibuat/diubah).
 - Setelah selesai: jalankan `pnpm lint && pnpm typecheck && pnpm test` dan laporkan hasilnya.
 - Commit kecil, pesan commit format: `feat(scope): deskripsi` / `fix(scope): ...`.
