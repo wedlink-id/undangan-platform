@@ -48,7 +48,10 @@ Remote: `https://github.com/wedlink-id/undangan-platform.git` (branch `main`).
   interaktif + rotasi tema otomatis (Fase 26A)* + `16ea4ec` docs.
 - [ ] **T5 — Kirim WhatsApp massal tanpa gateway** → dipindahkan ke **Q2** (belum dikerjakan).
 
-## [ ] Q2 — T5 Kirim WhatsApp massal tanpa gateway: di Daftar tamu pilih banyak tamu lalu tampilkan antrean dengan tombol Berikutnya yang membuka wa.me satu per satu memakai template pesan yang bisa diedit (variabel sesuai docs/08), menandai status terkirim per tamu (disimpan di database lewat migrasi baru, RLS pemilik), mencegah kirim ganda, dan memberi opsi "tandai tidak terkirim". Unit dan e2e area tamu.
+## [x] Q2 — T5 Kirim WhatsApp massal tanpa gateway: di Daftar tamu pilih banyak tamu lalu tampilkan antrean dengan tombol Berikutnya yang membuka wa.me satu per satu memakai template pesan yang bisa diedit (variabel sesuai docs/08), menandai status terkirim per tamu (disimpan di database lewat migrasi baru, RLS pemilik), mencegah kirim ganda, dan memberi opsi "tandai tidak terkirim". Unit dan e2e area tamu.
+> Selesai 2026-12-15. Migrasi `20261215090000_guest_wa_status.sql`, `lib/guests/queue.ts`,
+> `setGuestWaStatusAction`, panel antrean di tab WhatsApp. Unit 664 lulus, e2e `wa-queue` 8 lulus,
+> `guests` 13 lulus + 1 skip.
 
 ## [ ] Q3 — Verifikasi staging: pastikan 3 migrasi terbaru (storage_buckets, storage_buckets_fix, checkin_usher) dan migrasi baru Q2 sudah diterapkan di staging; jalankan pnpm test:integration dan tests/e2e/staging-real.spec.ts terhadap STAGING saja (tolak produksi). Laporkan hasil apa adanya, perbaiki akar masalah lewat migrasi baru. Hapus data uji sesudahnya.
 

@@ -743,3 +743,23 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   - `CLAUDE.md` §3 mencatat status nyata dan daftar fase yang dibatasi.
 - Uji: hanya dokumentasi; `pnpm lint` 0 error (1 warning lama `no-console`), `pnpm typecheck` 0.
 - Belum: Q2 (T5 WhatsApp massal) dan seterusnya.
+
+## Q2 - Kirim WhatsApp massal tanpa gateway (2026-12-15)
+- Jadi:
+  - Migrasi `20261215090000_guest_wa_status.sql`: kolom `guests.wa_status` (belum/terkirim/tidak_terkirim),
+    `wa_status_at`, `wa_status_by` + CHECK + indeks. RLS memakai kebijakan `guests_manage` yang sudah ada
+    (pemilik / vendor induk / super admin); RPC publik tidak memilih kolom ini sehingga tamu tidak membacanya.
+  - `src/lib/guests/queue.ts`: logika murni antrean (hanya tamu bernomor dan belum terkirim), statistik status,
+    label posisi antrean.
+  - `WhatsAppPanel`: pilih tamu di Daftar Tamu lalu tombol "Antrean WA (n)"; panel antrean menampilkan satu tamu
+    ("Tamu x dari y") dengan tombol "Buka WhatsApp dan tandai terkirim" (wa.me), "Berikutnya (lewati)",
+    "Tandai tidak terkirim", daftar status per tamu, dan tombol "Batalkan" untuk reset.
+  - Server action `setGuestWaStatusAction`: Zod + cek kepemilikan undangan + tolak kirim ganda di server.
+  - Template memakai variabel docs/08: {salutation} {nama} {pria} {wanita} {tanggal} {lokasi} {link_personal},
+    tetap kompatibel dengan alias lama {couple} dan {link}.
+- Uji: lint 0 error (1 warning lama), typecheck 0, unit **664 lulus / 65 berkas** (+11), e2e `wa-queue` 8 lulus
+  (desktop + mobile) dan `guests` 13 lulus + 1 skip (1000 tamu hanya desktop) di repository mock;
+  build produksi sukses. Migrasi Q2 sudah diterapkan di staging lewat `pnpm db:push`.
+- Catatan: suite e2e default berjalan di mode mock. Di mesin ini `.env.local` berisi kredensial staging, jadi uji
+  mock dijalankan dengan memindahkan `.env.local` sementara ke `tmp/` lalu memulihkannya (bukan dihapus/komit).
+- Belum: jadwal kirim otomatis dan pengingat RSVP (Q5); status baca WhatsApp tidak tersedia tanpa API.

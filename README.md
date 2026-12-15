@@ -61,7 +61,7 @@ Sumber urutan kerja: `docs/TUGAS-AKTIF.md` (antrean Q1–Q9). Status rinci per f
 | 13C | ⬜ belum | tur onboarding, asisten, undo/redo, riwayat versi (antrean Q4) |
 | 14A / 14B | ✅ | panel admin + kesiapan rilis |
 | 15 | ✅ | vendor/reseller dasar |
-| 16 | 🟡 sebagian | WA massal + tamu private + kunci desain + versi per grup (antrean Q2/Q5) |
+| 16 | 🟡 sebagian | WA massal (Q2) selesai; tamu private + kunci desain + versi per grup (Q5) |
 | 17 | ⬜ belum | bilingual ID/EN penuh (antrean Q6) |
 | 18 | ⬜ belum | domain kustom (antrean Q7) |
 | 19 | ⬜ belum | vendor lanjutan: level, poin, bundel (antrean Q8) |

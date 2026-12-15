@@ -57,7 +57,7 @@ Total ±70 sesi. Urutan baca = urutan kerja yang disarankan.
 | 13C | Dashboard: tur onboarding, asisten, undo/redo, riwayat versi | P1 | 13B | 2 | ⬜ antrean Q4 |
 | 14 | Admin panel + rilis produksi (deploy, monitoring, domain) | P0 | 8A, 9 | 3 | ✅ |
 | 15 | Vendor/reseller dasar + white-label nama & logo | P1 | 8A, 13A | 3 | ✅ |
-| 16 | Tamu lanjutan: WA massal + jadwal, tamu private, kunci desain | P1 | 6, 15 | 2 | 🟡 Q2 + Q5 |
+| 16 | Tamu lanjutan: WA massal + jadwal, tamu private, kunci desain | P1 | 6, 15 | 2 | 🟡 WA massal selesai (Q2); sisa Q5 |
 | 17 | Bilingual ID/EN penuh (terjemah otomatis + edit per field) | P1 | 3, 5B | 2 | ⬜ antrean Q6 |
 | 18 | Domain kustom (Vercel Domains API, SSL, verifikasi DNS) | P1 | 14 | 2 | ⬜ antrean Q7 |
 | 19 | Vendor lanjutan: level, diskon, poin, bundel, kalkulator, domain vendor | P1 | 15, 18 | 3 | ⬜ antrean Q8 |
