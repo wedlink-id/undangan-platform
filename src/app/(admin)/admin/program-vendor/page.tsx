@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AdjustPointsForm, ProgramConfigForms } from '@/components/admin/ProgramVendorForms';
+import {
+  AdjustPointsForm,
+  IssueBundleForm,
+  ProgramConfigForms,
+} from '@/components/admin/ProgramVendorForms';
 import { requireRole } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { levelForActiveCount, monthsActiveSince, rewardTierForMonths } from '@/lib/vendor/config';
@@ -78,8 +82,12 @@ export default async function AdminVendorProgramPage() {
                     {vendor?.activeInvitations ?? 0} undangan aktif · saldo{' '}
                     <strong>{formatRupiah(balance)}</strong> poin
                   </p>
-                  <div className="mt-2">
+                  <div className="mt-2 space-y-2">
                     <AdjustPointsForm vendorId={profile.id} businessName={profile.fullName} />
+                    <IssueBundleForm
+                      vendorId={profile.id}
+                      businessName={vendor?.businessName ?? profile.fullName}
+                    />
                   </div>
                 </li>
               );

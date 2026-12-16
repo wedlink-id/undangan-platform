@@ -1,12 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   activateInvitationAsVendor,
   quoteVendorActivationAction,
 } from '@/features/vendor/activation-actions';
 import { formatRupiah } from '@/lib/payments/pricing';
+import { getTranslator } from '@/lib/i18n';
+
+const t = getTranslator('id');
 
 /**
  * Tombol aktivasi dari sisi vendor (docs/17 §6): kuota → poin → sisa.
@@ -15,6 +19,7 @@ import { formatRupiah } from '@/lib/payments/pricing';
 export function VendorActivateButton({ invitationId }: { invitationId: string }) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
+  const [needsPayment, setNeedsPayment] = useState(false);
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<{
     modal: number;
@@ -44,6 +49,7 @@ export function VendorActivateButton({ invitationId }: { invitationId: string })
     setBusy(true);
     const result = await activateInvitationAsVendor({ invitationId, paymentMode: 'manual' });
     setMessage(result.message ?? null);
+    setNeedsPayment(result.status === 'needs_payment');
     setBusy(false);
     if (result.status === 'ok' || result.status === 'needs_payment') {
       setQuote(null);
@@ -91,6 +97,15 @@ export function VendorActivateButton({ invitationId }: { invitationId: string })
         <span role="status" className="text-muted text-[0.66rem]">
           {message}
         </span>
+      ) : null}
+      {needsPayment ? (
+        <Link
+          href={`/configuration/${invitationId}/activate`}
+          data-testid={`vendor-pay-${invitationId}`}
+          className="text-primary text-[0.66rem] font-semibold underline"
+        >
+          {t('vendor.payBill')}
+        </Link>
       ) : null}
     </div>
   );

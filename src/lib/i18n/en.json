@@ -644,5 +644,8 @@
     "title": "Create your invitation in one minute",
     "lead": "Enter your names and email. The theme is applied right away and you can try it free for 3 days — no password.",
     "posterNote": "Preview of the theme you picked."
+  },
+  "vendor": {
+    "payBill": "Open the payment page"
   }
 }

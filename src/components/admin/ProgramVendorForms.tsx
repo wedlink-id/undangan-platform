@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   adminAdjustPointsAction,
+  adminIssueBundleAction,
   adminSaveLevelsAction,
   adminSaveRewardTiersAction,
 } from '@/features/vendor/admin-program-actions';
@@ -244,6 +245,108 @@ export function AdjustPointsForm({
       </div>
       {message ? (
         <p role="status" className="text-muted text-[0.66rem]">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Penerbitan kuota bundel untuk vendor setelah pembelian dikonfirmasi admin
+ * (Fase 19, docs/17 §5–6). Masa berlaku opsional; kosong = tanpa kedaluwarsa.
+ */
+export function IssueBundleForm({
+  vendorId,
+  businessName,
+}: {
+  vendorId: string;
+  businessName: string;
+}) {
+  const router = useRouter();
+  const [plan, setPlan] = useState('basic');
+  const [qty, setQty] = useState('1');
+  const [amount, setAmount] = useState('');
+  const [expires, setExpires] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (): Promise<void> => {
+    setBusy(true);
+    const result = await adminIssueBundleAction({
+      vendorId,
+      plan,
+      qty: Number(qty),
+      amountPaid: Number(amount || 0),
+      expiresAt: expires,
+    });
+    setMessage(result.message);
+    setBusy(false);
+    if (result.status === 'ok') {
+      router.refresh();
+    }
+  };
+
+  return (
+    <div className="space-y-1.5" data-testid={`issue-bundle-${vendorId}`}>
+      <p className="text-[0.7rem] font-medium">Terbitkan kuota bundel · {businessName}</p>
+      <div className="flex flex-wrap gap-1.5">
+        <select
+          aria-label={`Paket bundel ${businessName}`}
+          data-testid={`bundle-plan-${vendorId}`}
+          className={`${input} w-28`}
+          value={plan}
+          onChange={(event) => setPlan(event.currentTarget.value)}
+        >
+          <option value="basic">Basic</option>
+          <option value="premium">Premium</option>
+          <option value="eksklusif">Eksklusif</option>
+          <option value="luxury">Luxury</option>
+        </select>
+        <input
+          aria-label={`Jumlah kuota ${businessName}`}
+          data-testid={`bundle-qty-${vendorId}`}
+          className={`${input} w-16`}
+          type="number"
+          min="1"
+          max="100"
+          value={qty}
+          onChange={(event) => setQty(event.currentTarget.value)}
+        />
+        <input
+          aria-label={`Nominal dibayar ${businessName}`}
+          data-testid={`bundle-amount-${vendorId}`}
+          className={`${input} w-28`}
+          type="number"
+          min="0"
+          placeholder="Nominal Rp"
+          value={amount}
+          onChange={(event) => setAmount(event.currentTarget.value)}
+        />
+        <input
+          aria-label={`Berlaku sampai ${businessName}`}
+          data-testid={`bundle-expires-${vendorId}`}
+          className={`${input} w-36`}
+          type="date"
+          value={expires}
+          onChange={(event) => setExpires(event.currentTarget.value)}
+        />
+        <button
+          type="button"
+          data-testid={`bundle-issue-${vendorId}`}
+          disabled={busy || Number(qty) < 1}
+          onClick={() => void submit()}
+          className="min-h-9 rounded-lg border border-black/10 bg-white px-2 text-[0.7rem] font-semibold disabled:opacity-50"
+        >
+          {busy ? 'Menerbitkan…' : 'Terbitkan bundel'}
+        </button>
+      </div>
+      {message ? (
+        <p
+          role="status"
+          data-testid={`bundle-message-${vendorId}`}
+          className="text-muted text-[0.66rem]"
+        >
           {message}
         </p>
       ) : null}

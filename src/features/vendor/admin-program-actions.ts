@@ -168,3 +168,71 @@ export async function adminAdjustPointsAction(input: unknown): Promise<ProgramAc
     };
   }
 }
+
+const bundleSchema = z.object({
+  vendorId: z.string().uuid(),
+  plan: z.enum(['basic', 'premium', 'eksklusif', 'luxury']),
+  qty: z.coerce.number().int().min(1).max(100),
+  amountPaid: z.coerce.number().min(0).max(1_000_000_000),
+  expiresAt: z.string().trim().optional().or(z.literal('')),
+});
+
+/**
+ * Admin menerbitkan kuota bundel untuk vendor setelah pembelian dikonfirmasi
+ * (docs/17 §5–6). Vendor tidak bisa mencetak kuota sendiri (RLS insert admin);
+ * masa berlaku disimpan apa adanya dan dipakai saat aktivasi.
+ */
+export async function adminIssueBundleAction(input: unknown): Promise<ProgramActionResult> {
+  const session = await requireRole(['super_admin']);
+  const parsed = bundleSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: 'error',
+      message: parsed.error.issues[0]?.message ?? 'Data kuota tidak valid.',
+    };
+  }
+
+  const rawExpiry = (parsed.data.expiresAt ?? '').trim();
+  const expiresAt = rawExpiry ? new Date(`${rawExpiry}T23:59:59.999Z`) : null;
+  if (expiresAt && Number.isNaN(expiresAt.getTime())) {
+    return { status: 'error', message: 'Tanggal kedaluwarsa tidak valid.' };
+  }
+  if (expiresAt && expiresAt.getTime() <= Date.now()) {
+    return { status: 'error', message: 'Tanggal kedaluwarsa harus di masa depan.' };
+  }
+
+  const repositories = await getUserRepositories();
+  const admin = { id: session.id, role: session.role } as const;
+  try {
+    const vendor = await repositories.vendors.getById(parsed.data.vendorId);
+    if (!vendor) return { status: 'error', message: 'Vendor tidak ditemukan.' };
+
+    await repositories.vendors.buyBundle(admin, {
+      vendorId: vendor.id,
+      plan: parsed.data.plan,
+      qty: parsed.data.qty,
+      amountPaid: parsed.data.amountPaid,
+      expiresAt: expiresAt ? expiresAt.toISOString() : null,
+    });
+    await repositories.adminActions
+      .log(admin, {
+        action: 'vendor.bundle',
+        target: vendor.slug,
+        detail: `${parsed.data.qty} kuota ${parsed.data.plan} · Rp${parsed.data.amountPaid}${
+          expiresAt ? ` · berlaku s.d. ${rawExpiry}` : ''
+        }`,
+      })
+      .catch(() => undefined);
+    revalidatePath('/admin/program-vendor');
+    revalidatePath('/mitra');
+    return {
+      status: 'ok',
+      message: `${parsed.data.qty} kuota ${parsed.data.plan} diterbitkan untuk ${vendor.businessName}.`,
+    };
+  } catch (error) {
+    return {
+      status: 'error',
+      message: error instanceof RepositoryError ? error.message : 'Gagal menerbitkan kuota bundel.',
+    };
+  }
+}

@@ -644,5 +644,8 @@
     "title": "Buat undangan dalam satu menit",
     "lead": "Isi nama kalian dan email. Tema langsung terpasang dan undangan bisa dicoba gratis 3 hari — tanpa kata sandi.",
     "posterNote": "Pratinjau tema yang kalian pilih."
+  },
+  "vendor": {
+    "payBill": "Buka halaman pembayaran"
   }
 }
