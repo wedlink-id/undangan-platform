@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  REWARD_TIERS,
-  VENDOR_LEVELS,
+  FALLBACK_LEVELS,
+  FALLBACK_REWARDS,
   levelForActiveCount,
-  rewardForMonths,
-  vendorProfit,
-} from '@/lib/vendor/profit';
+  rewardTierForMonths,
+} from '@/lib/vendor/config';
+import { rewardForMonths, vendorProfit } from '@/lib/vendor/profit';
 import { reviewMonth, reviewSchema } from '@/lib/reviews/store';
 
 describe('kalkulator keuntungan vendor', () => {
@@ -49,7 +49,7 @@ describe('kalkulator keuntungan vendor', () => {
   it('poin reward mengikuti tingkat bulan aktif', () => {
     const result = vendorProfit(base);
     expect(result.pointsYear1).toBeGreaterThan(0);
-    expect(result.months[0]?.reward.id).toBe(REWARD_TIERS[0]?.id);
+    expect(result.months[0]?.reward.id).toBe(FALLBACK_REWARDS[0]?.tier);
     expect(result.months[4]?.reward.rewardPct).toBeGreaterThan(
       result.months[0]?.reward.rewardPct ?? 0,
     );
@@ -63,10 +63,22 @@ describe('kalkulator keuntungan vendor', () => {
   });
 
   it('level & reward dipilih dari konfigurasi', () => {
-    expect(levelForActiveCount(0).id).toBe(VENDOR_LEVELS[0]?.id);
-    expect(levelForActiveCount(120).id).toBe('platinum');
+    expect(levelForActiveCount(0).level).toBe(FALLBACK_LEVELS[0]?.level);
+    expect(levelForActiveCount(120).level).toBe('platinum');
+    expect(rewardTierForMonths(0).tier).toBe('mitra');
     expect(rewardForMonths(0).id).toBe('mitra');
     expect(rewardForMonths(6).rewardPct).toBe(15);
+  });
+
+  it('kalkulator memakai konfigurasi kustom dari admin', () => {
+    const result = vendorProfit({
+      ...base,
+      levels: [{ level: 'mitra', label: 'Mitra', minActive: 0, discountPct: 20 }],
+      tiers: [{ tier: 'satu', label: 'Satu', minMonths: 0, rewardPct: 10 }],
+    });
+    expect(result.months[0]?.level.label).toBe('Mitra');
+    expect(result.modalPerInvitation).toBeCloseTo(110000 * 0.8, 0);
+    expect(result.months[0]?.reward.id).toBe('satu');
   });
 });
 

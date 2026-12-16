@@ -10,16 +10,17 @@ export default async function MitraHargaPage() {
   const session = await requireRole(['reseller', 'super_admin']);
   const actor = { id: session.id, role: session.role };
   const repositories = await getUserRepositories();
-  const [plans, prices, invitations] = await Promise.all([
+  const [plans, prices, invitations, levels] = await Promise.all([
     repositories.plans.listActive(),
     repositories.vendors.listPrices(actor).catch(() => []),
     repositories.invitations.list(actor),
+    repositories.vendors.getLevels().catch(() => []),
   ]);
 
   const active = invitations.filter(
     (invitation) => invitation.vendorId === session.id && invitation.status === 'active',
   ).length;
-  const level = vendorLevel(active);
+  const level = vendorLevel(active, levels);
 
   return (
     <div className="space-y-4">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { instagramHref, modalPrice, vendorLevel, waHref } from '@/lib/vendor/format';
-import { VENDOR_LEVELS } from '@/lib/vendor/profit';
+import { FALLBACK_LEVELS } from '@/lib/vendor/config';
 
 describe('vendorLevel', () => {
   it('memberi level terendah untuk vendor baru', () => {
@@ -15,7 +15,13 @@ describe('vendorLevel', () => {
 
   it('level yang dikembalikan selalu ada di konfigurasi', () => {
     const level = vendorLevel(999);
-    expect(VENDOR_LEVELS.some((item) => item.label === level.label)).toBe(true);
+    expect(FALLBACK_LEVELS.some((item) => item.label === level.label)).toBe(true);
+  });
+
+  it('mengikuti konfigurasi yang diberikan (bukan angka hardcode)', () => {
+    const custom = [{ level: 'mitra', label: 'Mitra', minActive: 0, discountPct: 12 }];
+    expect(vendorLevel(999, custom).label).toBe('Mitra');
+    expect(vendorLevel(999, custom).discountPct).toBe(12);
   });
 });
 

@@ -77,7 +77,7 @@ const FAQ = [
   {
     question: 'Kapan kalkulator ini akurat?',
     answer:
-      'Kalkulator memakai harga paket yang berlaku sekarang dan biaya admin pembayaran. Angka level & poin di halaman ini adalah contoh konfigurasi yang akan dibuka saat program berjalan.',
+      'Kalkulator memakai harga paket yang berlaku sekarang, biaya admin pembayaran, serta level dan tier reward dari konfigurasi program yang dikelola admin.',
   },
   {
     question: 'Bagaimana cara mulai?',
@@ -164,7 +164,7 @@ export default async function VendorPage() {
                 Level &amp; diskon modal
               </h2>
               <p className="text-muted mt-1 text-xs">
-                Angka contoh konfigurasi; nilai final dibaca dari tabel level saat program dibuka.
+                Dibaca dari konfigurasi program yang dikelola admin (dapat berubah sewaktu-waktu).
               </p>
               <div className="mt-2 overflow-x-auto rounded-2xl border border-black/5 bg-white">
                 <table className="w-full text-[0.72rem]">

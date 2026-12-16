@@ -12,6 +12,7 @@ import {
 import { computeMarketingStats, statCaption, statItems } from '@/lib/marketing/stats';
 import { listApprovedReviews } from '@/lib/reviews/store';
 import { getRepositories } from '@/lib/repositories';
+import { normalizeLevels, normalizeRewards } from '@/lib/vendor/config';
 import { FaqAccordion } from '@/components/marketing/FaqAccordion';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
@@ -66,9 +67,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const repositories = getRepositories();
-  const [records, plans] = await Promise.all([
+  const [records, plans, vendorLevels, vendorTiers] = await Promise.all([
     repositories.themes.listPublished(),
     repositories.plans.listActive(),
+    repositories.vendors.getLevels().catch(() => normalizeLevels([])),
+    repositories.vendors.getRewardTiers().catch(() => normalizeRewards([])),
   ]);
 
   const themes = buildCatalogThemes(records);
@@ -126,7 +129,7 @@ export default async function HomePage() {
         <ProcessSection />
 
         {/* 10d. Cuplikan untung vendor (contoh dari harga paket nyata) */}
-        <VendorTeaser plans={plans} />
+        <VendorTeaser plans={plans} levels={vendorLevels} tiers={vendorTiers} />
 
         {/* 11. Testimoni: hanya bila ada ulasan nyata yang lolos moderasi */}
         <TestimonialsSection

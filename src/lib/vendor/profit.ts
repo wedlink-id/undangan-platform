@@ -1,11 +1,21 @@
 /**
- * Konfigurasi program vendor (docs/17 §3–4).
+ * Kalkulator keuntungan vendor (docs/17 §4).
  *
- * Angka level & poin adalah **contoh bawaan** yang nantinya dibaca dari tabel
- * `vendor_levels` / `vendor_reward_tiers`. Selama tabel itu belum ada, nilai di
- * sini dipakai apa adanya oleh kalkulator — dan ditampilkan sebagai "angka
- * contoh" di UI, bukan janji.
+ * Semua angka (level/diskon/tier reward) dibaca dari konfigurasi `vendor_levels`
+ * & `vendor_reward_tiers` yang dikelola super admin lewat `lib/vendor/config`.
+ * Tidak ada angka level/diskon yang di-hardcode di sini; `FALLBACK_*` hanya
+ * dipakai saat tabel konfigurasi kosong (database baru).
  */
+import {
+  FALLBACK_LEVELS,
+  FALLBACK_REWARDS,
+  levelForActiveCount,
+  rewardTierForMonths,
+  type LevelConfig,
+  type RewardConfig,
+} from '@/lib/vendor/config';
+
+/** Bentuk level untuk tampilan kalkulator (turunan `LevelConfig`). */
 export interface VendorLevel {
   id: string;
   label: string;
@@ -13,13 +23,7 @@ export interface VendorLevel {
   discountPct: number;
 }
 
-export const VENDOR_LEVELS: VendorLevel[] = [
-  { id: 'bronze', label: 'Bronze', minActive: 0, discountPct: 2 },
-  { id: 'silver', label: 'Silver', minActive: 16, discountPct: 5 },
-  { id: 'gold', label: 'Gold', minActive: 50, discountPct: 10 },
-  { id: 'platinum', label: 'Platinum', minActive: 100, discountPct: 20 },
-];
-
+/** Bentuk tier reward untuk tampilan kalkulator (turunan `RewardConfig`). */
 export interface RewardTier {
   id: string;
   label: string;
@@ -27,35 +31,33 @@ export interface RewardTier {
   rewardPct: number;
 }
 
-export const REWARD_TIERS: RewardTier[] = [
-  { id: 'mitra', label: 'Mitra', minMonthsActive: 0, rewardPct: 2 },
-  { id: 'setia', label: 'Setia', minMonthsActive: 2, rewardPct: 4 },
-  { id: 'andalan', label: 'Andalan', minMonthsActive: 4, rewardPct: 7 },
-  { id: 'utama', label: 'Utama', minMonthsActive: 5, rewardPct: 15 },
-];
-
-/** Level berdasarkan jumlah undangan aktif. */
-export function levelForActiveCount(activeCount: number): VendorLevel {
-  return [...VENDOR_LEVELS]
-    .reverse()
-    .find((level) => activeCount >= level.minActive) as VendorLevel;
+/** Level dari konfigurasi (default: nilai terdokumentasi bila tabel kosong). */
+export function levelForActive(
+  activeCount: number,
+  levels: readonly LevelConfig[] = FALLBACK_LEVELS,
+): VendorLevel {
+  const row = levelForActiveCount(activeCount, levels);
+  return {
+    id: row.level,
+    label: row.label,
+    minActive: row.minActive,
+    discountPct: row.discountPct,
+  };
 }
 
-/** Tingkat reward berdasarkan bulan aktif program. */
-export function rewardForMonths(monthsActive: number): RewardTier {
-  return [...REWARD_TIERS]
-    .reverse()
-    .find((tier) => monthsActive >= tier.minMonthsActive) as RewardTier;
+/** Tier reward dari konfigurasi. */
+export function rewardForMonths(
+  monthsActive: number,
+  tiers: readonly RewardConfig[] = FALLBACK_REWARDS,
+): RewardTier {
+  const row = rewardTierForMonths(monthsActive, tiers);
+  return {
+    id: row.tier,
+    label: row.label,
+    minMonthsActive: row.minMonths,
+    rewardPct: row.rewardPct,
+  };
 }
-
-import {
-  FALLBACK_LEVELS,
-  FALLBACK_REWARDS,
-  levelForActiveCount as levelForCount,
-  rewardTierForMonths,
-  type LevelConfig,
-  type RewardConfig,
-} from '@/lib/vendor/config';
 
 export interface ProfitInput {
   /** Harga paket platform (modal dasar), dari tabel `plans`. */
@@ -114,20 +116,8 @@ export function vendorProfit(input: ProfitInput): ProfitResult {
   let pointsYear1 = 0;
 
   for (let month = 1; month <= 12; month += 1) {
-    const levelRow = levelForCount(activeTotal, input.levels ?? FALLBACK_LEVELS);
-    const rewardRow = rewardTierForMonths(month - 1, input.tiers ?? FALLBACK_REWARDS);
-    const level = {
-      id: levelRow.level,
-      label: levelRow.label,
-      minActive: levelRow.minActive,
-      discountPct: levelRow.discountPct,
-    };
-    const reward = {
-      id: rewardRow.tier,
-      label: rewardRow.label,
-      minMonthsActive: rewardRow.minMonths,
-      rewardPct: rewardRow.rewardPct,
-    };
+    const level = levelForActive(activeTotal, input.levels ?? FALLBACK_LEVELS);
+    const reward = rewardForMonths(month - 1, input.tiers ?? FALLBACK_REWARDS);
     const modalPerInvitation = planPrice * (1 - level.discountPct / 100) + adminFee;
     const profitPerInvitation = sellPrice - modalPerInvitation;
     const profit = profitPerInvitation * clients;

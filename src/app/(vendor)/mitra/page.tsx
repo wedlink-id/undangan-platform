@@ -61,7 +61,7 @@ export default async function MitraPage() {
         </div>
         <div className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="text-muted text-[0.6rem] tracking-[0.14em] uppercase">Level</p>
-          <p className="font-display text-2xl" data-testid="vendor-level">
+          <p className="font-display text-2xl" data-testid="vendor-level-stat">
             {levelConfig.label}
           </p>
           <p className="text-muted text-[0.65rem]">

@@ -1,12 +1,12 @@
 /**
  * Helper tampilan vendor (docs/17). Dipakai halaman /mitra dan /vendor.
- * Semua angka berasal dari konfigurasi level di lib/vendor/profit.ts.
+ * Semua angka berasal dari konfigurasi `vendor_levels` (lib/vendor/config).
  */
-import { VENDOR_LEVELS, levelForActiveCount } from '@/lib/vendor/profit';
+import { levelForActiveCount, type LevelConfig } from '@/lib/vendor/config';
 import type { PlanTier } from '@/types/dto';
 
-export function vendorLevel(activeInvitations: number) {
-  return levelForActiveCount(activeInvitations) ?? VENDOR_LEVELS[0]!;
+export function vendorLevel(activeInvitations: number, levels?: readonly LevelConfig[]) {
+  return levelForActiveCount(activeInvitations, levels);
 }
 
 export function modalPrice(planPrice: number, discountPct: number): number {

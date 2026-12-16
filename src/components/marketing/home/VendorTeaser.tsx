@@ -2,7 +2,14 @@ import Link from 'next/link';
 import { VENDOR_TEASER } from '@/lib/marketing/copy';
 import { formatRupiah } from '@/lib/marketing/plan-matrix';
 import { PLAN_TIER_LABEL } from '@/lib/marketing/cost-estimate';
-import { VENDOR_LEVELS, vendorProfit } from '@/lib/vendor/profit';
+import {
+  FALLBACK_LEVELS,
+  FALLBACK_REWARDS,
+  levelForActiveCount,
+  type LevelConfig,
+  type RewardConfig,
+} from '@/lib/vendor/config';
+import { vendorProfit } from '@/lib/vendor/profit';
 import { Reveal } from '@/components/marketing/Reveal';
 import { SectionHeading } from '@/components/marketing/ui';
 import type { PlanRecord } from '@/types/dto';
@@ -10,23 +17,35 @@ import type { PlanRecord } from '@/types/dto';
 /**
  * Cuplikan program vendor di beranda (docs/22 §2, docs/17).
  *
- * Angka dihitung dari harga paket di tabel `plans` + level vendor yang berlaku
- * (diskon termurah = level awal). Tidak ada pendapatan yang dijanjikan: semua
- * diberi label “contoh” dan simulator lengkapnya ada di `/vendor`.
+ * Angka dihitung dari harga paket di tabel `plans` + konfigurasi level/reward
+ * yang dikelola super admin (bukan hardcode). Tidak ada pendapatan yang
+ * dijanjikan: semua diberi label “contoh” dan simulator lengkapnya ada di
+ * `/vendor`.
  */
-export function VendorTeaser({ plans }: { plans: PlanRecord[] }) {
+export function VendorTeaser({
+  plans,
+  levels = FALLBACK_LEVELS,
+  tiers = FALLBACK_REWARDS,
+}: {
+  plans: PlanRecord[];
+  levels?: readonly LevelConfig[];
+  tiers?: readonly RewardConfig[];
+}) {
   const priced = plans.filter((plan) => plan.isActive && plan.price > 0);
   const plan = priced.find((item) => item.tier === 'premium') ?? priced[0];
   if (!plan) return null;
 
   const sellPrice = Math.round(plan.price * 1.5);
-  const entryLevel = VENDOR_LEVELS[0]?.discountPct ?? 0;
+  const entry = levelForActiveCount(0, levels);
+  const entryLevel = entry.discountPct;
   const result = vendorProfit({
     planPrice: plan.price,
     sellPrice,
     clientsPerMonth: 10,
     adminFee: 0,
     paymentMode: 'manual',
+    levels,
+    tiers,
   });
 
   return (
@@ -49,7 +68,7 @@ export function VendorTeaser({ plans }: { plans: PlanRecord[] }) {
           >
             <dl className="grid grid-cols-2 gap-2 text-[0.72rem]">
               <div>
-                <dt className="text-muted">Modal di level {VENDOR_LEVELS[0]?.label ?? 'awal'}</dt>
+                <dt className="text-muted">Modal di level {entry.label}</dt>
                 <dd className="font-display text-lg" data-testid="vendor-modal">
                   {formatRupiah(result.modalPerInvitation)}
                 </dd>
