@@ -1084,3 +1084,48 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   Docker/Supabase lokal tidak aktif di mesin ini sehingga migrasi dan asersi RLS-13 s/d RLS-15
   di `supabase/tests/rls.test.sql` belum dieksekusi ke database nyata. E2E program vendor masih
   memakai repository mock (belum ada e2e terhadap Supabase staging).
+
+### Hardening akhir prarilis (Fase 24 / audit QA) — 2026-12-16
+- **Gerbang penuh**: `pnpm lint` 0 (1 warning lama), `pnpm typecheck` 0, `pnpm test` **765 lulus /
+  78 berkas**, `pnpm themes:check` **5 lulus**. `themes:mockups` tidak dijalankan karena tema
+  tidak diubah pada hardening ini (mockup terakhir 8 Des; sumber tema sempat berubah di
+  `a0aec90` 15 Des — dicatat untuk pemilik).
+- **Build produksi**: dengan env produksi palsu lengkap (`ENV_STRICT=1`, `VERCEL_ENV=production`,
+  URL https, Supabase palsu, service role palsu, `AUTH_SECRET` 48 char) **sukses exit 0**;
+  kontrol negatif tanpa Supabase **gagal exit 1** dengan pesan `Env tidak valid (produksi)` yang
+  menyebut variabel Supabase yang kurang.
+- **E2E Playwright `--workers=2`**: **703 lulus, 39 skipped, 0 gagal** (13,3 mnt, exit 0;
+  log lokal `tmp/e2e-final3.log`).
+  Perbaikan dari run sebelumnya: `playwright.config.ts` kini menyetel `DOMAIN_PROVIDER=mock`,
+  `ALLOW_FORWARDED_HOST=1`, `NEXT_PUBLIC_APP_URL=https://undangan.test`, dan `RATE_LIMIT_REVIEW`;
+  `skipOpening` di `theme-10c.spec.ts` tahan saat opening selesai sendiri; uji bilah bawah
+  `dashboard-frame` memuat ulang bila bentrok versi (dua proyek paralel memakai undangan seed
+  yang sama); batas ulasan per IP dibuat dapat diatur lewat `RATE_LIMIT_REVIEW` (default 10/jam).
+- **Lighthouse mobile median 3×** (11 rute): `/` 100, `/design` 99, `/pricelist` 99,
+  `/design/rose-garden` 99, lima keluarga tema (`minimal-mono`, `rose-garden`,
+  `islami-geometric`, `javanese-batik`, `starry-night`) 96–98, undangan publik `/laras-bima`
+  99 (LCP 0,67 dtk) dan `/laras-bima/budi-x5` 99 (LCP 1,06 dtk). Semua Performance ≥ 85, semua
+  LCP undangan publik < 2,5 dtk. (Diukur sebelum tweak target sentuh aksesibilitas.)
+- **Aksesibilitas**: audit Playwright 23 rute (publik, dasbor 13C/tamu/bilingual/domain/ekstra,
+  vendor, admin) pada 390px dan 1280px → **0 temuan** setelah perbaikan: target sentuh 44px
+  (input/select/tombol/pill navigasi/sub-menu/checkbox berlabel/varian warna katalog), kontras
+  badge & tautan (`text-[#be123c]`, tombol outline `text-ink` di kartu gradasi), area klik
+  ikon favorit/bandingkan, tabel tamu dapat digeser horizontal dengan tombol aksi 44px.
+- **Keamanan**: migrasi baru `20261216090000_security_guards.sql` — penjaga kolom sensitif
+  (`profiles` role/afiliasi/aktif, `invitations` status/paket/aktivasi/domain, `vendors`
+  level/poin/slug/domain, `orders` nominal/field & transisi), plus policy insert `orders` klien
+  dicabut (order hanya dibuat server); `createOrderAction`, aktivasi vendor, domain kustom,
+  `provider_ref` Midtrans, dan akun klien vendor memakai repository service role setelah cek
+  sesi+kepemilikan. Rate limit ditambahkan pada aksi admin, program vendor, domain, riwayat
+  versi, galeri, moderasi ucapan, tambah/kelola tamu, review (dapat diatur), translate, aktivasi
+  vendor. Asersi `RLS-16..RLS-19` ditambahkan ke `supabase/tests/rls.test.sql` (termasuk klien
+  tidak bisa insert order langsung). Audit: tidak ada service role di `.next/static`, tidak ada
+  kunci produksi di riwayat git (hanya fixture tes `SB-Mid-server-uji…`/`rahasi…`), header
+  keamanan lengkap di `next.config.ts`, `/api/upload` whitelist MIME/ukuran/sharp.
+- **Dokumen**: `docs/10-CHECKLIST-QA.md` mendapat tabel hasil per butir (lulus/sebagian/tidak
+  terverifikasi/perlu dikerjakan pemilik), `docs/DEPLOY-CHECKLIST.md` bagian 11 (migrasi,
+  verifikasi build, tindakan pemilik), `docs/RILIS.md` (terbukti, hanya mock, tindakan pemilik).
+- **Terbuka/jujur**: migrasi `20261215150000` & `20261216090000` serta `supabase/tests/rls.test.sql`
+  **belum dieksekusi ke database nyata** (Docker/Supabase lokal mati). E2E memakai repository
+  mock. Uji browser lain, keyboard manual, 60fps, Sentry, backup/restore, dan kelompok G checklist
+  QA tetap tugas pemilik.

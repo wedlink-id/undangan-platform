@@ -630,3 +630,82 @@ terverifikasi; undangan trial/aktif dan draf milik akun terverifikasi tidak pern
    `[cron] cleanup-drafts before=… deleted=N`, dan kegagalan menulis `[cron] cleanup-drafts gagal: …`.
 6. Bila memakai scheduler lain (EasyCron/UptimeRobot), arahkan ke URL yang sama dengan header
    Authorization yang sama — `vercel.json` boleh dihapus, endpoint tetap berfungsi.
+
+---
+
+## 11. Hardening akhir (prarilis 2026-12-16) — tambahan wajib
+
+Bagian ini melengkapi langkah di atas setelah audit keamanan & QA akhir. Ringkasan bukti
+dan daftar hal yang **hanya terbukti di mock** ada di `docs/RILIS.md`.
+
+### 11.1 Migrasi database yang harus diterapkan
+
+Dua migrasi baru (di luar 24 migrasi yang sudah ada di staging):
+
+| Migrasi | Isi |
+|---|---|
+| `20261215150000_vendor_program_guard.sql` | trigger efek aktivasi vendor (naikkan `active_invitations`, hitung `level` dari `vendor_levels`), RLS ketat `point_ledger` (vendor hanya boleh delta negatif) & `vendor_quota_bundles` (terbit hanya admin; vendor hanya mengurangi; bundel kedaluwarsa ditolak). |
+| `20261216090000_security_guards.sql` | penjaga kolom sensitif (`profiles.role/reseller_id/is_active`, `invitations.status/plan/aktivasi/domain`, `vendors.level/poin/slug/domain`, `orders` nominal & transisi) + `orders` insert hanya lewat server (policy insert klien dicabut). |
+
+```bash
+# staging dulu, lalu produksi (ikuti konfirmasi nama proyek seperti bagian 1)
+pnpm db:push
+# atau: supabase db push
+```
+
+**Setelah migrasi diterapkan, wajib menjalankan asersi RLS** (butuh `DATABASE_URL` staging):
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls.test.sql
+# harus selesai tanpa error (NOTICE "RLS OK" / blok RLS-1..RLS-19 rollback)
+```
+
+> Catatan kejujuran: pada mesin pengembangan hardening ini Docker/Supabase lokal tidak aktif
+> sehingga migrasi di atas dan `rls.test.sql` **belum dieksekusi ke database nyata** — wajib
+> dijalankan pemilik sebelum rilis (lihat `docs/RILIS.md` §4).
+
+### 11.2 Dampak keamanan ke kode aplikasi
+
+- Penulisan kolom sensitif (order baru, aktivasi paket, domain kustom, kuota bundel, poin
+  reward, `provider_ref` Midtrans) memakai repository **service role** setelah pemeriksaan
+  sesi + kepemilikan di server. Pastikan `SUPABASE_SERVICE_ROLE_KEY` hanya ada di env server
+  Vercel (bukan `NEXT_PUBLIC_*`) dan tidak pernah masuk bundel klien.
+- Login/masuk vendor: `profiles.role` dinaikkan ke `reseller` hanya lewat service role saat
+  pendaftaran vendor (trigger `profiles_guard` menolak klien menaikkan perannya sendiri).
+- Aksi baru yang dibatasi rate limit: pembuatan akun klien oleh vendor, terjemahan, ulasan,
+  aktivasi vendor, domain kustom, riwayat versi, galeri, moderasi ucapan, tambah/kelola tamu,
+  aksi admin & program vendor.
+- `playwright.config.ts` kini menyetel `DOMAIN_PROVIDER=mock`, `ALLOW_FORWARDED_HOST=1`, dan
+  `NEXT_PUBLIC_APP_URL=https://undangan.test` untuk `webServer` e2e — suite domain kustom
+  berjalan tanpa kredensial Vercel.
+
+### 11.3 Verifikasi build & rilis (perintah yang dipakai pada hardening)
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm themes:check
+
+# build produksi dengan env produksi palsu lengkap (harus sukses)
+ENV_STRICT=1 VERCEL_ENV=production \
+  NEXT_PUBLIC_APP_URL=https://undangan.example \
+  NEXT_PUBLIC_SUPABASE_URL=https://contoh.supabase.co \
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy-anon \
+  SUPABASE_SERVICE_ROLE_KEY=dummy-service \
+  AUTH_SECRET=dummy-secret-minimal-32-karakter-ok pnpm build
+
+# kontrol negatif: tanpa Supabase harus GAGAL dengan pesan "Env tidak valid (produksi)"
+ENV_STRICT=1 VERCEL_ENV=production \
+  NEXT_PUBLIC_APP_URL=https://undangan.example \
+  AUTH_SECRET=dummy-secret-minimal-32-karakter-ok pnpm build
+# harapan: menyebut NEXT_PUBLIC_SUPABASE_URL/ANON_KEY dan SUPABASE_SERVICE_ROLE_KEY
+```
+
+### 11.4 Pemeriksaan akhir milik pemilik (belum bisa dilakukan agen)
+
+1. Jalankan `docs/10-CHECKLIST-QA.md` butir kelompok **G** (uji manusia) dan butir bertanda
+   "perlu dikerjakan pemilik" pada tabel hasil di dokumen yang sama (`docs/RILIS.md` §3).
+2. Uji Safari iOS, Chrome Android, Samsung Internet, dan Firefox/Edge desktop; Lighthouse
+   di perangkat/CI sungguhan bila ingin angka final setelah perubahan aksesibilitas.
+3. Aktifkan & uji backup harian Supabase (termasuk uji restore), Sentry, dan alert uptime.
+4. Tinjau ulang panjang kode tamu acak (checklist QA D2: saat ini nama + 4 karakter acak).
+5. Putuskan apakah mockup tema perlu dibuat ulang (`pnpm themes:mockups`) karena sumber tema
+   sempat berubah setelah mockup terakhir dibuat (commit `a0aec90`, 15 Des 2026).
