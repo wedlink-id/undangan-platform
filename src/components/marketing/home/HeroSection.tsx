@@ -164,10 +164,10 @@ export function HeroSection({
           </p>
           <h1
             id="hero-title"
-            className="mt-2 font-[family-name:var(--font-playfair)] text-[clamp(1.9rem,8.4vw,3.15rem)] leading-[1.08] tracking-[-0.01em] text-balance"
+            className="hero-title-font mt-2 text-[clamp(1.9rem,8.4vw,3.15rem)] leading-[1.08] tracking-[-0.01em] text-balance"
           >
             {HERO.title}{' '}
-            <span className="text-primary inline-block pr-1 align-baseline font-[family-name:var(--font-great-vibes)] text-[1.2em] leading-[0.9]">
+            <span className="hero-script-font text-primary inline-block pr-1 align-baseline text-[1.2em] leading-[0.9]">
               {HERO.titleAccent}
             </span>{' '}
             {HERO.titleTail}
@@ -288,7 +288,7 @@ export function HeroSection({
                     <p
                       data-testid="hero-name-preview"
                       className={cn(
-                        'mt-0.5 line-clamp-2 font-[family-name:var(--font-great-vibes)] leading-[1.12] font-normal break-words',
+                        'hero-script-font mt-0.5 line-clamp-2 leading-[1.12] font-normal break-words',
                         nameSizeClass,
                       )}
                       style={{ color: palette.primary }}

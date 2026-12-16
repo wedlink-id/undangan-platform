@@ -333,6 +333,28 @@ body {
 }
 
 /* Garis ombak/rose tipis untuk hiasan sudut section marketing. */
+/*
+ * Fallback font script hero: Arial dengan size-adjust yang disetel agar lebar
+ * kata "personal" sama dengan Great Vibes (62,15% vs 68,19% bawaan next/font).
+ * Tanpa ini judul bisa berpindah baris saat font selesai dimuat (CLS).
+ */
+@font-face {
+  font-family: 'Hero Script Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
+  ascent-override: 113.79%;
+  descent-override: 53.63%;
+  line-gap-override: 0%;
+  size-adjust: 62.15%;
+}
+
+.hero-title-font {
+  font-family: 'Playfair Display', 'Playfair Display Fallback', Georgia, serif;
+}
+
+.hero-script-font {
+  font-family: 'Great Vibes', 'Hero Script Fallback', cursive;
+}
+
 .marketing-ornament {
   background-image:
     radial-gradient(circle at 20% 20%, rgb(225 29 72 / 0.12), transparent 42%),
