@@ -130,14 +130,28 @@ test.describe.serial('Kerangka dashboard (13A)', () => {
     );
     await page.getByTestId('colorway-picker').waitFor();
     const motionButton = page.getByTestId('motion-high');
-    await motionButton.click();
-    await expect(page.getByTestId('save-bar-status')).toHaveAttribute('data-status', 'saved', {
-      timeout: 15_000,
-    });
-    await page.getByTestId('save-bar-save').click();
-    await expect(page.getByTestId('save-bar-status')).toHaveAttribute('data-status', 'saved', {
-      timeout: 15_000,
-    });
+    const status = page.getByTestId('save-bar-status');
+    // Proyek mobile & desktop paralel memakai undangan seed yang sama; bentrokan versi
+    // (conflict) adalah perilaku aplikasi yang benar → muat ulang lalu coba lagi
+    // (termasuk saat klik Simpan manual).
+    let saved = false;
+    for (let attempt = 0; attempt < 6 && !saved; attempt += 1) {
+      if (attempt > 0) {
+        await page.reload();
+        await page.getByTestId('colorway-picker').waitFor();
+      }
+      await motionButton.click();
+      await expect
+        .poll(async () => status.getAttribute('data-status'), { timeout: 8_000 })
+        .toMatch(/saved|conflict/);
+      if ((await status.getAttribute('data-status')) === 'conflict') continue;
+      await page.getByTestId('save-bar-save').click();
+      await expect
+        .poll(async () => status.getAttribute('data-status'), { timeout: 8_000 })
+        .toMatch(/saved|conflict/);
+      saved = (await status.getAttribute('data-status')) === 'saved';
+    }
+    if (!saved) throw new Error('status simpan tetap conflict setelah 6 percobaan');
   });
 
   test('panel non-draft menulis status apa adanya (tanpa tombol simpan palsu)', async ({

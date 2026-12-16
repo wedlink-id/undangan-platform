@@ -29,7 +29,12 @@ async function openCover(page: Page, slug: string) {
 
 async function skipOpening(page: Page) {
   const skip = page.getByTestId('skip-opening');
-  if (await skip.isVisible().catch(() => false)) await skip.click({ force: true });
+  // Opening bisa selesai sendiri saat tombol sedang diklik; anggap itu berhasil.
+  try {
+    await skip.click({ force: true, timeout: 2000 });
+  } catch {
+    // tombol sudah hilang karena opening selesai
+  }
 }
 
 async function expectNoHorizontalOverflow(page: Page, label: string) {

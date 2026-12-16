@@ -59,10 +59,17 @@ export default defineConfig({
           // cookie sesi mock. Nilai khusus test ini bukan rahasia nyata; tanpa ini
           // alur onboarding gagal di server e2e. `.env.local` tidak dipakai di CI.
           AUTH_SECRET: 'e2e-only-test-signing-secret-000000000000',
+          // Domain kustom diuji dengan adapter mock (tanpa kredensial Vercel) dan
+          // header x-forwarded-host dipercaya dari localhost untuk menguji middleware.
+          DOMAIN_PROVIDER: 'mock',
+          ALLOW_FORWARDED_HOST: '1',
+          NEXT_PUBLIC_APP_URL: 'https://undangan.test',
           // Batas signup longgar: satu run memakai banyak pendaftaran dari 127.0.0.1.
           RATE_LIMIT_SIGNUP: '500',
           RATE_LIMIT_SIGNUP_WINDOW: '600',
           RATE_LIMIT_SIGNUP_EMAIL: '500',
+          // Uji ulasan mengirim beberapa ulasan dari IP yang sama (127.0.0.1).
+          RATE_LIMIT_REVIEW: '200',
         },
       },
 });
