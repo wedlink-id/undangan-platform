@@ -127,5 +127,5 @@ export const config = {
    * (Fase 18). Aset statis, gambar Next, API, dan berkas ber-ekstensi dilewati
    * agar tidak menambah beban per request.
    */
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/|.*\.[a-zA-Z0-9]+$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/|.*\\.[a-zA-Z0-9]+$).*)'],
 };

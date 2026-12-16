@@ -44,7 +44,9 @@ test.describe('Akses area vendor', () => {
       await expect(page.getByTestId(`vendor-nav-${slug}`)).toBeVisible();
     }
     await expect(page.getByTestId('vendor-stats')).toBeVisible();
-    await expect(page.getByTestId('vendor-level')).toContainText(/Bronze|Silver|Gold|Platinum/);
+    await expect(page.getByTestId('vendor-level-stat')).toContainText(
+      /Bronze|Silver|Gold|Platinum/,
+    );
     await expect(page.getByTestId('vendor-price-summary')).toContainText('Basic');
   });
 });
@@ -174,6 +176,6 @@ test.describe('Pendaftaran vendor', () => {
     await page.getByRole('button', { name: /Daftar/ }).click();
     await expect(page).toHaveURL(/\/mitra$/);
     await expect(page.getByTestId('vendor-nav')).toBeVisible();
-    await expect(page.getByTestId('vendor-level')).toContainText('Bronze');
+    await expect(page.getByTestId('vendor-level-stat')).toContainText('Bronze');
   });
 });
