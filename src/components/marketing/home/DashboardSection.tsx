@@ -32,7 +32,7 @@ export function DashboardSection() {
             <ol className="grid gap-2 sm:grid-cols-2" data-testid="dashboard-points">
               {DASHBOARD.points.map((point, index) => (
                 <li key={point.title} className="rounded-2xl bg-white/80 p-2.5 ring-1 ring-black/5">
-                  <p className="text-primary/70 font-display text-[0.7rem]">
+                  <p className="text-primary font-display text-[0.7rem]">
                     {String(index + 1).padStart(2, '0')}
                   </p>
                   <p className="text-[0.8rem] font-semibold">{point.title}</p>

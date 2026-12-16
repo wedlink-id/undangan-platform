@@ -119,13 +119,13 @@ export default async function VendorPage() {
                 target="_blank"
                 rel="noreferrer"
                 data-testid="vendor-cta"
-                className="rounded-2xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-5 py-2.5 text-sm font-semibold text-white"
+                className="inline-flex min-h-11 items-center rounded-2xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-5 py-2.5 text-sm font-semibold text-white"
               >
                 Ajukan kerja sama
               </a>
               <Link
                 href="#kalkulator"
-                className="rounded-2xl border border-black/10 bg-white px-5 py-2.5 text-sm font-semibold"
+                className="inline-flex min-h-11 items-center rounded-2xl border border-black/10 bg-white px-5 py-2.5 text-sm font-semibold"
               >
                 Hitung keuntungan
               </Link>

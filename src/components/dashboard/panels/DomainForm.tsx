@@ -216,7 +216,7 @@ export function DomainForm({
                 type="button"
                 data-testid={`dns-copy-${record.type.toLowerCase()}`}
                 onClick={() => void copy(record.type, record.value)}
-                className="rounded-lg border border-black/10 bg-white px-2 py-1 text-[0.65rem] font-semibold"
+                className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3 text-[0.65rem] font-semibold"
               >
                 {copied === record.type ? 'Disalin' : 'Salin'}
               </button>

@@ -79,7 +79,7 @@ export default async function DesignCatalogPage({
             target="_blank"
             rel="noreferrer"
             data-testid="catalog-whatsapp"
-            className="mt-3 inline-flex rounded-2xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white"
+            className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white"
           >
             {t('catalog.whatsappCta')}
           </a>

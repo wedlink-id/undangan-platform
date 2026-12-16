@@ -282,7 +282,7 @@ function AttendanceSummary({ guests, attending }: { guests: GuestDTO[]; attendin
           Belum ada tamu. Tambahkan tamu di{' '}
           <Link
             href="?menu=guests&form=daftar"
-            className="text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-[#be123c] underline underline-offset-4"
           >
             Daftar tamu
           </Link>
@@ -320,7 +320,10 @@ function AttendanceSummary({ guests, attending }: { guests: GuestDTO[]; attendin
       )}
       <p className="text-muted text-[0.68rem]">
         Butuh kirim ulang tautan? Buka{' '}
-        <Link href="?menu=guests&form=daftar" className="text-primary underline underline-offset-4">
+        <Link
+          href="?menu=guests&form=daftar"
+          className="inline-flex min-h-11 items-center text-[#be123c] underline underline-offset-4"
+        >
           Daftar tamu
         </Link>{' '}
         lalu pakai tombol WhatsApp per tamu.

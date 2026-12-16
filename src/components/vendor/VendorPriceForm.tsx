@@ -59,7 +59,7 @@ export function VendorPriceForm({
                     setValues((current) => ({ ...current, [plan.tier]: event.target.value }))
                   }
                   data-testid={`vendor-price-input-${plan.tier}`}
-                  className="mt-1 w-40 rounded-xl border border-black/10 px-3 py-2 text-sm"
+                  className="mt-1 min-h-11 w-40 rounded-xl border border-black/10 px-3 py-2 text-sm"
                 />
               </label>
               <button
@@ -67,7 +67,7 @@ export function VendorPriceForm({
                 disabled={pending}
                 onClick={() => save(plan.tier)}
                 data-testid={`vendor-price-save-${plan.tier}`}
-                className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
               >
                 Simpan
               </button>

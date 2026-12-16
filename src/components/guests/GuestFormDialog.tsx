@@ -124,7 +124,7 @@ export function GuestFormDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-semibold"
           >
             Batal
           </button>
@@ -132,7 +132,7 @@ export function GuestFormDialog({
             type="submit"
             disabled={pending}
             data-testid="save-guest"
-            className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white disabled:opacity-60"
           >
             {pending ? 'Menyimpan…' : 'Simpan'}
           </button>

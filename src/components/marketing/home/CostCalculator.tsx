@@ -61,7 +61,7 @@ export function CostCalculator({
                 key={item.tier}
                 className={`cursor-pointer rounded-xl border px-3 py-2 text-xs transition-colors ${
                   item.tier === plan.tier
-                    ? 'border-primary bg-primary/10 text-primary font-semibold'
+                    ? 'border-primary bg-primary/10 font-semibold text-[#be123c]'
                     : 'border-black/10 hover:border-black/25'
                 }`}
               >
@@ -75,7 +75,7 @@ export function CostCalculator({
                   onChange={() => setTier(item.tier)}
                 />
                 {PLAN_TIER_LABEL[item.tier]}
-                <span className="text-muted ml-1">{formatRupiah(item.price)}</span>
+                <span className="ml-1 text-[#6b5a60]">{formatRupiah(item.price)}</span>
               </label>
             ))}
           </div>

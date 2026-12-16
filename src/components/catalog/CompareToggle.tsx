@@ -28,7 +28,7 @@ export function CompareToggle({ slug, compact = false }: { slug: string; compact
         title={label}
         onClick={() => compare.toggle(slug)}
         className={cn(
-          'flex size-8 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-[#e11d48] focus-visible:ring-offset-1 focus-visible:outline-none',
+          'flex size-11 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-[#e11d48] focus-visible:ring-offset-1 focus-visible:outline-none',
           selected ? 'text-white' : 'text-black/45 hover:text-black',
         )}
         style={selected ? { backgroundColor: '#1a1a1a' } : undefined}
@@ -68,7 +68,7 @@ export function CompareToggle({ slug, compact = false }: { slug: string; compact
       aria-label={label}
       onClick={() => compare.toggle(slug)}
       className={cn(
-        'inline-flex min-h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors',
+        'inline-flex min-h-11 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors',
         selected
           ? 'border-black bg-black text-white'
           : 'border-black/10 bg-white text-black/60 hover:border-black/30',

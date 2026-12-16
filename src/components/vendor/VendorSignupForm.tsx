@@ -29,7 +29,7 @@ export function VendorSignupForm() {
           value={businessName}
           onChange={(event) => setBusinessName(event.target.value)}
           data-testid="vendor-signup-name"
-          className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
         />
       </label>
       <label className="block text-[0.68rem] font-semibold">
@@ -39,7 +39,7 @@ export function VendorSignupForm() {
           onChange={(event) => setSlug(event.target.value.toLowerCase())}
           placeholder="nama-usaha"
           data-testid="vendor-signup-slug"
-          className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
         />
       </label>
       <button
@@ -47,7 +47,7 @@ export function VendorSignupForm() {
         onClick={submit}
         disabled={pending || businessName.trim().length < 3 || slug.trim().length < 3}
         data-testid="vendor-signup-submit"
-        className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+        className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
       >
         {pending ? 'Menyimpan…' : 'Simpan profil usaha'}
       </button>

@@ -48,7 +48,7 @@ export default async function VendorLayout({ children }: { children: ReactNode }
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-ink/70 rounded-full bg-white px-3 py-1.5 text-[0.7rem] font-medium ring-1 ring-black/5"
+                className="text-ink/70 inline-flex min-h-11 items-center rounded-full bg-white px-3 text-[0.7rem] font-medium ring-1 ring-black/5"
                 data-testid={`vendor-nav-${item.href.split('/').filter(Boolean).slice(-1)[0] ?? 'ringkasan'}`}
               >
                 {item.label}
@@ -56,7 +56,7 @@ export default async function VendorLayout({ children }: { children: ReactNode }
             ))}
             <Link
               href="/configuration"
-              className="text-muted px-2 py-1.5 text-[0.7rem] font-medium underline underline-offset-4"
+              className="text-muted inline-flex min-h-11 items-center px-2 text-[0.7rem] font-medium underline underline-offset-4"
             >
               Dasbor
             </Link>

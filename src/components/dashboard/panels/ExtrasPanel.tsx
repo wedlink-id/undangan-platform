@@ -88,7 +88,7 @@ export function ExtrasPanel({
                 }
               >
                 <span className="font-semibold">{INTRO[form.key]?.title ?? form.key}</span>
-                <span className="text-muted text-[0.6rem]">
+                <span className="text-[0.6rem] text-[#5f5055]">
                   {locked ? `🔒 ${planLabelOf(form.minPlan as never)}` : 'Segera hadir'}
                 </span>
               </Link>

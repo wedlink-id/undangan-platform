@@ -51,7 +51,7 @@ export function HelpPanel({ formKey }: { formKey: string }) {
             data-testid={`help-tab-${item.key}`}
             aria-pressed={topic === item.key}
             className={
-              'rounded-full px-3 py-1.5 text-[0.7rem] font-medium ' +
+              'inline-flex min-h-11 items-center rounded-full px-3 text-[0.7rem] font-medium ' +
               (topic === item.key ? 'bg-[#e11d48] text-white' : 'text-ink/70 bg-white')
             }
           >
@@ -145,7 +145,7 @@ export function HelpPanel({ formKey }: { formKey: string }) {
         target="_blank"
         rel="noreferrer"
         data-testid="help-chat-wa"
-        className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800"
+        className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800"
       >
         <span>Chat tim dukungan lewat WhatsApp</span>
         <span aria-hidden="true">→</span>

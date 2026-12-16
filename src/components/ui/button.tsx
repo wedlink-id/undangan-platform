@@ -8,8 +8,8 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: 'bg-primary text-white hover:opacity-90',
-        outline: 'border border-black/10 bg-surface hover:bg-black/5',
-        ghost: 'hover:bg-black/5',
+        outline: 'text-ink border border-black/10 bg-surface hover:bg-black/5',
+        ghost: 'text-ink hover:bg-black/5',
       },
       size: {
         md: '',

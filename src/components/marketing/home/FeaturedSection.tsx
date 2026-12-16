@@ -113,7 +113,7 @@ export function FeaturedSection({ themes }: { themes: FeaturedTheme[] }) {
                   <Link
                     href={`/design/coba/${theme.slug}`}
                     data-testid={`featured-try-${theme.slug}`}
-                    className="mt-auto rounded-xl border border-black/10 px-2.5 py-1.5 text-center text-[0.68rem] font-semibold"
+                    className="mt-auto inline-flex min-h-11 items-center justify-center rounded-xl border border-black/10 px-2.5 text-center text-[0.68rem] font-semibold"
                   >
                     {FEATURED.tryNow}
                   </Link>

@@ -40,7 +40,7 @@ export function PortfolioConsentToggle({
         saja.
       </p>
       <form action={action} className="mt-3">
-        <label className="flex items-start gap-2 text-xs">
+        <label className="flex min-h-11 items-center gap-2 text-xs">
           <input
             type="checkbox"
             name="consent"

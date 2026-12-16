@@ -115,7 +115,7 @@ export function SiteHeader() {
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'rounded-full px-3 py-1.5 transition-colors',
+                    'inline-flex min-h-11 items-center rounded-full px-3 transition-colors',
                     active ? 'bg-black/[0.06] font-semibold' : 'text-muted hover:text-ink',
                   )}
                 >
@@ -132,7 +132,7 @@ export function SiteHeader() {
               aria-controls="menu-produk-lain"
               data-testid="nav-more"
               onClick={() => setMoreOpen((open) => !open)}
-              className="text-muted hover:text-ink flex items-center gap-1 rounded-full px-3 py-1.5"
+              className="text-muted hover:text-ink inline-flex min-h-11 items-center gap-1 rounded-full px-3"
             >
               {t('site.nav.more')}
               <span
@@ -151,7 +151,7 @@ export function SiteHeader() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[0.8rem] hover:bg-black/[0.04]"
+                    className="flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-[0.8rem] hover:bg-black/[0.04]"
                   >
                     {item.label}
                   </Link>
@@ -165,7 +165,7 @@ export function SiteHeader() {
           <Link
             href="/login"
             data-testid="nav-login"
-            className="hidden rounded-full border border-black/10 px-3 py-1.5 text-[0.8rem] font-medium sm:inline-flex"
+            className="hidden min-h-11 items-center rounded-full border border-black/10 px-3 text-[0.8rem] font-medium sm:inline-flex"
           >
             {t('site.nav.login')}
           </Link>

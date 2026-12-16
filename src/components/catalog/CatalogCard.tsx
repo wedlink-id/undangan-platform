@@ -134,7 +134,7 @@ export function CatalogCard({
 
         {theme.variants.length > 1 ? (
           <div
-            className="mt-auto flex items-center gap-1.5"
+            className="mt-auto flex flex-wrap items-center gap-0.5"
             role="group"
             aria-label={t('catalog.variantLabel')}
             data-testid={`variants-${theme.slug}`}
@@ -149,7 +149,7 @@ export function CatalogCard({
                   aria-pressed={active}
                   data-testid={`${testIdPrefix}-${theme.slug}-variant-${variant.id}`}
                   onClick={() => setVariantId(variant.id)}
-                  className="flex size-6 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   <span
                     aria-hidden="true"
@@ -171,13 +171,13 @@ export function CatalogCard({
           <Link
             href={`/design/coba/${theme.slug}${activeVariant ? `?varian=${activeVariant.id}` : ''}`}
             data-testid={`try-${theme.slug}`}
-            className="rounded-xl bg-[#e11d48] px-2.5 py-1.5 text-[0.68rem] font-semibold text-white"
+            className="inline-flex min-h-11 items-center rounded-xl bg-[#e11d48] px-2.5 text-[0.68rem] font-semibold text-white"
           >
             {t('catalog.tryNow')}
           </Link>
           <Link
             href={`/design/${theme.slug}`}
-            className="rounded-xl border border-black/10 bg-white px-2.5 py-1.5 text-[0.68rem] font-semibold"
+            className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-2.5 text-[0.68rem] font-semibold"
           >
             {t('catalog.detailLink')}
           </Link>

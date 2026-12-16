@@ -34,7 +34,7 @@ export function AdminNav() {
             aria-current={active ? 'page' : undefined}
             data-testid={`admin-nav-${item.href.split('/').filter(Boolean).slice(-1)[0] ?? 'ringkasan'}`}
             className={cn(
-              'rounded-full px-3 py-1.5 text-xs font-medium',
+              'inline-flex min-h-11 items-center rounded-full px-3 text-xs font-medium',
               active ? 'bg-[#e11d48] text-white' : 'text-ink/70 bg-white hover:bg-black/[0.04]',
             )}
           >

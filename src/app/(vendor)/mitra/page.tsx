@@ -93,7 +93,7 @@ export default async function MitraPage() {
             </div>
             <Link
               href={`/v/${vendor.slug}`}
-              className="rounded-xl border border-black/10 px-3 py-2 text-xs font-semibold"
+              className="inline-flex min-h-11 items-center rounded-xl border border-black/10 px-3 text-xs font-semibold"
             >
               Lihat etalase
             </Link>
@@ -142,7 +142,10 @@ export default async function MitraPage() {
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">Harga jual Anda</h2>
-          <Link href="/mitra/harga" className="text-primary text-xs font-semibold underline">
+          <Link
+            href="/mitra/harga"
+            className="inline-flex min-h-11 items-center text-xs font-semibold text-[#be123c] underline"
+          >
             Atur harga
           </Link>
         </div>

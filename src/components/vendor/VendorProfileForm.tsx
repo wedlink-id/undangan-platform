@@ -41,7 +41,7 @@ export function VendorProfileForm({ vendor }: { vendor: VendorDTO }) {
             value={businessName}
             onChange={(event) => setBusinessName(event.target.value)}
             data-testid="vendor-name"
-            className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </label>
         <label className="text-[0.68rem] font-semibold">
@@ -51,7 +51,7 @@ export function VendorProfileForm({ vendor }: { vendor: VendorDTO }) {
             onChange={(event) => setLogoUrl(event.target.value)}
             placeholder="https://…/logo.png"
             data-testid="vendor-logo"
-            className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </label>
         <label className="text-[0.68rem] font-semibold">
@@ -61,7 +61,7 @@ export function VendorProfileForm({ vendor }: { vendor: VendorDTO }) {
             onChange={(event) => setInstagram(event.target.value)}
             placeholder="@nama-usaha atau URL"
             data-testid="vendor-instagram"
-            className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </label>
         <label className="text-[0.68rem] font-semibold">
@@ -71,7 +71,7 @@ export function VendorProfileForm({ vendor }: { vendor: VendorDTO }) {
             onChange={(event) => setWhatsapp(event.target.value)}
             placeholder="62812xxxxxxx"
             data-testid="vendor-whatsapp"
-            className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </label>
       </div>
@@ -83,7 +83,7 @@ export function VendorProfileForm({ vendor }: { vendor: VendorDTO }) {
           onChange={(event) => setWelcomeText(event.target.value)}
           rows={2}
           data-testid="vendor-welcome"
-          className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+          className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
         />
       </label>
 
@@ -95,10 +95,10 @@ export function VendorProfileForm({ vendor }: { vendor: VendorDTO }) {
             value={accentColor}
             onChange={(event) => setAccentColor(event.target.value)}
             data-testid="vendor-accent"
-            className="h-8 w-10 rounded border border-black/10"
+            className="h-11 w-12 rounded border border-black/10"
           />
         </label>
-        <label className="flex items-center gap-2 text-[0.68rem] font-semibold">
+        <label className="flex min-h-11 items-center gap-2 text-[0.68rem] font-semibold">
           <input
             type="checkbox"
             checked={allowClientDesign}
@@ -120,7 +120,7 @@ export function VendorProfileForm({ vendor }: { vendor: VendorDTO }) {
           onClick={save}
           disabled={pending}
           data-testid="vendor-save"
-          className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+          className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
         >
           {pending ? 'Menyimpan…' : 'Simpan profil'}
         </button>

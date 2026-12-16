@@ -63,7 +63,10 @@ export function Toggle({
   id: string;
 }) {
   return (
-    <label htmlFor={id} className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+    <label
+      htmlFor={id}
+      className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium"
+    >
       <input
         id={id}
         type="checkbox"

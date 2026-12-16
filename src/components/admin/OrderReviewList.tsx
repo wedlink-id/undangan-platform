@@ -67,7 +67,7 @@ export function OrderReviewList({ orders }: { orders: OrderDTO[] }) {
             type="button"
             onClick={() => setFilter(item.key)}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-xs font-semibold',
+              'inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold',
               filter === item.key
                 ? 'border-[#e11d48] bg-[#e11d48] text-white'
                 : 'text-ink border-black/10 bg-white',
@@ -152,7 +152,7 @@ export function OrderReviewList({ orders }: { orders: OrderDTO[] }) {
                         setReason((current) => ({ ...current, [order.id]: event.target.value }))
                       }
                       placeholder="Bukti tidak terbaca / nominal tidak sesuai…"
-                      className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs"
+                      className="min-h-11 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs"
                     />
                     <div className="flex flex-wrap gap-2">
                       <Button

@@ -183,7 +183,7 @@ export function DashboardFrame({
             <form action={logoutAction} className="mt-1">
               <button
                 type="submit"
-                className="text-muted w-full rounded-lg py-1 text-[0.6rem] font-medium hover:bg-black/[0.04]"
+                className="text-muted inline-flex min-h-11 w-full items-center justify-center rounded-lg text-[0.6rem] font-medium hover:bg-black/[0.04]"
               >
                 Keluar
               </button>
@@ -214,7 +214,7 @@ export function DashboardFrame({
                     aria-current={active ? 'page' : undefined}
                     data-testid={`pill-${MENU_SLUG[item.key]}`}
                     className={cn(
-                      'shrink-0 rounded-full px-3 py-1.5 text-[0.7rem] font-medium',
+                      'inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-[0.7rem] font-medium',
                       active ? 'bg-[#e11d48] text-white' : 'text-ink/70 bg-white',
                     )}
                   >
@@ -239,7 +239,7 @@ export function DashboardFrame({
                     aria-current={active ? 'page' : undefined}
                     data-soon={item.soon ? 'true' : undefined}
                     className={cn(
-                      'shrink-0 rounded-full border px-2.5 py-1 text-[0.62rem] font-medium',
+                      'inline-flex min-h-11 shrink-0 items-center rounded-full border px-2.5 text-[0.62rem] font-medium',
                       active
                         ? 'border-[#e11d48]/30 bg-[#e11d48]/10 text-[#be123c]'
                         : 'text-ink/70 border-black/10 bg-white/70',

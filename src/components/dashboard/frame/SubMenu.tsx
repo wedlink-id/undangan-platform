@@ -61,7 +61,7 @@ export function SubMenu({
                 data-soon={form.soon ? 'true' : undefined}
                 data-locked={locked ? 'true' : undefined}
                 className={cn(
-                  'flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[0.78rem] transition-colors',
+                  'flex min-h-11 items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[0.78rem] transition-colors',
                   active
                     ? 'bg-[#e11d48]/10 font-semibold text-[#be123c]'
                     : 'text-ink/75 hover:bg-black/[0.04]',
@@ -72,7 +72,7 @@ export function SubMenu({
                   <span
                     className={cn(
                       'shrink-0 rounded-full px-1.5 py-0.5 text-[0.5rem] font-semibold tracking-wide uppercase',
-                      form.soon ? 'text-ink/60 bg-black/[0.06]' : 'bg-amber-100 text-amber-800',
+                      form.soon ? 'text-ink/75 bg-black/[0.06]' : 'bg-amber-100 text-amber-800',
                     )}
                   >
                     {locked && !form.soon ? `🔒 ${badge}` : badge}

@@ -57,7 +57,7 @@ export function PlanCards({
                 {TIER_LABEL[plan.tier]}
               </p>
               {recommended ? (
-                <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-[0.5rem] font-semibold tracking-wide uppercase">
+                <span className="bg-primary/10 rounded-full px-2 py-0.5 text-[0.5rem] font-semibold tracking-wide text-[#be123c] uppercase">
                   {t('site.pricing.recommended')}
                 </span>
               ) : null}

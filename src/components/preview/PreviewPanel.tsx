@@ -55,7 +55,7 @@ export function PreviewPanel({
               onClick={() => setDevice('phone')}
               data-testid="preview-device-phone"
               className={cn(
-                'rounded-full px-2.5 py-1 text-[0.7rem] font-medium transition-colors',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-[0.7rem] font-medium transition-colors',
                 device === 'phone' ? 'text-ink bg-white shadow-sm' : 'text-muted',
               )}
             >
@@ -67,7 +67,7 @@ export function PreviewPanel({
               onClick={() => setDevice('laptop')}
               data-testid="preview-device-laptop"
               className={cn(
-                'rounded-full px-2.5 py-1 text-[0.7rem] font-medium transition-colors',
+                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-[0.7rem] font-medium transition-colors',
                 device === 'laptop' ? 'text-ink bg-white shadow-sm' : 'text-muted',
               )}
             >
@@ -79,7 +79,7 @@ export function PreviewPanel({
             type="button"
             aria-label="Muat ulang pratinjau"
             onClick={() => setNonce((value) => value + 1)}
-            className="text-muted grid h-7 w-7 place-items-center rounded-full hover:bg-black/5"
+            className="text-muted grid size-11 place-items-center rounded-full hover:bg-black/5"
           >
             ↻
           </button>

@@ -67,7 +67,7 @@ export function VendorActivateButton({ invitationId }: { invitationId: string })
         data-testid={`vendor-quote-${invitationId}`}
         onClick={() => void preview()}
         disabled={busy}
-        className="text-muted text-[0.68rem] underline disabled:opacity-50"
+        className="text-muted inline-flex min-h-11 items-center text-[0.68rem] underline disabled:opacity-50"
       >
         Hitung modal
       </button>
@@ -87,7 +87,7 @@ export function VendorActivateButton({ invitationId }: { invitationId: string })
             data-testid={`vendor-activate-go-${invitationId}`}
             onClick={() => void activate()}
             disabled={busy}
-            className="bg-ink rounded-lg px-2 py-1 text-[0.66rem] font-semibold text-white disabled:opacity-50"
+            className="bg-ink inline-flex min-h-11 items-center rounded-lg px-3 text-[0.66rem] font-semibold text-white disabled:opacity-50"
           >
             {quote.remainder === 0 ? 'Aktifkan dengan kuota/poin' : 'Buat tagihan sisa'}
           </button>
@@ -102,7 +102,7 @@ export function VendorActivateButton({ invitationId }: { invitationId: string })
         <Link
           href={`/configuration/${invitationId}/activate`}
           data-testid={`vendor-pay-${invitationId}`}
-          className="text-primary text-[0.66rem] font-semibold underline"
+          className="inline-flex min-h-11 items-center text-[0.66rem] font-semibold text-[#be123c] underline"
         >
           {t('vendor.payBill')}
         </Link>

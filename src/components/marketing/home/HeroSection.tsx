@@ -241,7 +241,7 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
                 onChange={(event) => setBride(event.target.value.slice(0, 24))}
                 placeholder={SAMPLE_BRIDE}
                 autoComplete="off"
-                className="min-h-10 w-full rounded-xl border border-black/15 bg-white px-2.5 text-sm"
+                className="min-h-11 w-full rounded-xl border border-black/15 bg-white px-2.5 text-sm"
               />
               <span aria-hidden="true" className="text-muted text-sm">
                 &amp;
@@ -256,7 +256,7 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
                 onChange={(event) => setGroom(event.target.value.slice(0, 24))}
                 placeholder={SAMPLE_GROOM}
                 autoComplete="off"
-                className="min-h-10 w-full rounded-xl border border-black/15 bg-white px-2.5 text-sm"
+                className="min-h-11 w-full rounded-xl border border-black/15 bg-white px-2.5 text-sm"
               />
             </div>
             <TrackedLink
@@ -264,7 +264,7 @@ export function HeroSection({ mockups }: { mockups: HeroMockup[] }) {
               eventProps={{ from: 'hero-demo' }}
               href={onboardingHref}
               data-testid="hero-continue-cta"
-              className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[#e11d48] px-3 text-xs font-semibold text-white"
+              className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#e11d48] px-3 text-xs font-semibold text-white"
             >
               Lanjutkan dengan desain ini
             </TrackedLink>

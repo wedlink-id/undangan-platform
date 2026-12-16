@@ -67,7 +67,7 @@ export function ShowcaseSection({ items }: { items: ShowcaseItem[] }) {
                     target="_blank"
                     rel="noreferrer"
                     data-testid={`showcase-open-${item.slug}`}
-                    className="mt-auto rounded-xl bg-black px-2.5 py-1.5 text-center text-[0.68rem] font-semibold text-white"
+                    className="mt-auto inline-flex min-h-11 items-center justify-center rounded-xl bg-black px-2.5 text-center text-[0.68rem] font-semibold text-white"
                   >
                     {SHOWCASE.open}
                   </a>

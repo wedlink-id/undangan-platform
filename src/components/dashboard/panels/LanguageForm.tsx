@@ -64,7 +64,7 @@ export function LanguageForm({
               disabled={!bilingual && option.value === 'en'}
               onClick={() => void save(option.value)}
               className={
-                'rounded-xl border px-3 py-2 text-xs font-semibold ' +
+                'inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-semibold ' +
                 (value === option.value
                   ? 'border-[#e11d48]/30 bg-[#e11d48]/10 text-[#be123c]'
                   : 'text-ink/75 border-black/10 bg-white disabled:opacity-45')

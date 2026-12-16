@@ -98,7 +98,7 @@ export default async function VendorStorefrontPage({
                 target="_blank"
                 rel="noreferrer noopener"
                 data-testid="vendor-storefront-wa"
-                className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 py-2 text-xs font-semibold text-white"
+                className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white"
               >
                 Hubungi via WhatsApp
               </a>
@@ -108,7 +108,7 @@ export default async function VendorStorefrontPage({
                 href={ig}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="rounded-xl border border-black/10 px-4 py-2 text-xs font-semibold"
+                className="inline-flex min-h-11 items-center rounded-xl border border-black/10 px-4 text-xs font-semibold"
               >
                 Instagram
               </a>

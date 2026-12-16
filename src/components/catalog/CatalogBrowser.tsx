@@ -156,7 +156,7 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
           aria-pressed={Boolean(filters.favorit)}
           onClick={() => navigate({ ...filters, favorit: !filters.favorit, q: query })}
           className={cn(
-            'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+            'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors',
             filters.favorit
               ? 'border-[#e11d48] bg-[#e11d48] text-white'
               : 'border-black/10 bg-white text-black/70 hover:border-[#e11d48]',
@@ -178,7 +178,7 @@ export function CatalogBrowser({ themes, rows, initialFilters }: CatalogBrowserP
         <Link
           href="/design/kuis"
           data-testid="catalog-quiz-link"
-          className="inline-flex min-h-10 items-center rounded-full border border-black/10 bg-white px-3.5 text-xs font-semibold text-black/70 hover:border-black/30"
+          className="inline-flex min-h-11 items-center rounded-full border border-black/10 bg-white px-3.5 text-xs font-semibold text-black/70 hover:border-black/30"
         >
           {t('catalog.quizCta')}
         </Link>

@@ -125,7 +125,7 @@ export function ThemeGrid({ invitationId, plan, currentThemeSlug, themes }: Them
                   </p>
                 </div>
                 {isCurrent ? (
-                  <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-[0.6rem] font-semibold">
+                  <span className="bg-primary/10 rounded-full px-2 py-0.5 text-[0.6rem] font-semibold text-[#be123c]">
                     Dipakai
                   </span>
                 ) : null}

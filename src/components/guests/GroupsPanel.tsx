@@ -125,7 +125,7 @@ export function GroupsPanel({
         <button
           type="submit"
           data-testid="create-group"
-          className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold"
+          className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
         >
           {creating ? 'Membuat…' : '+ Buat grup'}
         </button>
@@ -147,7 +147,7 @@ export function GroupsPanel({
                   type="button"
                   onClick={() => startEdit(group)}
                   data-testid={`edit-group-${group.name}`}
-                  className="rounded-lg border border-black/10 bg-white px-2 py-1"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3"
                 >
                   {t('dash.groups.editVersion')}
                 </button>
@@ -158,7 +158,7 @@ export function GroupsPanel({
                     setMessage(result.message ?? null);
                     onChanged();
                   }}
-                  className="rounded-lg px-2 py-1 text-red-600"
+                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-red-600"
                 >
                   {t('dash.groups.delete')}
                 </button>
@@ -260,14 +260,14 @@ export function GroupsPanel({
                     disabled={busy}
                     onClick={() => void save(group)}
                     data-testid="save-group-override"
-                    className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 text-xs font-semibold text-white disabled:opacity-60"
                   >
                     {busy ? 'Menyimpan…' : 'Simpan versi grup'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingId(null)}
-                    className="rounded-xl px-2 py-1.5 text-xs"
+                    className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs"
                   >
                     Batal
                   </button>

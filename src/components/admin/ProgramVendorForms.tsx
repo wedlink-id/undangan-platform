@@ -10,7 +10,7 @@ import {
 } from '@/features/vendor/admin-program-actions';
 import type { VendorLevelDTO, VendorRewardTierDTO } from '@/types/dto';
 
-const input = 'min-h-9 w-full rounded-lg border border-black/10 bg-white px-2 text-[0.72rem]';
+const input = 'min-h-11 w-full rounded-lg border border-black/10 bg-white px-2 text-[0.72rem]';
 const cell = 'rounded-lg border border-black/[0.06] bg-black/[0.02] p-2 text-[0.72rem]';
 
 /** Form admin untuk level, diskon, dan tier reward (Fase 19). */
@@ -104,7 +104,7 @@ export function ProgramConfigForms({
           data-testid="admin-save-levels"
           onClick={() => void saveLevels()}
           disabled={busy !== null}
-          className="bg-ink mt-2 min-h-9 rounded-lg px-3 text-[0.72rem] font-semibold text-white disabled:opacity-50"
+          className="bg-ink mt-2 min-h-11 rounded-lg px-3 text-[0.72rem] font-semibold text-white disabled:opacity-50"
         >
           {busy === 'levels' ? 'Menyimpan…' : 'Simpan level'}
         </button>
@@ -169,7 +169,7 @@ export function ProgramConfigForms({
           data-testid="admin-save-tiers"
           onClick={() => void saveTiers()}
           disabled={busy !== null}
-          className="bg-ink mt-2 min-h-9 rounded-lg px-3 text-[0.72rem] font-semibold text-white disabled:opacity-50"
+          className="bg-ink mt-2 min-h-11 rounded-lg px-3 text-[0.72rem] font-semibold text-white disabled:opacity-50"
         >
           {busy === 'tiers' ? 'Menyimpan…' : 'Simpan tier'}
         </button>
@@ -238,7 +238,7 @@ export function AdjustPointsForm({
           data-testid={`save-points-${vendorId}`}
           disabled={busy || delta.trim() === '' || note.trim().length < 3}
           onClick={() => void submit()}
-          className="min-h-9 rounded-lg border border-black/10 bg-white px-2 text-[0.7rem] font-semibold disabled:opacity-50"
+          className="min-h-11 rounded-lg border border-black/10 bg-white px-2 text-[0.7rem] font-semibold disabled:opacity-50"
         >
           Koreksi
         </button>
@@ -336,7 +336,7 @@ export function IssueBundleForm({
           data-testid={`bundle-issue-${vendorId}`}
           disabled={busy || Number(qty) < 1}
           onClick={() => void submit()}
-          className="min-h-9 rounded-lg border border-black/10 bg-white px-2 text-[0.7rem] font-semibold disabled:opacity-50"
+          className="min-h-11 rounded-lg border border-black/10 bg-white px-2 text-[0.7rem] font-semibold disabled:opacity-50"
         >
           {busy ? 'Menerbitkan…' : 'Terbitkan bundel'}
         </button>

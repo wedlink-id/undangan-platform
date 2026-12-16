@@ -25,7 +25,7 @@ export function FavoriteButton({ slug, className }: { slug: string; className?: 
       title={favorite ? t('catalog.favoriteRemove') : t('catalog.favoriteAdd')}
       onClick={() => favorites.toggle(slug)}
       className={cn(
-        'flex size-8 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-[#e11d48] focus-visible:ring-offset-1 focus-visible:outline-none',
+        'flex size-11 items-center justify-center rounded-full bg-white/90 shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-[#e11d48] focus-visible:ring-offset-1 focus-visible:outline-none',
         favorite ? 'text-[#e11d48]' : 'text-black/45 hover:text-[#e11d48]',
         className,
       )}

@@ -49,8 +49,8 @@ export function Badge({
 }) {
   const tones = {
     neutral: 'bg-black/[0.04] text-ink',
-    primary: 'bg-primary/10 text-primary',
-    muted: 'bg-black/[0.04] text-muted',
+    primary: 'bg-primary/10 text-[#be123c]',
+    muted: 'bg-black/[0.04] text-[#5f5055]',
   } as const;
   return (
     <span

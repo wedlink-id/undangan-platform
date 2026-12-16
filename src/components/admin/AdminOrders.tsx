@@ -82,7 +82,7 @@ export function AdminOrders({ orders }: { orders: OrderDTO[] }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             data-testid="orders-search"
-            className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </label>
         <div className="flex flex-wrap gap-1.5">
@@ -94,7 +94,7 @@ export function AdminOrders({ orders }: { orders: OrderDTO[] }) {
               aria-pressed={status === filter.key}
               data-testid={`orders-filter-${filter.key}`}
               className={
-                'rounded-full px-2.5 py-1.5 text-[0.68rem] font-semibold ' +
+                'inline-flex min-h-11 items-center rounded-full px-2.5 text-[0.68rem] font-semibold ' +
                 (status === filter.key ? 'bg-[#e11d48] text-white' : 'text-ink/70 bg-white')
               }
             >
@@ -106,7 +106,7 @@ export function AdminOrders({ orders }: { orders: OrderDTO[] }) {
           type="button"
           onClick={exportCsv}
           data-testid="orders-export"
-          className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold"
+          className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
         >
           {t('admin.orders.exportCsv')}
         </button>

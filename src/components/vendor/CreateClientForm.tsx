@@ -40,7 +40,7 @@ export function CreateClientForm() {
             onChange={(event) => setFullName(event.target.value)}
             placeholder="Nama mempelai / klien"
             data-testid="client-name"
-            className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </label>
         <label className="text-[0.68rem] font-semibold">
@@ -51,7 +51,7 @@ export function CreateClientForm() {
             onChange={(event) => setEmail(event.target.value)}
             placeholder="klien@email.com"
             data-testid="client-email"
-            className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="mt-1 min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </label>
       </div>
@@ -60,7 +60,7 @@ export function CreateClientForm() {
         onClick={submit}
         disabled={pending || fullName.trim().length < 2 || !email.includes('@')}
         data-testid="client-create"
-        className="mt-3 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+        className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
       >
         {pending ? 'Membuat…' : 'Buat akun klien'}
       </button>

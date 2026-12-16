@@ -192,14 +192,14 @@ export function GuestManager({
             type="button"
             onClick={() => setAdding(true)}
             data-testid="add-guest"
-            className="rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 py-2 text-xs font-semibold text-white"
+            className="inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-[#e11d48] to-[#fb7185] px-4 text-xs font-semibold text-white"
           >
             + Tambah tamu
           </button>
           <button
             type="button"
             onClick={() => setTab('impor')}
-            className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold"
+            className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
           >
             Impor CSV/XLSX
           </button>
@@ -216,7 +216,7 @@ export function GuestManager({
             data-testid={`guest-tab-${item.key}`}
             onClick={() => setTab(item.key)}
             className={cn(
-              'rounded-xl px-3 py-1.5 text-xs font-medium',
+              'inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium',
               tab === item.key
                 ? 'bg-gradient-to-r from-[#e11d48] to-[#fb7185] text-white'
                 : 'text-ink/75 bg-white/70',
@@ -250,7 +250,7 @@ export function GuestManager({
               placeholder="Cari nama, kode, atau nomor…"
               aria-label="Cari tamu"
               data-testid="guest-search"
-              className="min-h-9 flex-1 rounded-xl border border-black/10 bg-white px-3 text-xs"
+              className="min-h-11 flex-1 rounded-xl border border-black/10 bg-white px-3 text-xs"
             />
             <select
               aria-label="Filter status"
@@ -260,7 +260,7 @@ export function GuestManager({
                 setStatus(event.target.value as GuestStatusFilter);
                 setPage(1);
               }}
-              className="rounded-xl border border-black/10 bg-white px-2 py-1.5 text-xs"
+              className="min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs"
             >
               {(Object.keys(STATUS_LABEL) as GuestStatusFilter[]).map((key) => (
                 <option key={key} value={key}>
@@ -275,7 +275,7 @@ export function GuestManager({
                 setGroupId(event.target.value || null);
                 setPage(1);
               }}
-              className="rounded-xl border border-black/10 bg-white px-2 py-1.5 text-xs"
+              className="min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs"
             >
               <option value="">Semua grup</option>
               {initialGroups.map((group) => (
@@ -292,7 +292,7 @@ export function GuestManager({
                 setSortKey((key ?? 'name') as SortKey);
                 setSortDir(dir === 'desc' ? 'desc' : 'asc');
               }}
-              className="rounded-xl border border-black/10 bg-white px-2 py-1.5 text-xs"
+              className="min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs"
             >
               <option value="name:asc">Nama A–Z</option>
               <option value="name:desc">Nama Z–A</option>
@@ -304,7 +304,7 @@ export function GuestManager({
               type="button"
               onClick={exportCsv}
               data-testid="export-csv"
-              className="rounded-xl border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold"
+              className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
             >
               Export CSV
             </button>
@@ -318,7 +318,7 @@ export function GuestManager({
                 })
               }
               disabled={pending}
-              className="rounded-xl border border-black/10 bg-white px-3 py-1.5 text-xs"
+              className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs"
             >
               Buat ulang kode
             </button>
@@ -334,7 +334,7 @@ export function GuestManager({
                 type="button"
                 onClick={() => runBulk('delete')}
                 disabled={pending}
-                className="rounded-lg bg-red-600 px-2 py-1 text-white"
+                className="inline-flex min-h-11 items-center rounded-lg bg-red-600 px-3 text-white"
               >
                 Hapus
               </button>
@@ -344,7 +344,7 @@ export function GuestManager({
                 onChange={(event) => {
                   if (event.target.value) runBulk('group', event.target.value);
                 }}
-                className="rounded-lg border border-black/10 bg-white px-2 py-1"
+                className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3"
               >
                 <option value="">Pindahkan ke grup…</option>
                 {initialGroups.map((group) => (
@@ -365,7 +365,7 @@ export function GuestManager({
                     .join('\n');
                   void navigator.clipboard.writeText(links).then(() => setNotice('Link disalin.'));
                 }}
-                className="rounded-lg border border-black/10 bg-white px-2 py-1"
+                className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3"
               >
                 Salin link
               </button>
@@ -382,22 +382,26 @@ export function GuestManager({
                   setNotice(`${queue.length} tamu masuk antrean WhatsApp.`);
                 }}
                 data-testid="wa-queue-selected"
-                className="rounded-lg bg-emerald-600 px-2 py-1 text-white"
+                className="inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-3 text-white"
               >
                 Antrean WA ({waQueueSelection().length})
               </button>
             </div>
           ) : null}
 
-          <div className="overflow-hidden rounded-xl border border-black/5">
-            <div className="grid grid-cols-[28px_minmax(0,1fr)_90px_90px_150px] items-center gap-2 bg-black/[0.03] px-2 py-1.5 text-[0.65rem] font-semibold">
-              <input
-                type="checkbox"
-                aria-label="Pilih semua di halaman ini"
-                checked={pageItems.length > 0 && pageItems.every((guest) => selected.has(guest.id))}
-                onChange={toggleAll}
-                className="accent-primary h-3.5 w-3.5"
-              />
+          <div className="overflow-x-auto rounded-xl border border-black/5">
+            <div className="grid min-w-[600px] grid-cols-[44px_minmax(120px,1fr)_86px_84px_196px] items-center gap-2 bg-black/[0.03] px-2 py-1.5 text-[0.65rem] font-semibold">
+              <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                <input
+                  type="checkbox"
+                  aria-label="Pilih semua di halaman ini"
+                  checked={
+                    pageItems.length > 0 && pageItems.every((guest) => selected.has(guest.id))
+                  }
+                  onChange={toggleAll}
+                  className="accent-primary h-4 w-4"
+                />
+              </label>
               <span>Nama</span>
               <span>Status</span>
               <span>Grup</span>
@@ -407,7 +411,7 @@ export function GuestManager({
             <div
               onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
               style={{ height: VIEWPORT }}
-              className="overflow-y-auto"
+              className="min-w-[600px] overflow-y-auto"
               data-testid="guest-scroll"
             >
               <div style={{ height: pageItems.length * ROW_HEIGHT, position: 'relative' }}>
@@ -419,20 +423,22 @@ export function GuestManager({
                         key={guest.id}
                         style={{ height: ROW_HEIGHT }}
                         data-testid="guest-row"
-                        className="grid grid-cols-[28px_minmax(0,1fr)_90px_90px_150px] items-center gap-2 border-b border-black/5 px-2 text-xs"
+                        className="grid grid-cols-[44px_minmax(120px,1fr)_86px_84px_196px] items-center gap-2 border-b border-black/5 px-2 text-xs"
                       >
-                        <input
-                          type="checkbox"
-                          aria-label={`Pilih ${guest.name}`}
-                          checked={selected.has(guest.id)}
-                          onChange={(event) => {
-                            const next = new Set(selected);
-                            if (event.target.checked) next.add(guest.id);
-                            else next.delete(guest.id);
-                            setSelected(next);
-                          }}
-                          className="accent-primary h-3.5 w-3.5"
-                        />
+                        <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Pilih ${guest.name}`}
+                            checked={selected.has(guest.id)}
+                            onChange={(event) => {
+                              const next = new Set(selected);
+                              if (event.target.checked) next.add(guest.id);
+                              else next.delete(guest.id);
+                              setSelected(next);
+                            }}
+                            className="accent-primary h-4 w-4"
+                          />
+                        </label>
                         <div className="min-w-0">
                           <p className="truncate font-medium">{guest.name}</p>
                           <p className="text-muted truncate text-[0.65rem]">
@@ -471,7 +477,7 @@ export function GuestManager({
                           <button
                             type="button"
                             onClick={() => void copyLink(guest)}
-                            className="rounded-lg border border-black/10 bg-white px-1.5 py-1"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-black/10 bg-white px-2"
                           >
                             Salin
                           </button>
@@ -481,7 +487,7 @@ export function GuestManager({
                               target="_blank"
                               rel="noreferrer"
                               data-testid="wa-link"
-                              className="rounded-lg bg-emerald-600 px-1.5 py-1 text-white"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-600 px-2 text-white"
                             >
                               WA
                             </a>
@@ -489,7 +495,7 @@ export function GuestManager({
                           <button
                             type="button"
                             onClick={() => setEditing(guest)}
-                            className="rounded-lg border border-black/10 bg-white px-1.5 py-1"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-black/10 bg-white px-2"
                           >
                             Edit
                           </button>
@@ -502,7 +508,7 @@ export function GuestManager({
                                 router.refresh();
                               })
                             }
-                            className="rounded-lg px-1 py-1 text-red-600"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-1 text-red-600"
                           >
                             ✕
                           </button>
@@ -527,7 +533,7 @@ export function GuestManager({
                   setPage(currentPage - 1);
                   setScrollTop(0);
                 }}
-                className="rounded-lg border border-black/10 bg-white px-2 py-1 disabled:opacity-40"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-black/10 bg-white px-2 disabled:opacity-40"
               >
                 ←
               </button>
@@ -538,7 +544,7 @@ export function GuestManager({
                   setPage(currentPage + 1);
                   setScrollTop(0);
                 }}
-                className="rounded-lg border border-black/10 bg-white px-2 py-1 disabled:opacity-40"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-black/10 bg-white px-2 disabled:opacity-40"
               >
                 →
               </button>

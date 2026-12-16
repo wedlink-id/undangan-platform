@@ -182,7 +182,7 @@ export function SettingsForms({
             Undangan selalu noindex secara default agar tidak muncul di mesin pencari.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-xs">
+        <label className="flex min-h-11 items-center gap-2 text-xs">
           <input
             type="checkbox"
             checked={indexable}

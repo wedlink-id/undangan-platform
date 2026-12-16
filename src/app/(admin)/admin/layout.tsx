@@ -42,7 +42,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="text-muted rounded-xl border border-black/10 px-3 py-1.5 text-xs font-medium"
+                className="text-muted inline-flex min-h-11 items-center rounded-xl border border-black/10 px-3 text-xs font-medium"
               >
                 Keluar
               </button>

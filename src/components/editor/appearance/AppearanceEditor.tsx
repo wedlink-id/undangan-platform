@@ -65,7 +65,7 @@ export function AppearanceEditor({
               data-testid={`appearance-tab-${item.key}`}
               onClick={() => setTab(item.key)}
               className={cn(
-                'rounded-xl px-3 py-1.5 text-xs font-medium',
+                'inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium',
                 tab === item.key
                   ? 'bg-gradient-to-r from-[#e11d48] to-[#fb7185] text-white'
                   : 'text-ink/75 bg-white/70',

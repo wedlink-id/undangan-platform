@@ -87,7 +87,7 @@ export function DesignControls({
                 data-testid={`colorway-${colorway.id}`}
                 onClick={() => setDesign((design) => ({ ...design, colorwayId: colorway.id }))}
                 className={cn(
-                  'flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs',
+                  'inline-flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs',
                   active ? 'border-[#e11d48] bg-[#e11d48]/5' : 'border-black/10 bg-white',
                 )}
               >
@@ -129,7 +129,7 @@ export function DesignControls({
               aria-label={`Pilih ${COLOR_LABEL[key]}`}
               value={colors[key]}
               onChange={(event) => setColor(key, event.target.value)}
-              className="h-8 w-9 cursor-pointer rounded border border-black/10 bg-transparent"
+              className="h-11 w-11 cursor-pointer rounded border border-black/10 bg-transparent"
             />
             <div className="min-w-0 flex-1">
               <p className="text-[0.7rem] font-medium">{COLOR_LABEL[key]}</p>
@@ -138,7 +138,7 @@ export function DesignControls({
                 value={colors[key]}
                 maxLength={7}
                 onChange={(event) => setColor(key, event.target.value)}
-                className="text-muted w-full bg-transparent font-mono text-[0.7rem] outline-none"
+                className="text-muted min-h-11 w-full bg-transparent font-mono text-[0.7rem] outline-none"
               />
             </div>
           </div>
@@ -291,7 +291,7 @@ export function DesignControls({
         type="button"
         onClick={() => setDesign(() => ({}))}
         data-testid="reset-design"
-        className="rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold"
+        className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
       >
         Reset ke default tema
       </button>

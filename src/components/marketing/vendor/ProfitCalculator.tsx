@@ -60,7 +60,7 @@ export function ProfitCalculator({
             data-testid="calc-plan"
             value={tier}
             onChange={(event) => setTier(event.target.value as PlanRecord['tier'])}
-            className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           >
             {plans.map((item) => (
               <option key={item.id} value={item.tier}>
@@ -82,7 +82,7 @@ export function ProfitCalculator({
             step={5000}
             value={sellPrice}
             onChange={(event) => setSellPrice(Number(event.target.value) || 0)}
-            className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="min-h-11 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
           />
         </div>
 
@@ -98,7 +98,7 @@ export function ProfitCalculator({
             max={50}
             value={clients}
             onChange={(event) => setClients(Number(event.target.value))}
-            className="w-full"
+            className="h-11 w-full accent-[#e11d48]"
           />
         </div>
 
@@ -119,8 +119,8 @@ export function ProfitCalculator({
                 onClick={() => setPaymentMode(option.id)}
                 className={
                   paymentMode === option.id
-                    ? 'rounded-full bg-black px-3 py-1.5 text-[0.7rem] font-semibold text-white'
-                    : 'rounded-full border border-black/10 px-3 py-1.5 text-[0.7rem] font-medium'
+                    ? 'inline-flex min-h-11 items-center rounded-full bg-black px-3 text-[0.7rem] font-semibold text-white'
+                    : 'inline-flex min-h-11 items-center rounded-full border border-black/10 px-3 text-[0.7rem] font-medium'
                 }
               >
                 {option.label}

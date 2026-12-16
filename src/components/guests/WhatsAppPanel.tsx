@@ -181,7 +181,7 @@ export function WhatsAppPanel({
                 );
               }}
               data-testid="wa-rsvp-reminders"
-              className="rounded-lg border border-emerald-600 px-3 py-1.5 font-semibold text-emerald-700"
+              className="inline-flex min-h-11 items-center rounded-lg border border-emerald-600 px-3 font-semibold text-emerald-700"
             >
               Antrekan pengingat RSVP ({pendingRsvp.length})
             </button>
@@ -192,7 +192,7 @@ export function WhatsAppPanel({
               onClick={startQueue}
               data-testid="wa-start-queue"
               disabled={buildWaQueue(guests, { ids: selectedIds ?? null }).length === 0}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-40"
+              className="inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-3 font-semibold text-white disabled:opacity-40"
             >
               Mulai antrean ({buildWaQueue(guests, { ids: selectedIds ?? null }).length})
             </button>
@@ -211,7 +211,7 @@ export function WhatsAppPanel({
                 <button
                   type="button"
                   onClick={() => setStarted(false)}
-                  className="rounded-lg border border-black/10 bg-white px-2 py-1 text-[0.65rem]"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3 text-[0.65rem]"
                 >
                   Selesai
                 </button>
@@ -238,7 +238,7 @@ export function WhatsAppPanel({
                   onClick={openWhatsApp}
                   disabled={pending || !link}
                   data-testid="wa-send"
-                  className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-3 font-semibold text-white disabled:opacity-40"
                 >
                   Buka WhatsApp &amp; tandai terkirim
                 </button>
@@ -247,7 +247,7 @@ export function WhatsAppPanel({
                   onClick={skip}
                   disabled={pending}
                   data-testid="wa-next"
-                  className="rounded-lg border border-black/10 bg-white px-3 py-1.5"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3"
                 >
                   Berikutnya (lewati)
                 </button>
@@ -256,7 +256,7 @@ export function WhatsAppPanel({
                   onClick={() => mark(current, 'tidak_terkirim')}
                   disabled={pending}
                   data-testid="wa-mark-unsent"
-                  className="rounded-lg border border-black/10 bg-white px-3 py-1.5"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3"
                 >
                   Tandai tidak terkirim
                 </button>
@@ -274,14 +274,14 @@ export function WhatsAppPanel({
                   type="button"
                   onClick={startQueue}
                   data-testid="wa-restart-queue"
-                  className="rounded-lg border border-black/10 bg-white px-3 py-1.5"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-3"
                 >
                   Mulai ulang
                 </button>
                 <button
                   type="button"
                   onClick={() => setStarted(false)}
-                  className="rounded-lg bg-black/[0.05] px-3 py-1.5"
+                  className="inline-flex min-h-11 items-center rounded-lg bg-black/[0.05] px-3"
                 >
                   Tutup antrean
                 </button>
@@ -356,7 +356,7 @@ export function WhatsAppPanel({
                       onClick={() => mark(guest, 'belum')}
                       disabled={pending}
                       data-testid="wa-unsend-row"
-                      className="rounded-lg border border-black/10 bg-white px-1.5 py-0.5 text-[0.6rem]"
+                      className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-2 text-[0.6rem]"
                     >
                       Tandai belum terkirim
                     </button>
@@ -365,7 +365,7 @@ export function WhatsAppPanel({
                       onClick={() => mark(guest, 'tidak_terkirim')}
                       disabled={pending}
                       data-testid="wa-failed-row"
-                      className="rounded-lg border border-black/10 bg-white px-1.5 py-0.5 text-[0.6rem]"
+                      className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-2 text-[0.6rem]"
                     >
                       Nomor salah
                     </button>
@@ -377,7 +377,7 @@ export function WhatsAppPanel({
                     onClick={() => mark(guest, 'belum')}
                     disabled={pending}
                     data-testid="wa-unsend-row"
-                    className="rounded-lg border border-black/10 bg-white px-1.5 py-0.5 text-[0.6rem]"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-black/10 bg-white px-2 text-[0.6rem]"
                   >
                     Tandai belum terkirim
                   </button>
