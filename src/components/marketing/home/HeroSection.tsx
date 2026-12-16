@@ -164,7 +164,7 @@ export function HeroSection({
           </p>
           <h1
             id="hero-title"
-            className="hero-title-font mt-2 text-[clamp(1.9rem,8.4vw,3.15rem)] leading-[1.08] tracking-[-0.01em] text-balance"
+            className="hero-title-font mt-2 pr-2.5 text-[clamp(1.9rem,8.4vw,3.15rem)] leading-[1.08] tracking-[-0.01em] text-balance lg:pr-0"
           >
             {HERO.title}{' '}
             <span className="hero-script-font text-primary inline-block pr-1 align-baseline text-[1.2em] leading-[0.9]">
