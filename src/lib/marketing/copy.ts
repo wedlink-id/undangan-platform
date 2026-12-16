@@ -7,12 +7,18 @@
 
 export const HERO = {
   eyebrow: 'Undangan pernikahan digital',
-  title: 'Undangan yang dibuka tamu',
-  titleAccent: 'seperti datang ke acara Anda',
+  title: 'Undangan pernikahan digital, cantik dan',
+  titleAccent: 'personal',
+  titleTail: 'untuk setiap tamu',
   lead: 'Pilih tema beranimasi, isi cerita Anda, lalu bagikan satu tautan pribadi ke setiap tamu. Nama mereka sudah tertulis di halaman pertama.',
   primaryCta: 'Buat undangan',
   secondaryCta: 'Jelajahi desain',
   note: 'Coba seluruh tema gratis 3 hari. Bayar hanya saat undangan siap dibagikan.',
+  /** Teks contoh di kartu cover pratinjau HP (bukan data klien). */
+  preview: {
+    kicker: 'Kami akan menikah',
+    date: 'Sabtu, 12 Juni 2027',
+  },
   pillars: [
     {
       number: '01',

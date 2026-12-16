@@ -33,6 +33,7 @@ import { ShowcaseSection } from '@/components/marketing/home/ShowcaseSection';
 import { StatsSection } from '@/components/marketing/home/StatsSection';
 import { TestimonialsSection } from '@/components/marketing/home/TestimonialsSection';
 import { HERO } from '@/lib/marketing/copy';
+import { demoPhotoPath } from '@/lib/demo/photos';
 import { JsonLdScript } from '@/components/seo/JsonLdScript';
 import { faqJsonLd, marketingOgImage, organizationJsonLd } from '@/lib/seo/jsonld';
 
@@ -76,6 +77,8 @@ export default async function HomePage() {
 
   const themes = buildCatalogThemes(records);
   const featured = topThemes(themes, 10);
+  // Foto pasangan demo untuk lengkung pratinjau hero (docs/ASET-DEMO.md).
+  const heroPhoto = demoPhotoPath('hero') ?? null;
 
   const stats = computeMarketingStats(themes, plans);
   const heroMockups = featured.slice(0, 4).map(toHeroMockup);
@@ -94,7 +97,7 @@ export default async function HomePage() {
 
       <main id="konten">
         {/* 1. Hero + 3 pilar */}
-        <HeroSection mockups={heroMockups} />
+        <HeroSection mockups={heroMockups} heroPhoto={heroPhoto} />
 
         {/* 2. Angka bukti sosial — hanya dari data nyata */}
         <StatsSection items={statItems(stats)} caption={statCaption(stats)} />

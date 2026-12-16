@@ -9,7 +9,7 @@ satu set foto contoh agar semua tema terlihat hidup. Semua foto dibaca dari
 | Berkas (salah satu ekstensi) | Dipakai untuk | Rasio | Ukuran disarankan |
 |---|---|---|---|
 | `cover.webp` | latar halaman cover | 3:4 potret | 1080×1440 |
-| `hero.webp` | foto pasangan di bagian hero | 4:5 potret | 1080×1350 |
+| `hero.webp` | foto pasangan di bagian hero, termasuk lengkung pratinjau HP di beranda | 4:5 potret | 1080×1350 |
 | `bride.webp` | foto mempelai wanita | 3:4 potret | 900×1200 |
 | `groom.webp` | foto mempelai pria | 3:4 potret | 900×1200 |
 | `gallery-1.webp` | foto galeri pertama | 4:5 potret | 1080×1350 |
@@ -25,7 +25,20 @@ Berkas WebP kualitas 80–85 sudah cukup (≤ 250 KB per foto).
    tidak perlu mengatur env.
 3. Berkas yang belum ada otomatis memakai **seni pengganti prosedural**.
 
-## 3. Seni pengganti prosedural
+## 3. Lengkung pratinjau hero beranda
+
+Pratinjau HP di hero beranda (`src/components/marketing/home/HeroSection.tsx`)
+mengisi lengkung cover dengan **`hero.webp`** (nama berkas yang sama di tabel §1;
+ekstensi .webp/.avif/.jpg/.jpeg/.png juga diterima). Berkas dibaca oleh
+`demoPhotoPath('hero')` saat halaman dirender.
+
+Selama `public/demo/hero.*` belum ada, lengkung diisi ilustrasi siluet pasangan
+SVG buatan sendiri (`src/components/marketing/home/HeroCoverArt.tsx`) yang
+warnanya mengikuti palet tema aktif — bukan kotak kosong. Cukup taruh
+`hero.webp` di `public/demo/`, muat ulang beranda, dan foto langsung menggantikan
+ilustrasi tanpa mengubah kode atau env.
+
+## 4. Seni pengganti prosedural
 
 `src/themes/_shared/DemoArt.tsx` menggambar langsung di SVG (tanpa permintaan
 jaringan) sehingga warnanya selalu mengikuti token tema (`--c-primary`,
@@ -38,7 +51,7 @@ jaringan) sehingga warnanya selalu mengikuti token tema (`--c-primary`,
 Karena seni ini hidup di dalam komponen `Photo`, ia juga muncul di tema yang
 belum punya foto statis, dan tetap tampil bila URL foto gagal dimuat.
 
-## 4. Catatan hak pakai
+## 5. Catatan hak pakai
 
 Foto demo ini adalah contoh internal: gunakan hanya untuk pratinjau produk dan
 mockup katalog. Untuk undangan klien, foto asli diunggah lewat dashboard.
