@@ -346,4 +346,255 @@ begin;
   $$;
 rollback;
 
+-- ---------------------------------------------------------------------------
+-- RLS-13: Program vendor (Fase 19) — isolasi data vendor A vs vendor B.
+-- Fixture dibuat di dalam transaksi (sebagai pemilik) lalu diuji sebagai
+-- vendor A (2222…) memakai klaim JWT. Vendor A = reseller seed, vendor B =
+-- profil client B yang diberi baris `vendors` (cukup untuk menguji RLS).
+-- ---------------------------------------------------------------------------
+begin;
+  insert into public.vendors (id, business_name, slug)
+  values
+    ('22222222-2222-4222-8222-222222222222', 'Vendor A', 'vendor-a'),
+    ('44444444-4444-4444-8444-444444444444', 'Vendor B', 'vendor-b')
+  on conflict (id) do nothing;
+
+  update public.invitations
+     set vendor_id = '22222222-2222-4222-8222-222222222222'
+   where id = '55555555-5555-4555-8555-555555555555';
+
+  insert into public.vendor_prices (vendor_id, plan, sell_price)
+  values
+    ('22222222-2222-4222-8222-222222222222', 'premium', 175000),
+    ('44444444-4444-4444-8444-444444444444', 'premium', 165000)
+  on conflict (vendor_id, plan) do update set sell_price = excluded.sell_price;
+
+  insert into public.vendor_quota_bundles (id, vendor_id, plan, qty, remaining)
+  values
+    ('dddddddd-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'premium', 2, 2),
+    ('dddddddd-0000-4000-8000-000000000002', '44444444-4444-4444-8444-444444444444', 'premium', 3, 3)
+  on conflict (id) do nothing;
+
+  insert into public.point_ledger (vendor_id, delta, reason, note)
+  values
+    ('22222222-2222-4222-8222-222222222222', 5000, 'admin', 'saldo uji A'),
+    ('44444444-4444-4444-8444-444444444444', 7000, 'admin', 'saldo uji B');
+
+  insert into public.vendor_activations
+    (vendor_id, invitation_id, plan, basis, discount_pct, points_used, award_points)
+  values
+    ('22222222-2222-4222-8222-222222222222', '55555555-5555-4555-8555-555555555555',
+     'premium', 100000, 2, 0, 2000)
+  on conflict (invitation_id) do nothing;
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+
+  do $$
+  declare
+    v_count int;
+    v_foreign int;
+    v_rows int;
+  begin
+    -- Harga jual/modal: hanya milik vendor A (1 baris), bukan milik vendor B.
+    select count(*), count(*) filter (where vendor_id <> '22222222-2222-4222-8222-222222222222')
+      into v_count, v_foreign
+      from public.vendor_prices;
+    if v_count <> 1 or v_foreign <> 0 then
+      raise exception 'RLS-13a gagal: vendor A melihat % harga (% asing)', v_count, v_foreign;
+    end if;
+
+    -- Kuota: hanya bundel A, bundel B tidak terlihat.
+    select count(*) into v_count from public.vendor_quota_bundles;
+    select count(*) into v_foreign from public.vendor_quota_bundles
+     where id = 'dddddddd-0000-4000-8000-000000000002';
+    if v_count <> 1 or v_foreign <> 0 then
+      raise exception 'RLS-13b gagal: kuota vendor A = % (asing %)', v_count, v_foreign;
+    end if;
+
+    -- Poin: hanya mutasi milik vendor A.
+    select count(*) filter (where vendor_id <> '22222222-2222-4222-8222-222222222222')
+      into v_foreign from public.point_ledger;
+    select count(*) into v_count from public.point_ledger;
+    if v_count < 1 or v_foreign <> 0 then
+      raise exception 'RLS-13c gagal: ledger vendor A melihat % baris asing', v_foreign;
+    end if;
+
+    -- Aktivasi: hanya milik sendiri.
+    select count(*) into v_foreign from public.vendor_activations
+     where vendor_id <> '22222222-2222-4222-8222-222222222222';
+    if v_foreign <> 0 then
+      raise exception 'RLS-13d gagal: aktivasi asing terlihat % baris', v_foreign;
+    end if;
+
+    -- Vendor tidak boleh mencetak poin positif sendiri.
+    begin
+      insert into public.point_ledger (vendor_id, delta, reason, note)
+      values ('22222222-2222-4222-8222-222222222222', 99999, 'admin', 'cetak sendiri');
+      raise exception 'RLS-13e gagal: vendor bisa menambah poin positif sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    -- Pemotongan poin melebihi saldo ditolak (saldo tidak boleh negatif).
+    begin
+      insert into public.point_ledger (vendor_id, delta, reason, note)
+      values ('22222222-2222-4222-8222-222222222222', -999999, 'redeem', 'melebihi saldo');
+      raise exception 'RLS-13f gagal: saldo poin bisa negatif';
+    exception
+      when check_violation then null;
+    end;
+
+    -- Vendor tidak boleh menerbitkan kuota bundel sendiri.
+    begin
+      insert into public.vendor_quota_bundles (vendor_id, plan, qty, remaining)
+      values ('22222222-2222-4222-8222-222222222222', 'premium', 5, 5);
+      raise exception 'RLS-13g gagal: vendor bisa mencetak kuota bundel sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    -- Vendor tidak boleh mengubah bundel vendor B.
+    update public.vendor_quota_bundles
+       set remaining = 0
+     where id = 'dddddddd-0000-4000-8000-000000000002';
+    get diagnostics v_rows = row_count;
+    if v_rows <> 0 then
+      raise exception 'RLS-13h gagal: vendor A mengubah kuota vendor B (% baris)', v_rows;
+    end if;
+
+    -- Vendor hanya boleh MENGURANGI kuota sendiri (tidak menambah).
+    begin
+      update public.vendor_quota_bundles
+         set remaining = 9
+       where id = 'dddddddd-0000-4000-8000-000000000001';
+      raise exception 'RLS-13i gagal: vendor bisa menambah sisa kuota';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    update public.vendor_quota_bundles
+       set remaining = 1
+     where id = 'dddddddd-0000-4000-8000-000000000001';
+    get diagnostics v_rows = row_count;
+    if v_rows <> 1 then
+      raise exception 'RLS-13j gagal: vendor A mengurangi kuota sendiri (% baris)', v_rows;
+    end if;
+
+    -- Vendor tidak punya jalur insert aktivasi (harus lewat sistem).
+    begin
+      insert into public.vendor_activations (vendor_id, invitation_id, plan)
+      values ('22222222-2222-4222-8222-222222222222', '66666666-6666-4666-8666-666666666666',
+              'basic');
+      raise exception 'RLS-13k gagal: vendor bisa mencatat aktivasi langsung';
+    exception
+      when insufficient_privilege then null;
+    end;
+  end;
+  $$;
+rollback;
+
+-- ---------------------------------------------------------------------------
+-- RLS-14: Klien TIDAK melihat harga modal (vendor_prices), poin, kuota, aktivasi
+-- ---------------------------------------------------------------------------
+begin;
+  insert into public.vendors (id, business_name, slug)
+  values ('22222222-2222-4222-8222-222222222222', 'Vendor A', 'vendor-a')
+  on conflict (id) do nothing;
+  insert into public.vendor_prices (vendor_id, plan, sell_price)
+  values ('22222222-2222-4222-8222-222222222222', 'premium', 175000)
+  on conflict (vendor_id, plan) do update set sell_price = excluded.sell_price;
+  insert into public.vendor_quota_bundles (id, vendor_id, plan, qty, remaining)
+  values ('dddddddd-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222',
+          'premium', 2, 2)
+  on conflict (id) do nothing;
+  insert into public.point_ledger (vendor_id, delta, reason, note)
+  values ('22222222-2222-4222-8222-222222222222', 5000, 'admin', 'saldo uji A');
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}';
+
+  do $$
+  declare
+    v_len int;
+  begin
+    select count(*) into v_len from public.vendor_prices;
+    if v_len <> 0 then
+      raise exception 'RLS-14a gagal: klien melihat % harga modal vendor', v_len;
+    end if;
+
+    select count(*) into v_len from public.vendor_quota_bundles;
+    if v_len <> 0 then
+      raise exception 'RLS-14b gagal: klien melihat % kuota bundel vendor', v_len;
+    end if;
+
+    select count(*) into v_len from public.point_ledger;
+    if v_len <> 0 then
+      raise exception 'RLS-14c gagal: klien melihat % mutasi poin vendor', v_len;
+    end if;
+
+    select count(*) into v_len from public.vendor_activations;
+    if v_len <> 0 then
+      raise exception 'RLS-14d gagal: klien melihat % catatan aktivasi vendor', v_len;
+    end if;
+  end;
+  $$;
+rollback;
+
+-- ---------------------------------------------------------------------------
+-- RLS-15: Vendor B tidak melihat data vendor A dan tidak bisa menembus undangan A
+-- ---------------------------------------------------------------------------
+begin;
+  insert into public.vendors (id, business_name, slug)
+  values
+    ('22222222-2222-4222-8222-222222222222', 'Vendor A', 'vendor-a'),
+    ('44444444-4444-4444-8444-444444444444', 'Vendor B', 'vendor-b')
+  on conflict (id) do nothing;
+  update public.invitations
+     set vendor_id = '22222222-2222-4222-8222-222222222222'
+   where id = '55555555-5555-4555-8555-555555555555';
+  insert into public.vendor_prices (vendor_id, plan, sell_price)
+  values
+    ('22222222-2222-4222-8222-222222222222', 'premium', 175000),
+    ('44444444-4444-4444-8444-444444444444', 'premium', 165000)
+  on conflict (vendor_id, plan) do update set sell_price = excluded.sell_price;
+  insert into public.vendor_quota_bundles (id, vendor_id, plan, qty, remaining)
+  values ('dddddddd-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222',
+          'premium', 2, 2)
+  on conflict (id) do nothing;
+  insert into public.point_ledger (vendor_id, delta, reason, note)
+  values ('22222222-2222-4222-8222-222222222222', 5000, 'admin', 'saldo uji A');
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"44444444-4444-4444-8444-444444444444","role":"authenticated"}';
+
+  do $$
+  declare
+    v_count int;
+  begin
+    select count(*) into v_count from public.vendor_prices
+     where vendor_id = '22222222-2222-4222-8222-222222222222';
+    if v_count <> 0 then
+      raise exception 'RLS-15a gagal: vendor B melihat harga modal vendor A';
+    end if;
+
+    select count(*) into v_count from public.vendor_quota_bundles;
+    if v_count <> 0 then
+      raise exception 'RLS-15b gagal: vendor B melihat % kuota vendor A', v_count;
+    end if;
+
+    select count(*) into v_count from public.point_ledger;
+    if v_count <> 0 then
+      raise exception 'RLS-15c gagal: vendor B melihat % mutasi poin vendor A', v_count;
+    end if;
+
+    select count(*) into v_count from public.invitations
+     where vendor_id = '22222222-2222-4222-8222-222222222222';
+    if v_count <> 0 then
+      raise exception 'RLS-15d gagal: vendor B melihat % undangan vendor A', v_count;
+    end if;
+  end;
+  $$;
+rollback;
+
 select 'RLS tests selesai: semua asersi lolos' as result;
