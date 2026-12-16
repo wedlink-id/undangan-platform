@@ -332,29 +332,39 @@ body {
   }
 }
 
-/* Garis ombak/rose tipis untuk hiasan sudut section marketing. */
 /*
- * Fallback font script hero: Arial dengan size-adjust yang disetel agar lebar
- * kata "personal" sama dengan Great Vibes (62,15% vs 68,19% bawaan next/font).
- * Tanpa ini judul bisa berpindah baris saat font selesai dimuat (CLS).
+ * Fallback font hero disetel ulang agar lebar teksnya sama dengan font asli
+ * (Playfair Display & Great Vibes), sehingga judul tidak berpindah baris saat
+ * font selesai dimuat (CLS). Diukur: lebar string judul 3076 vs 3030,7 dan
+ * kata "personal" 236,5 vs 238,4 pada 100px → faktor 1,0149 dan 0,9920.
  */
+@font-face {
+  font-family: 'Hero Title Fallback';
+  src: local('Times New Roman'), local('Liberation Serif'), local('Georgia');
+  ascent-override: 98.7%;
+  descent-override: 22.9%;
+  line-gap-override: 0%;
+  size-adjust: 112.92%;
+}
+
 @font-face {
   font-family: 'Hero Script Fallback';
   src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
-  ascent-override: 113.79%;
-  descent-override: 53.63%;
+  ascent-override: 112.8%;
+  descent-override: 53.16%;
   line-gap-override: 0%;
-  size-adjust: 62.15%;
+  size-adjust: 61.65%;
 }
 
 .hero-title-font {
-  font-family: 'Playfair Display', 'Playfair Display Fallback', Georgia, serif;
+  font-family: 'Playfair Display', 'Hero Title Fallback', Georgia, serif;
 }
 
 .hero-script-font {
   font-family: 'Great Vibes', 'Hero Script Fallback', cursive;
 }
 
+/* Garis ombak/rose tipis untuk hiasan sudut section marketing. */
 .marketing-ornament {
   background-image:
     radial-gradient(circle at 20% 20%, rgb(225 29 72 / 0.12), transparent 42%),
