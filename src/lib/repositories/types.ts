@@ -503,9 +503,19 @@ export interface VendorRepository {
   setRewardTiers(actor: RepoActor, rows: VendorRewardTierDTO[]): Promise<VendorRewardTierDTO[]>;
   /** Bundel kuota milik vendor (yang kedaluwarsa disaring saat pemakaian). */
   listBundles(actor: RepoActor): Promise<VendorQuotaBundleDTO[]>;
+  /**
+   * Terbitkan bundel kuota (pembelian yang sudah dikonfirmasi). Vendor hanya
+   * untuk dirinya sendiri; super admin boleh menyebut `vendorId` tujuan.
+   */
   buyBundle(
     actor: RepoActor,
-    input: { plan: PlanTier; qty: number; amountPaid: number; expiresAt: string | null },
+    input: {
+      plan: PlanTier;
+      qty: number;
+      amountPaid: number;
+      expiresAt: string | null;
+      vendorId?: string;
+    },
   ): Promise<VendorQuotaBundleDTO>;
   /** Kurangi kuota satu bundel; false bila sisa/kedaluwarsa tidak memenuhi. */
   consumeBundle(actor: RepoActor, bundleId: string, qty?: number): Promise<boolean>;

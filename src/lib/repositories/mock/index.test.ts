@@ -746,9 +746,22 @@ describe('program vendor (Fase 19)', () => {
     ).rejects.toBeInstanceOf(RepositoryError);
   });
 
-  it('kuota: kurangi saat dipakai, tidak bisa melebihi sisa atau saat kedaluwarsa', async () => {
+  it('kuota: diterbitkan admin, dikurangi saat dipakai, kedaluwarsa tidak bisa dipakai', async () => {
     const repo = createMockRepositories();
-    const bundle = await repo.vendors.buyBundle(vendor, {
+    const admin = actor(SUPER_ADMIN_ID, 'super_admin');
+
+    // Vendor tidak bisa mencetak kuota sendiri (paritas RLS insert admin).
+    await expect(
+      repo.vendors.buyBundle(vendor, {
+        plan: 'premium',
+        qty: 5,
+        amountPaid: 0,
+        expiresAt: null,
+      }),
+    ).rejects.toBeInstanceOf(RepositoryError);
+
+    const bundle = await repo.vendors.buyBundle(admin, {
+      vendorId: RESELLER_ID,
       plan: 'premium',
       qty: 2,
       amountPaid: 180_000,
@@ -759,7 +772,8 @@ describe('program vendor (Fase 19)', () => {
     expect(await repo.vendors.consumeBundle(vendor, bundle.id)).toBe(true);
     expect((await repo.vendors.listBundles(vendor))[0]?.remaining).toBe(1);
 
-    const expired = await repo.vendors.buyBundle(vendor, {
+    const expired = await repo.vendors.buyBundle(admin, {
+      vendorId: RESELLER_ID,
       plan: 'premium',
       qty: 1,
       amountPaid: 90_000,
@@ -839,7 +853,9 @@ describe('program vendor (Fase 19)', () => {
 
   it('isolasi: vendor lain tidak bisa membaca kuota, poin, atau mengaktifkan undangan vendor A', async () => {
     const repo = createMockRepositories();
-    await repo.vendors.buyBundle(vendor, {
+    const admin = actor(SUPER_ADMIN_ID, 'super_admin');
+    await repo.vendors.buyBundle(admin, {
+      vendorId: RESELLER_ID,
       plan: 'premium',
       qty: 1,
       amountPaid: 0,
@@ -867,11 +883,25 @@ describe('program vendor (Fase 19)', () => {
 
   it('klien tidak bisa melihat harga modal (harga jual vendor) sama sekali', async () => {
     const repo = createMockRepositories();
+    const admin = actor(SUPER_ADMIN_ID, 'super_admin');
     const client = actor(CLIENT_ID, 'client');
+    await repo.vendors.setPrice(vendor, 'premium', 175_000);
+    await repo.vendors.buyBundle(admin, {
+      vendorId: RESELLER_ID,
+      plan: 'premium',
+      qty: 1,
+      amountPaid: 0,
+      expiresAt: null,
+    });
+    await repo.vendors.addPoints(vendor, { delta: 1_000, reason: 'activation' });
+
     // Repo vendor_prices hanya untuk vendor pemilik; klien mendapat daftar kosong.
     expect(await repo.vendors.listPrices(client)).toEqual([]);
     expect(await repo.vendors.getOwn(client)).toBeNull();
     expect(await repo.vendors.pointsBalance(client)).toBe(0);
+    expect(await repo.vendors.listBundles(client)).toEqual([]);
+    expect(await repo.vendors.listPoints(client)).toEqual([]);
+    expect(await repo.vendors.getActivation(client, INVITATION_ID)).toBeNull();
   });
 });
 

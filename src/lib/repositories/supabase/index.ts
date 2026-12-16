@@ -1728,10 +1728,17 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
       },
 
       async buyBundle(actor, input) {
+        if (actor.role !== 'super_admin') {
+          throw new RepositoryError(
+            'Kuota bundel hanya diterbitkan admin setelah pembelian dikonfirmasi.',
+            'forbidden',
+          );
+        }
+        const vendorId = input.vendorId ?? actor.id;
         const { data, error } = await client
           .from('vendor_quota_bundles')
           .insert({
-            vendor_id: actor.id,
+            vendor_id: vendorId,
             plan: input.plan,
             qty: input.qty,
             remaining: input.qty,

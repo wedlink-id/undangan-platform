@@ -1,4 +1,4 @@
-import { getUserRepositories } from '@/lib/repositories/server';
+import { getAdminRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import {
   levelForActiveCount,
@@ -26,6 +26,10 @@ export interface SettlementResult {
  * undangan hanya menambah `active_invitations`, level, dan poin sekali —
  * penjagaannya ada di `recordActivation` (unik per undangan) dan
  * `point_ledger` (unik per undangan/order + alasan).
+ *
+ * Memakai repository service role karena ini pembukuan sistem: RLS
+ * `point_ledger` hanya mengizinkan vendor memotong poin (delta negatif),
+ * sedangkan poin reward ditambahkan oleh sistem setelah aktivasi sah.
  */
 export async function settleVendorActivation(input: {
   vendorId: string;
@@ -35,7 +39,7 @@ export async function settleVendorActivation(input: {
   basis?: number;
 }): Promise<SettlementResult> {
   const actor: RepoActor = { id: input.vendorId, role: 'reseller' };
-  const repositories = await getUserRepositories();
+  const repositories = await getAdminRepositories();
 
   const vendor = await repositories.vendors.getOwn(actor).catch(() => null);
   if (!vendor) return { skipped: true, alreadyApplied: false };

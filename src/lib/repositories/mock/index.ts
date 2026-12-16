@@ -1374,7 +1374,12 @@ export function createMockRepositories(): Repositories {
       },
 
       async buyBundle(actor, input) {
-        const vendorId = vendorIdFor(actor);
+        // Pembelian dikonfirmasi admin/platform (paritas RLS: insert admin saja).
+        assertSuperAdmin(actor);
+        const vendorId = input.vendorId ?? actor.id;
+        if (!vendors.some((item) => item.id === vendorId)) {
+          throw new RepositoryError('Profil vendor tidak ditemukan.', 'not_found');
+        }
         if (input.qty < 1) {
           throw new RepositoryError('Jumlah kuota minimal 1.', 'invalid');
         }
