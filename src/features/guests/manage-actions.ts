@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
@@ -38,6 +39,11 @@ export async function updateGuestAction(
   formData: FormData,
 ): Promise<GuestActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const parsed = updateGuestSchema.safeParse({
     invitationId: formData.get('invitationId'),
@@ -84,6 +90,11 @@ export async function updateGuestAction(
 
 export async function deleteGuestAction(guestId: string): Promise<GuestActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const ok = await (await getUserRepositories()).guests.remove(actor, guestId);
   return ok
@@ -100,6 +111,11 @@ const bulkSchema = z.object({
 
 export async function bulkGuestAction(input: unknown): Promise<GuestActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const parsed = bulkSchema.safeParse(input);
   if (!parsed.success) return { status: 'error', message: 'Data aksi massal tidak valid.' };
@@ -152,6 +168,11 @@ export interface ImportResult extends GuestActionResult {
 /** Impor tamu — batas paket & duplikat divalidasi ulang di server. */
 export async function importGuestsAction(input: unknown): Promise<ImportResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const parsed = importSchema.safeParse(input);
   if (!parsed.success) {
@@ -261,6 +282,11 @@ export async function createGroupAction(
   formData: FormData,
 ): Promise<GuestActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const parsed = groupSchema.safeParse({
     invitationId: formData.get('invitationId'),
@@ -301,6 +327,11 @@ const overrideSchema = z.object({
 
 export async function saveGroupOverrideAction(input: unknown): Promise<GuestActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const parsed = overrideSchema.safeParse(input);
   if (!parsed.success) return { status: 'error', message: 'Data grup tidak valid.' };
@@ -338,6 +369,11 @@ export async function deleteGroupAction(
   groupId: string,
 ): Promise<GuestActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const invitation = await (await getUserRepositories()).invitations.get(actor, invitationId);
   if (!invitation) return { status: 'error', message: 'Undangan tidak ditemukan.' };
@@ -371,6 +407,11 @@ export interface WaStatusActionResult extends GuestActionResult {
  */
 export async function setGuestWaStatusAction(input: unknown): Promise<WaStatusActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const parsed = waStatusSchema.safeParse(input);
   if (!parsed.success) {
@@ -428,6 +469,11 @@ export async function regenerateCodesAction(input: {
   guestIds?: string[];
 }): Promise<GuestActionResult> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `guest-manage:${session.id}`, limit: 300, windowSec: 600 })).success
+  ) {
+    return { status: 'error', message: 'Terlalu banyak perubahan data tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
   const parsed = z
     .object({

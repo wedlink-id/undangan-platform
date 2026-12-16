@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { requireRole, requireSession } from '@/lib/auth/session';
-import { getUserRepositories } from '@/lib/repositories/server';
+import { getAdminRepositories, getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { quoteOrder } from '@/lib/payments/pricing';
 import {
@@ -83,7 +83,11 @@ export async function createOrderAction(input: unknown): Promise<CreateOrderResu
   if (!quote.ok) return { status: 'error', message: quote.message };
 
   try {
-    const order = await repositories.orders.create(actor, {
+    // Order dibuat dengan service role setelah kepemilikan & nomor dihitung server:
+    // RLS tidak lagi mengizinkan klien menyisipkan order langsung (cegah nominal palsu).
+    const order = await (
+      await getAdminRepositories()
+    ).orders.create(actor, {
       invitationId: invitation.id,
       ownerId: invitation.ownerId,
       tier: quote.quote.tier,
@@ -367,7 +371,9 @@ export async function startSnapPaymentAction(input: unknown): Promise<SnapPaymen
     return { status: 'error', message: result.message };
   }
 
-  const attached = await repositories.orders.attachProviderRef(actor, order.id, {
+  const attached = await (
+    await getAdminRepositories()
+  ).orders.attachProviderRef(actor, order.id, {
     provider: MIDTRANS_PROVIDER,
     providerRef: result.providerRef,
   });

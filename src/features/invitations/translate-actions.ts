@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireSession } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { canUseBilingual } from '@/lib/plans/gating';
+import { rateLimit } from '@/lib/rate-limit';
 import {
   TRANSLATION_DISABLED_MESSAGE,
   resolveTranslationProvider,
@@ -48,6 +49,14 @@ export async function translateContentAction(input: unknown): Promise<TranslateA
   if (!parsed.success) return { status: 'error', message: 'Permintaan terjemahan tidak valid.' };
 
   const session = await requireSession();
+  const limit = await rateLimit({
+    key: `translate:${session.id}`,
+    limit: 30,
+    windowSec: 600,
+  });
+  if (!limit.success) {
+    return { status: 'error', message: 'Terlalu banyak permintaan terjemahan. Coba lagi nanti.' };
+  }
   const repos = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const invitation = await repos.invitations.get(actor, parsed.data.invitationId);

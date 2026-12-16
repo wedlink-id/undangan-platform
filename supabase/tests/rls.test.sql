@@ -597,4 +597,208 @@ begin;
   $$;
 rollback;
 
+-- ---------------------------------------------------------------------------
+-- RLS-16: Hardening — klien tidak bisa menaikkan peran / status aktif profilnya
+-- ---------------------------------------------------------------------------
+begin;
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}';
+
+  do $$
+  declare
+    v_rows int;
+  begin
+    begin
+      update public.profiles set role = 'super_admin'
+       where id = '33333333-3333-4333-8333-333333333333';
+      raise exception 'RLS-16a gagal: klien bisa menaikkan perannya menjadi super_admin';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      update public.profiles set reseller_id = '22222222-2222-4222-8222-222222222222'
+       where id = '33333333-3333-4333-8333-333333333333';
+      raise exception 'RLS-16b gagal: klien bisa memindahkan afiliasi vendor sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      update public.profiles set is_active = false
+       where id = '33333333-3333-4333-8333-333333333333';
+      raise exception 'RLS-16c gagal: klien bisa menonaktifkan akun sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    -- Kolom biasa tetap boleh diubah pemiliknya.
+    update public.profiles set full_name = 'Laras Ayu Kinanti'
+     where id = '33333333-3333-4333-8333-333333333333';
+    get diagnostics v_rows = row_count;
+    if v_rows <> 1 then
+      raise exception 'RLS-16d gagal: klien tidak bisa mengubah nama sendiri (% baris)', v_rows;
+    end if;
+  end;
+  $$;
+rollback;
+
+-- ---------------------------------------------------------------------------
+-- RLS-17: Klien tidak bisa mengaktifkan / upgrade undangannya lewat UPDATE langsung
+-- ---------------------------------------------------------------------------
+begin;
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}';
+
+  do $$
+  declare
+    v_rows int;
+  begin
+    begin
+      update public.invitations set plan = 'luxury'
+       where id = '55555555-5555-4555-8555-555555555555';
+      raise exception 'RLS-17a gagal: klien bisa menaikkan paket undangannya sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      update public.invitations set status = 'active', activated_at = now()
+       where id = '77777777-7777-4777-8777-777777777777';
+      raise exception 'RLS-17b gagal: klien bisa mengaktifkan undangannya sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      update public.invitations set custom_domain = 'palsu.test', domain_status = 'active'
+       where id = '55555555-5555-4555-8555-555555555555';
+      raise exception 'RLS-17c gagal: klien bisa memasang domain kustom tanpa server';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      insert into public.invitations (owner_id, slug, theme_slug, plan, status)
+      values ('33333333-3333-4333-8333-333333333333', 'undangan-aktif-palsu',
+              'minimal-mono', 'luxury', 'active');
+      raise exception 'RLS-17d gagal: klien bisa membuat undangan langsung aktif';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    -- Perubahan sah (tema) tetap boleh.
+    update public.invitations set theme_slug = 'royal-gold'
+     where id = '55555555-5555-4555-8555-555555555555';
+    get diagnostics v_rows = row_count;
+    if v_rows <> 1 then
+      raise exception 'RLS-17e gagal: klien tidak bisa mengganti tema undangannya (% baris)', v_rows;
+    end if;
+  end;
+  $$;
+rollback;
+
+-- ---------------------------------------------------------------------------
+-- RLS-18: Order — pemilik tidak bisa membuat order lunas atau mengubah nominal
+-- ---------------------------------------------------------------------------
+begin;
+  -- Order sah disiapkan server (service role); klien tidak bisa INSERT sendiri.
+  insert into public.orders (id, invitation_id, user_id, plan, amount, status)
+  values ('77777777-7777-4777-8777-777777777777',
+          '55555555-5555-4555-8555-555555555555',
+          '33333333-3333-4333-8333-333333333333', 'premium', 115500, 'pending');
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}';
+
+  do $
+  declare
+    v_rows int;
+  begin
+    begin
+      insert into public.orders (invitation_id, user_id, plan, amount, status)
+      values ('55555555-5555-4555-8555-555555555555',
+              '33333333-3333-4333-8333-333333333333', 'luxury', 0, 'approved');
+      raise exception 'RLS-18a gagal: klien bisa membuat order berstatus approved';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      insert into public.orders (invitation_id, user_id, plan, amount, status)
+      values ('55555555-5555-4555-8555-555555555555',
+              '33333333-3333-4333-8333-333333333333', 'premium', 115500, 'pending');
+      raise exception 'RLS-18a2 gagal: klien bisa menyisipkan order pending langsung';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      update public.orders set amount = 0
+       where id = '77777777-7777-4777-8777-777777777777';
+      raise exception 'RLS-18b gagal: klien bisa mengubah nominal order';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    -- Unggah bukti (pending → pending_review) tetap boleh.
+    update public.orders set status = 'pending_review'
+     where id = '77777777-7777-4777-8777-777777777777';
+    get diagnostics v_rows = row_count;
+    if v_rows <> 1 then
+      raise exception 'RLS-18c gagal: pemilik tidak bisa menandai bukti terunggah (% baris)', v_rows;
+    end if;
+  end;
+  $;
+rollback;
+
+-- ---------------------------------------------------------------------------
+-- RLS-19: Vendor tidak bisa menaikkan level/poin/undangan aktifnya sendiri
+-- ---------------------------------------------------------------------------
+begin;
+  insert into public.vendors (id, business_name, slug, level, active_invitations, reward_points)
+  values ('22222222-2222-4222-8222-222222222222', 'Vendor A', 'vendor-a', 'bronze', 0, 0)
+  on conflict (id) do nothing;
+
+  set local role authenticated;
+  set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+
+  do $$
+  declare
+    v_rows int;
+  begin
+    begin
+      update public.vendors set active_invitations = 100, level = 'platinum'
+       where id = '22222222-2222-4222-8222-222222222222';
+      raise exception 'RLS-19a gagal: vendor bisa menaikkan level/undangan aktif sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      update public.vendors set reward_points = 999999
+       where id = '22222222-2222-4222-8222-222222222222';
+      raise exception 'RLS-19b gagal: vendor bisa mencetak saldo poin sendiri';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    begin
+      update public.vendors set slug = 'slug-baru'
+       where id = '22222222-2222-4222-8222-222222222222';
+      raise exception 'RLS-19c gagal: vendor bisa mengganti slug permanen';
+    exception
+      when insufficient_privilege then null;
+    end;
+
+    update public.vendors set business_name = 'Vendor A Baru'
+     where id = '22222222-2222-4222-8222-222222222222';
+    get diagnostics v_rows = row_count;
+    if v_rows <> 1 then
+      raise exception 'RLS-19d gagal: vendor tidak bisa mengubah nama usahanya (% baris)', v_rows;
+    end if;
+  end;
+  $$;
+rollback;
+
 select 'RLS tests selesai: semua asersi lolos' as result;

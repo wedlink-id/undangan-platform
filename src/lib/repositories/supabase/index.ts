@@ -317,6 +317,16 @@ export function createSupabaseRepositories(client: SupabaseClient): Repositories
           { onConflict: 'id', ignoreDuplicates: true },
         );
         if (error) throw toRepositoryError(error);
+        // Trigger pendaftaran selalu membuat profil berperan 'client';
+        // pendaftaran vendor menaikkan perannya sendiri (dipanggil service role).
+        if (record.role === 'reseller') {
+          const { error: roleError } = await client
+            .from('profiles')
+            .update({ role: 'reseller' })
+            .eq('id', record.id)
+            .eq('role', 'client');
+          if (roleError) throw toRepositoryError(roleError);
+        }
       },
       async listAll(actor) {
         if (actor.role !== 'super_admin') {

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
+import { rateLimit } from '@/lib/rate-limit';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 
@@ -49,8 +50,19 @@ const pointsSchema = z.object({
 });
 
 /** Admin mengubah level & diskon (angka dari docs hanya contoh). */
+async function programAllowed(sessionId: string): Promise<boolean> {
+  const limit = await rateLimit({ key: `admin-program:${sessionId}`, limit: 120, windowSec: 600 });
+  return limit.success;
+}
+
 export async function adminSaveLevelsAction(input: unknown): Promise<ProgramActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await programAllowed(session.id))) {
+    return {
+      status: 'error',
+      message: 'Terlalu banyak perubahan program vendor. Coba lagi nanti.',
+    };
+  }
   const parsed = levelSchema.safeParse(input);
   if (!parsed.success) {
     return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
@@ -87,6 +99,12 @@ export async function adminSaveLevelsAction(input: unknown): Promise<ProgramActi
 /** Admin mengubah tier reward poin. */
 export async function adminSaveRewardTiersAction(input: unknown): Promise<ProgramActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await programAllowed(session.id))) {
+    return {
+      status: 'error',
+      message: 'Terlalu banyak perubahan program vendor. Coba lagi nanti.',
+    };
+  }
   const parsed = tierSchema.safeParse(input);
   if (!parsed.success) {
     return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
@@ -127,6 +145,12 @@ export async function adminSaveRewardTiersAction(input: unknown): Promise<Progra
  */
 export async function adminAdjustPointsAction(input: unknown): Promise<ProgramActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await programAllowed(session.id))) {
+    return {
+      status: 'error',
+      message: 'Terlalu banyak perubahan program vendor. Coba lagi nanti.',
+    };
+  }
   const parsed = pointsSchema.safeParse(input);
   if (!parsed.success) {
     return { status: 'error', message: parsed.error.issues[0]?.message ?? 'Data tidak valid.' };
@@ -184,6 +208,12 @@ const bundleSchema = z.object({
  */
 export async function adminIssueBundleAction(input: unknown): Promise<ProgramActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await programAllowed(session.id))) {
+    return {
+      status: 'error',
+      message: 'Terlalu banyak perubahan program vendor. Coba lagi nanti.',
+    };
+  }
   const parsed = bundleSchema.safeParse(input);
   if (!parsed.success) {
     return {

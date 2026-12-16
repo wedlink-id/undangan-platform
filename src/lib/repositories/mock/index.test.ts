@@ -966,3 +966,34 @@ describe('aktivasi vendor tertutup kuota/poin (Fase 19)', () => {
     expect(await repo.vendors.getActivation(vendor, draft.id)).not.toBeNull();
   });
 });
+
+describe('hardening — pendaftaran vendor menaikkan peran profil (Fase 19/24)', () => {
+  it('ensureProfile idempoten tetapi mengubah client → reseller saat mendaftar vendor', async () => {
+    const repo = createMockRepositories();
+    const id = 'abababab-1111-4111-8111-111111111111';
+    await repo.profiles.ensureProfile({
+      id,
+      fullName: 'Calon Vendor',
+      email: 'calon-vendor@undangan.test',
+      role: 'client',
+    });
+    expect((await repo.profiles.get(id))?.role).toBe('client');
+
+    await repo.profiles.ensureProfile({
+      id,
+      fullName: 'Calon Vendor',
+      email: 'calon-vendor@undangan.test',
+      role: 'reseller',
+    });
+    expect((await repo.profiles.get(id))?.role).toBe('reseller');
+
+    // Pemanggilan ulang tidak menurunkan peran.
+    await repo.profiles.ensureProfile({
+      id,
+      fullName: 'Calon Vendor',
+      email: 'calon-vendor@undangan.test',
+      role: 'client',
+    });
+    expect((await repo.profiles.get(id))?.role).toBe('reseller');
+  });
+});

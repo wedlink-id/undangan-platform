@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
@@ -100,8 +101,14 @@ function revalidateAdmin(): void {
   revalidatePath('/pricelist');
 }
 
+async function adminAllowed(sessionId: string): Promise<boolean> {
+  const limit = await rateLimit({ key: `admin:${sessionId}`, limit: 120, windowSec: 600 });
+  return limit.success;
+}
+
 export async function updateThemeAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = themePatchSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Data tema tidak valid.');
 
@@ -138,6 +145,7 @@ export async function updateThemeAction(input: unknown): Promise<AdminActionResu
 
 export async function updatePlanAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = planPatchSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Data paket tidak valid.');
 
@@ -176,6 +184,7 @@ export async function updatePlanAction(input: unknown): Promise<AdminActionResul
 
 export async function setProfileActiveAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = profileActiveSchema.safeParse(input);
   if (!parsed.success) return fail('Data akun tidak valid.');
 
@@ -207,6 +216,7 @@ export async function setProfileActiveAction(input: unknown): Promise<AdminActio
 
 export async function transferInvitationAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = transferSchema.safeParse(input);
   if (!parsed.success) return fail('Data pemindahan tidak valid.');
 
@@ -236,6 +246,7 @@ export async function transferInvitationAction(input: unknown): Promise<AdminAct
 
 export async function duplicateInvitationAdminAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = duplicateSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Data duplikat tidak valid.');
 
@@ -268,6 +279,7 @@ export async function duplicateInvitationAdminAction(input: unknown): Promise<Ad
 
 export async function deleteInvitationAdminAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = deleteSchema.safeParse(input);
   if (!parsed.success) return fail('Data penghapusan tidak valid.');
 
@@ -299,6 +311,7 @@ export async function deleteInvitationAdminAction(input: unknown): Promise<Admin
 
 export async function addBlockedWordAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = wordSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Kata tidak valid.');
 
@@ -318,6 +331,7 @@ export async function addBlockedWordAction(input: unknown): Promise<AdminActionR
 
 export async function removeBlockedWordAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = wordSchema.safeParse(input);
   if (!parsed.success) return fail('Kata tidak valid.');
 
@@ -341,6 +355,7 @@ export async function removeBlockedWordAction(input: unknown): Promise<AdminActi
 
 export async function importBlockedWordsAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = wordsSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Daftar kata tidak valid.');
 
@@ -371,6 +386,7 @@ export async function importBlockedWordsAction(input: unknown): Promise<AdminAct
  */
 export async function resendOrderEmailAction(input: unknown): Promise<AdminActionResult> {
   const session = await requireRole(['super_admin']);
+  if (!(await adminAllowed(session.id))) return fail('Terlalu banyak aksi admin. Coba lagi nanti.');
   const parsed = z
     .object({ orderId: z.string().uuid(), decision: z.enum(['approved', 'rejected']) })
     .safeParse(input);

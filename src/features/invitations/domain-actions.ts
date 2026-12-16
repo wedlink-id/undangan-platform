@@ -1,9 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth/session';
-import { getUserRepositories } from '@/lib/repositories/server';
+import { getAdminRepositories, getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { env } from '@/lib/env';
 import {
@@ -51,6 +52,9 @@ export async function addDomainAction(input: unknown): Promise<DomainActionResul
   if (!parsed.success) return { status: 'error', message: 'Data domain tidak valid.' };
 
   const session = await requireSession();
+  if (!(await rateLimit({ key: `domain:${session.id}`, limit: 30, windowSec: 600 })).success) {
+    return { status: 'error', message: 'Terlalu banyak permintaan domain. Coba lagi nanti.' };
+  }
   const repos = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const invitation = await repos.invitations.get(actor, parsed.data.invitationId);
@@ -78,7 +82,9 @@ export async function addDomainAction(input: unknown): Promise<DomainActionResul
 
   try {
     const result = await provider.add(validation.host);
-    await repos.invitations.setDomain(actor, invitation.id, {
+    await (
+      await getAdminRepositories()
+    ).invitations.setDomain(actor, invitation.id, {
       host: validation.host,
       status: result.status === 'failed' ? 'failed' : 'pending',
       error: result.error ?? null,
@@ -107,6 +113,9 @@ export async function checkDomainAction(input: unknown): Promise<DomainActionRes
   if (!parsed.success) return { status: 'error', message: 'Data tidak valid.' };
 
   const session = await requireSession();
+  if (!(await rateLimit({ key: `domain:${session.id}`, limit: 30, windowSec: 600 })).success) {
+    return { status: 'error', message: 'Terlalu banyak permintaan domain. Coba lagi nanti.' };
+  }
   const repos = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const invitation = await repos.invitations.get(actor, parsed.data.invitationId);
@@ -120,7 +129,9 @@ export async function checkDomainAction(input: unknown): Promise<DomainActionRes
 
   try {
     const result = await provider.check(invitation.customDomain);
-    await repos.invitations.setDomain(actor, invitation.id, {
+    await (
+      await getAdminRepositories()
+    ).invitations.setDomain(actor, invitation.id, {
       host: invitation.customDomain,
       status: result.status,
       error: result.error ?? null,
@@ -150,6 +161,9 @@ export async function removeDomainAction(input: unknown): Promise<DomainActionRe
   if (!parsed.success) return { status: 'error', message: 'Data tidak valid.' };
 
   const session = await requireSession();
+  if (!(await rateLimit({ key: `domain:${session.id}`, limit: 30, windowSec: 600 })).success) {
+    return { status: 'error', message: 'Terlalu banyak permintaan domain. Coba lagi nanti.' };
+  }
   const repos = await getUserRepositories();
   const actor = { id: session.id, role: session.role };
   const invitation = await repos.invitations.get(actor, parsed.data.invitationId);
@@ -165,7 +179,9 @@ export async function removeDomainAction(input: unknown): Promise<DomainActionRe
   }
 
   try {
-    await repos.invitations.setDomain(actor, invitation.id, { host: null, status: 'none' });
+    await (
+      await getAdminRepositories()
+    ).invitations.setDomain(actor, invitation.id, { host: null, status: 'none' });
     revalidatePath(`/configuration/${invitation.id}`);
     return {
       status: 'removed',

@@ -3,11 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
-import { getUserRepositories } from '@/lib/repositories/server';
+import { getAdminRepositories, getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
 import { createMockUser } from '@/lib/auth/mock-store';
 import { sendEmail } from '@/lib/email';
 import { env } from '@/lib/env';
+import { rateLimit } from '@/lib/rate-limit';
 
 /**
  * Aksi area vendor (/mitra, docs/17). Peran `reseller` = vendor.
@@ -155,6 +156,14 @@ export interface CreateClientResult {
  */
 export async function createClientAccountAction(input: unknown): Promise<CreateClientResult> {
   const session = await requireRole(['reseller', 'super_admin']);
+  const limit = await rateLimit({
+    key: `vendor-client:${session.id}`,
+    limit: 20,
+    windowSec: 600,
+  });
+  if (!limit.success) {
+    return { status: 'error', message: 'Terlalu banyak pembuatan akun klien. Coba lagi nanti.' };
+  }
   const parsed = clientSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -173,7 +182,8 @@ export async function createClientAccountAction(input: unknown): Promise<CreateC
   if (!created.ok) return { status: 'error', message: created.message };
 
   try {
-    const repositories = await getUserRepositories();
+    // Service role setelah requireRole: penetapan role/afiliasi vendor termasuk kolom terjaga.
+    const repositories = await getAdminRepositories();
     await repositories.profiles.ensureProfile({
       id: created.user.id,
       fullName: created.user.fullName,

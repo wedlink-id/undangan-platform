@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { requireSession } from '@/lib/auth/session';
@@ -36,6 +37,9 @@ export async function addGuestAction(
   formData: FormData,
 ): Promise<AddGuestActionState> {
   const session = await requireSession();
+  if (!(await rateLimit({ key: `guest-add:${session.id}`, limit: 120, windowSec: 600 })).success) {
+    return { status: 'error', message: 'Terlalu banyak penambahan tamu. Coba lagi nanti.' };
+  }
   const actor = { id: session.id, role: session.role };
 
   const parsed = addGuestSchema.safeParse({

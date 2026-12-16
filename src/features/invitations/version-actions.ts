@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { requireSession } from '@/lib/auth/session';
 import { getUserRepositories } from '@/lib/repositories/server';
@@ -30,6 +31,9 @@ export interface VersionActionResult {
 
 export async function saveVersionAction(input: unknown): Promise<VersionActionResult> {
   const session = await requireSession();
+  if (!(await rateLimit({ key: `version:${session.id}`, limit: 60, windowSec: 600 })).success) {
+    return { status: 'error', message: 'Terlalu banyak aksi riwayat versi. Coba lagi nanti.' };
+  }
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) {
     return { status: 'error', message: 'Data versi tidak valid.' };
@@ -57,6 +61,9 @@ export async function saveVersionAction(input: unknown): Promise<VersionActionRe
 
 export async function restoreVersionAction(input: unknown): Promise<VersionActionResult> {
   const session = await requireSession();
+  if (!(await rateLimit({ key: `version:${session.id}`, limit: 60, windowSec: 600 })).success) {
+    return { status: 'error', message: 'Terlalu banyak aksi riwayat versi. Coba lagi nanti.' };
+  }
   const parsed = restoreSchema.safeParse(input);
   if (!parsed.success) {
     return { status: 'error', message: 'Data versi tidak valid.' };

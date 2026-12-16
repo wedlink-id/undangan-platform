@@ -369,7 +369,12 @@ export function createMockRepositories(): Repositories {
         return clone(profiles.filter((p) => p.resellerId === resellerId));
       },
       async ensureProfile(record) {
-        if (profiles.some((profile) => profile.id === record.id)) return;
+        const existing = profiles.find((profile) => profile.id === record.id);
+        if (existing) {
+          // Paritas Supabase: pendaftaran vendor menaikkan peran client → reseller.
+          if (record.role === 'reseller' && existing.role === 'client') existing.role = 'reseller';
+          return;
+        }
         profiles.push({
           id: record.id,
           fullName: record.fullName,

@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { requireSession } from '@/lib/auth/session';
@@ -14,6 +15,11 @@ const schema = z.object({
 
 export async function setWishVisibilityAction(formData: FormData): Promise<void> {
   const session = await requireSession();
+  if (
+    !(await rateLimit({ key: `wish-moderate:${session.id}`, limit: 120, windowSec: 600 })).success
+  ) {
+    return;
+  }
   const actor = { id: session.id, role: session.role };
 
   const parsed = schema.safeParse({

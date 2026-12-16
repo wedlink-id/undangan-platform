@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { rateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 import { getUserRepositories } from '@/lib/repositories/server';
 import { requireSession } from '@/lib/auth/session';
@@ -39,6 +40,13 @@ export async function addGalleryImageAction(
   formData: FormData,
 ): Promise<GalleryActionState> {
   const session = await requireSession();
+  if (!(await rateLimit({ key: `gallery:${session.id}`, limit: 60, windowSec: 600 })).success) {
+    return {
+      status: 'error',
+      code: 'forbidden',
+      message: 'Terlalu banyak perubahan galeri. Coba lagi nanti.',
+    };
+  }
   const actor = { id: session.id, role: session.role };
 
   const parsed = addSchema.safeParse({
@@ -103,6 +111,13 @@ export async function removeGalleryImageAction(
   formData: FormData,
 ): Promise<GalleryActionState> {
   const session = await requireSession();
+  if (!(await rateLimit({ key: `gallery:${session.id}`, limit: 60, windowSec: 600 })).success) {
+    return {
+      status: 'error',
+      code: 'forbidden',
+      message: 'Terlalu banyak perubahan galeri. Coba lagi nanti.',
+    };
+  }
   const actor = { id: session.id, role: session.role };
 
   const parsed = removeSchema.safeParse({

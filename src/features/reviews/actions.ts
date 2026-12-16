@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth/session';
 import { addReview, reviewSchema, setReviewStatus } from '@/lib/reviews/store';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import type { ReviewFormState } from '@/features/reviews/state';
 
 /**
@@ -13,6 +14,20 @@ export async function submitReviewAction(
   _prev: ReviewFormState,
   formData: FormData,
 ): Promise<ReviewFormState> {
+  const ip = await getClientIp();
+  const maxPerHour = Number(process.env.RATE_LIMIT_REVIEW) || 10;
+  const limit = await rateLimit({
+    key: `review:ip:${ip}`,
+    limit: maxPerHour > 0 ? maxPerHour : 10,
+    windowSec: 3600,
+  });
+  if (!limit.success) {
+    return {
+      status: 'error',
+      message: 'Terlalu banyak ulasan dari perangkat ini. Coba lagi nanti.',
+    };
+  }
+
   const parsed = reviewSchema.safeParse({
     name: formData.get('name'),
     stars: formData.get('stars'),

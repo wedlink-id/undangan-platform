@@ -3,8 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
-import { getUserRepositories } from '@/lib/repositories/server';
+import { getAdminRepositories, getUserRepositories } from '@/lib/repositories/server';
 import { RepositoryError } from '@/lib/repositories/types';
+import { rateLimit } from '@/lib/rate-limit';
 import {
   discountForLevel,
   levelForActiveCount,
@@ -117,6 +118,18 @@ export async function activateInvitationAsVendor(input: unknown): Promise<Vendor
 
   const session = await requireRole(['reseller', 'super_admin']);
   const actor: RepoActor = { id: session.id, role: session.role };
+  const limit = await rateLimit({
+    key: `vendor-activate:${session.id}`,
+    limit: 60,
+    windowSec: 600,
+  });
+  if (!limit.success) {
+    return { status: 'error', message: 'Terlalu banyak aktivasi. Coba lagi beberapa saat.' };
+  }
+
+  // Baca dengan sesi pengguna (RLS membatasi ke undangan milik vendor);
+  // penulisan memakai repository service role setelah kepemilikan diperiksa,
+  // karena kolom aktivasi undangan dikunci untuk sesi pengguna (RLS guard).
   const repositories = await getUserRepositories();
 
   const invitation = await repositories.invitations.get(actor, parsed.data.invitationId);
@@ -127,6 +140,8 @@ export async function activateInvitationAsVendor(input: unknown): Promise<Vendor
   if (invitation.status === 'active') {
     return { status: 'error', message: 'Undangan ini sudah aktif.' };
   }
+
+  const adminRepositories = await getAdminRepositories();
 
   const [plan, levels, bundles, points] = await Promise.all([
     repositories.plans.get(invitation.plan),
@@ -152,7 +167,9 @@ export async function activateInvitationAsVendor(input: unknown): Promise<Vendor
   // 1) Kuota lebih dulu.
   let quotaUsed = false;
   if (quote.bundleId) {
-    quotaUsed = await repositories.vendors.consumeBundle(actor, quote.bundleId).catch(() => false);
+    quotaUsed = await adminRepositories.vendors
+      .consumeBundle(actor, quote.bundleId)
+      .catch(() => false);
     if (!quotaUsed) {
       return { status: 'error', message: 'Kuota gagal dipakai. Coba lagi.' };
     }
@@ -161,7 +178,7 @@ export async function activateInvitationAsVendor(input: unknown): Promise<Vendor
   // 2) Poin (tidak boleh negatif; repo menolak saldo kurang).
   let pointsUsed = 0;
   if (!quotaUsed && quote.pointsUsed > 0) {
-    const entry = await repositories.vendors
+    const entry = await adminRepositories.vendors
       .addPoints(actor, {
         delta: -quote.pointsUsed,
         reason: 'redeem',
@@ -185,7 +202,7 @@ export async function activateInvitationAsVendor(input: unknown): Promise<Vendor
   // 3a) Lunas oleh kuota + poin → aktif sekarang.
   if (remaining === 0) {
     try {
-      const order = await repositories.orders.completeIncluded(actor, {
+      const order = await adminRepositories.orders.completeIncluded(actor, {
         invitationId: invitation.id,
         ownerId: invitation.ownerId,
         tier: invitation.plan,
@@ -221,7 +238,7 @@ export async function activateInvitationAsVendor(input: unknown): Promise<Vendor
 
   // 3b) Masih ada sisa → buat order di jalur pembayaran yang sudah ada.
   try {
-    const order = await repositories.orders.create(actor, {
+    const order = await adminRepositories.orders.create(actor, {
       invitationId: invitation.id,
       ownerId: invitation.ownerId,
       tier: invitation.plan,
