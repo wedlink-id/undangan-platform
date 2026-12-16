@@ -1049,3 +1049,38 @@ Catatan singkat tiap fase: apa yang jadi, hasil uji, dan yang belum.
   (butuh undangan trial milik vendor di data uji). Pembelian kuota belum punya UI/alur bayar —
   hanya repo (`buyBundle`). Baseline i18n dinaikkan 8 string untuk teks admin/vendor baru
   (utang ekstraksi lanjutan).
+
+### Fase 19 — penutupan & paritas database (2026-12-16)
+- **Efek aktivasi di Supabase** (`20261215150000_vendor_program_guard.sql`): trigger
+  `vendor_activations_apply` menaikkan `vendors.active_invitations` dan menghitung `level`
+  dari `vendor_levels` saat aktivasi tercatat (sebelumnya kolom itu tidak pernah naik di
+  Supabase sehingga level tidak naik otomatis).
+- **Penjagaan tulis**: `point_ledger` — insert positif hanya admin/service role, vendor hanya
+  boleh memotong (delta negatif) miliknya; `vendor_quota_bundles` — hanya admin yang
+  menerbitkan, vendor hanya boleh mengurangi sisa (trigger `vendor_quota_guard`, menolak
+  penambahan sisa/perubahan masa berlaku dan pemakaian bundel kedaluwarsa).
+  `settleVendorActivation` memakai repository service role karena pembukuan sistem.
+- **Beli kuota bundel**: server action `adminIssueBundleAction` + form di
+  `/admin/program-vendor` (paket, jumlah, nominal, masa berlaku) tercatat di `admin_actions`;
+  `buyBundle` menerima `vendorId` untuk admin dan menolak vendor mencetak sendiri.
+- **Aktivasi vendor**: tombol aktivasi menautkan ke `/configuration/{id}/activate` untuk
+  membayar sisa / mengunggah bukti (jalur pembayaran yang sama dengan aktivasi biasa), teks
+  lewat kunci i18n `vendor.payBill`.
+- **Konfigurasi nyata**: konstanta level/reward hardcode di `lib/vendor/profit.ts` dihapus;
+  kalkulator, beranda (VendorTeaser), `/vendor`, `/mitra`, `/mitra/harga` membaca
+  `vendor_levels`/`vendor_reward_tiers`; copy "angka contoh" di `/vendor` dihapus;
+  `data-testid` ganda di `/mitra` diperbaiki.
+- **Middleware**: matcher `.*\.[a-zA-Z0-9]+$` diperbaiki menjadi `.*\.[a-zA-Z0-9]+$`
+  (sebelumnya titik tanpa escape membuat middleware tidak jalan untuk rute tanpa ekstensi →
+  redirect `/login?next=` hilang dan rewrite domain kustom untuk `/{kode-tamu}` mati).
+- **Uji**: lint 0 error (1 warning lama), typecheck 0, unit **764 lulus / 78 berkas**; e2e
+  `vendor-program` + `vendor` **48 lulus** (mobile + desktop; termasuk aktivasi kuota, poin,
+  dan bayar sisa lewat unggah bukti + persetujuan admin); `custom-domain` **8 lulus** (desktop,
+  `DOMAIN_PROVIDER=mock NEXT_PUBLIC_APP_URL=https://undangan.test ALLOW_FORWARDED_HOST=1`);
+  regresi `payments`/`admin`/`public-page` hijau dalam run gabungan (68 lulus; dua kegagalan
+  `custom-domain` di run itu karena env e2e tidak menyetel `DOMAIN_PROVIDER` dan
+  `NEXT_PUBLIC_APP_URL`, bukan regresi kode).
+- **Terbuka/jujur**: migrasi `20261215150000` **belum diterapkan ke staging** — daemon
+  Docker/Supabase lokal tidak aktif di mesin ini sehingga migrasi dan asersi RLS-13 s/d RLS-15
+  di `supabase/tests/rls.test.sql` belum dieksekusi ke database nyata. E2E program vendor masih
+  memakai repository mock (belum ada e2e terhadap Supabase staging).
